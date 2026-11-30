@@ -3039,10 +3039,10 @@ try {
     omeDrug.timing = 'AC'
     for (const o of [ome, metO, iv, hs]) await api.ipdApi.stopOrder(o.id)
 
-    // 示範資料：住院的給藥時間也用同一份規則；糖尿病病人的 Metformin 醫師指定飯後
-    const seedMet = dbm.db.ipdOrders.find((o) => o.drugId === 'M015' && o.timingSet && o.status === 'active')
-    ok(seedMet && seedMet.timing === 'PC' && dbm.db.mar.filter((m) => m.orderId === seedMet.id && m.scheduledAt.startsWith(T)).map((m) => m.scheduledAt.slice(11)).join(',') === '08:00,18:00',
-      '示範住院醫囑：Metformin BID 醫師指定飯後，排 08:00、18:00')
+    // 示範資料：住院的給藥時間也用同一份規則；酮酸中毒病人入院時就停 Metformin，住院期間沒有醫囑
+    const dkaAdm = dbm.db.admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11.10'))
+    ok(dkaAdm && !dbm.db.ipdOrders.some((o) => o.admissionId === dkaAdm.id && o.drugId === 'M015') && dbm.db.mar.every((m) => dbm.db.ipdOrders.some((o) => o.id === m.orderId)),
+      '示範住院醫囑：酮酸中毒病人沒有 Metformin，也沒有留下找不到醫囑的給藥紀錄')
     const seedOk = dbm.db.ipdOrders.filter((o) => o.category === 'medication' && o.type === 'long' && o.freq !== 'PRN' && o.createdAt < T && !o.timingSet)
     const bad = seedOk.filter((o) => {
       const f = dbm.db.frequencies.find((x) => x.code === o.freq)
@@ -10961,7 +10961,9 @@ try {
     ok(db().admissions.filter((a) => a.status === 'admitted' && !a.obs && !a.day).every((a) => a.medRec), '種子：住院中的病人都有居家用藥清單')
     await as(userOf(dm.doctorId))
     let v = await M.getMedRec(dm.id)
-    ok(v.state === 'pending' && v.items.length === 3 && v.items.some((x) => x.source === 'outside') && v.canDecide && v.items.find((x) => x.drugId === 'M015').activeOrderId, '種子：糖尿病病人清單 3 項（含院外銀杏）待主治決定；Metformin 已有住院醫囑')
+    ok(v.state === 'pending' && v.items.length === 3 && v.items.some((x) => x.source === 'outside') && v.canDecide && v.left === 2, '種子：糖尿病病人清單 3 項（含院外銀杏），還有 2 項待主治決定')
+    const seedMet = v.items.find((x) => x.drugId === 'M015')
+    ok(seedMet.decision === 'hold' && seedMet.reason.includes('乳酸中毒') && !seedMet.activeOrderId && seedMet.decidedAt > v.builtAt && seedMet.decidedAt <= dateUtil.addMinutes(dm.admittedAt, 120), `種子：Metformin 入院時就暫停（${seedMet.reason}），沒有住院醫囑`)
     let dash = await api.dashboardApi.getDashboard()
     ok(dash.medRecToDecide >= 1, `主治首頁「用藥整合待決定」${dash.medRecToDecide}`)
     await as(userOf(st.doctorId))
@@ -10973,24 +10975,22 @@ try {
     // 主治決定
     await as(userOf(dm.doctorId))
     const met = v && (await M.getMedRec(dm.id)).items
-    const iMet = met.find((x) => x.drugId === 'M015')
     const iGli = met.find((x) => x.drugId === 'M016')
     const iOut = met.find((x) => x.source === 'outside')
     let f = await fieldsOf(() => M.decideHomeMed(dm.id, iGli.id, { decision: 'continue' }))
     ok(f.decision?.includes('先開立'), `續用但沒有住院醫囑 → 「${f.decision}」`)
     f = await fieldsOf(() => M.decideHomeMed(dm.id, iOut.id, { decision: 'continue' }))
     ok(f.reason, '院外的藥續用要寫怎麼續')
-    v = await M.decideHomeMed(dm.id, iMet.id, { decision: 'continue' })
-    ok(v.items.find((x) => x.id === iMet.id).orderId && v.state === 'pending', '續用 Metformin：連到住院醫囑、還沒完成')
     const other = db().doctors.find((d) => d.deptId !== dm.deptId && db().users.some((u) => u.doctorId === d.id))
     await as(userOf(other.id))
     let msg = await errOf(() => M.decideHomeMed(dm.id, iGli.id, { decision: 'hold', reason: 'x' }))
     ok(msg.includes('醫師'), `別科醫師不能整合 → 「${msg}」`)
     await as(userOf(dm.doctorId))
     await api.ipdApi.addOrder(await withRxOk({ admissionId: dm.id, type: 'long', category: 'medication', drugId: 'M016', content: '', dose: 1, freq: 'QD', route: 'PO' }))
-    await M.decideHomeMed(dm.id, iGli.id, { decision: 'continue' })
+    v = await M.decideHomeMed(dm.id, iGli.id, { decision: 'continue' })
+    ok(v.items.find((x) => x.id === iGli.id).orderId && v.state === 'pending', '續用 Glimepiride：連到住院醫囑、還沒完成')
     v = await M.decideHomeMed(dm.id, iOut.id, { decision: 'hold', reason: '住院期間暫停，出院時再評估' })
-    ok(v.state === 'done' && db().admissions.find((a) => a.id === dm.id).medRec.completedAt && db().auditLogs[0].detail.includes('整合完成') && api.heldHomeMeds(db().admissions.find((a) => a.id === dm.id).medRec).length === 1, '開了 Glimepiride 醫囑後續用；銀杏暫停 → 整合完成、寫稽核；出院提醒 1 項暫停的')
+    ok(v.state === 'done' && db().admissions.find((a) => a.id === dm.id).medRec.completedAt && db().auditLogs[0].detail.includes('整合完成') && api.heldHomeMeds(db().admissions.find((a) => a.id === dm.id).medRec).length === 2, '開了 Glimepiride 醫囑後續用；銀杏暫停 → 整合完成、寫稽核；出院提醒 2 項暫停的（含 Metformin）')
     msg = await errOf(() => M.decideHomeMed(dm.id, iOut.id, { decision: 'continue', reason: 'x' }))
     ok(msg.includes('已經完成'), '完成後不能再改')
 
@@ -11949,8 +11949,15 @@ try {
     const al = ctRoom.find((e) => e.orderId === 'IO-EX-7')
     const sepEx = ctRoom.find((e) => e.orderId === 'IO-EX-6')
     ok(al?.safety.allergy?.text === '顯影劑' && !al.safety.allergy.cleared && !sepEx.safety.allergy && !b.canClear, '種子：蜂窩性組織炎病人顯影劑過敏、含顯影劑 CT 還沒放行（櫃台不能放行）')
-    const met = b.toSchedule.find((w) => w.key === 'O:IO-EX-8')
-    ok(met?.safety.metformin?.includes('Metformin') && met.safety.metformin.includes('算不出'), `種子：糖尿病病人含顯影劑 CT 待排程——${met?.safety.metformin}`)
+    const ex8 = () => b.toSchedule.find((w) => w.key === 'O:IO-EX-8')
+    ok(ex8() && !ex8().safety.metformin, '種子：酮酸中毒病人含顯影劑 CT 待排程；Metformin 已停，不提醒')
+    // 提醒功能：另外開一筆 Metformin 再看（示範資料沒有執行中的）
+    const dka = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11'))
+    await as(userOf(dka.doctorId))
+    await api.ipdApi.addOrder(await withRxOk({ admissionId: dka.id, type: 'long', category: 'medication', drugId: 'M015', content: '', dose: 1, freq: 'BID', route: 'PO' }))
+    await as('clerk01')
+    b = await E.examBoard(T)
+    ok(ex8()?.safety.metformin?.includes('Metformin') && ex8().safety.metformin.includes('算不出'), `開了 Metformin 之後，待排程提醒——${ex8()?.safety.metformin}`)
     let msg = await errOf(() => E.arriveExam(al.id))
     ok(msg.includes('過敏'), `沒放行不能報到 → 「${msg}」`)
 

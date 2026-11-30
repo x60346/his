@@ -867,6 +867,17 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   })
 
+  // 糖尿病酮酸中毒：入院時就停用門診的 Metformin（用藥整合記暫停），住院期間沒有這筆醫囑和給藥。
+  // 上面照樣產生、這裡拿掉：亂數照樣抽，其他人的資料不變
+  {
+    const dm = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11.10'))
+    const o = dm && ipdOrders.find((x) => x.admissionId === dm.id && x.drugId === 'M015')
+    if (o) {
+      ipdOrders.splice(ipdOrders.indexOf(o), 1)
+      for (let j = mar.length - 1; j >= 0; j--) if (mar[j].orderId === o.id) mar.splice(j, 1)
+    }
+  }
+
   // 醫師已准予出院、等住院中心辦理（泌尿道感染那位）：住院中心的床位圖與護理站會標「准出院」
   {
     const ready = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('N39.0'))
@@ -3165,7 +3176,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   }
 
   // 入院用藥整合（示範，不抽亂數）：
-  //   - 糖尿病病人：護理師入院 1 小時建了清單（門診 Metformin、Glimepiride，院外銀杏），主治還沒決定 → 用藥整合待決定
+  //   - 糖尿病病人：護理師入院 1 小時建了清單（門診 Metformin、Glimepiride，院外銀杏），Metformin 入院時就暫停，另外兩項主治還沒決定 → 用藥整合待決定
   //   - 腦梗塞病人：已完成，其中門診的 Losartan 暫停（急性中風容許較高血壓；住院續用的是 Amlodipine）
   //   - 其他住院中的病人：入院時已依門診處方整合完成（同一個藥有住院醫囑＝續用，沒有＝暫停）；首頁不會整排逾時
   {
@@ -3177,7 +3188,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const decidedAt = notFuture(addMinutes(a.admittedAt!, 5 * 60), 20)
       if (a.diagnosis.startsWith('E11')) {
         a.medRec = { builtBy: 'U201', builtAt, items: [
-          hm({ drugId: 'M015', name: drugMap.get('M015')!.name, dose: 1, freq: 'BID', route: 'PO', source: 'opd', lastDate: addDays(T, -30) }),
+          hm({ drugId: 'M015', name: drugMap.get('M015')!.name, dose: 1, freq: 'BID', route: 'PO', source: 'opd', lastDate: addDays(T, -30), decision: 'hold', reason: '酮酸中毒，有乳酸中毒風險，改用胰島素', decidedBy: docUser(a.doctorId), decidedAt: notFuture(addMinutes(a.admittedAt!, 75), 20) }),
           hm({ drugId: 'M016', name: drugMap.get('M016')!.name, dose: 1, freq: 'QD', route: 'PO', source: 'opd', lastDate: addDays(T, -30) }),
           hm({ name: '銀杏萃取物 40mg（院外，保健食品）', dose: 1, freq: 'BID', source: 'outside' }),
         ] }
@@ -3375,7 +3386,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
     const sep = by('A41')
     // 顯影劑安全：蜂窩性組織炎病人（過敏紀錄有顯影劑）的含顯影劑 CT 排在敗血症那筆後面、還沒放行；
-    // 糖尿病病人（Metformin 執行中、CrCl 算不出）的含顯影劑 CT 待排程
+    // 糖尿病病人（Metformin 入院時已停，不會提醒暫停）的含顯影劑 CT 待排程
     const s4 = [addMinutes(nowStr, 90), `${T} 16:00`].sort()[0]
     if (sep) ex(order('IO-EX-6', sep, 'P061', addMinutes(nowStr, -90)), s4)
     if (cell) ex(order('IO-EX-7', cell, 'P061', addMinutes(nowStr, -80)), addMinutes(s4, 30))
