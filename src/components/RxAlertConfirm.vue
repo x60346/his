@@ -35,7 +35,7 @@ defineExpose({ ask })
 </script>
 
 <template>
-  <UDialog :model-value="open" title="用藥提醒：交互作用、重複用藥" size="lg" @update:model-value="(v: boolean) => !v && finish(null)" @submit="submit">
+  <UDialog :model-value="open" title="用藥提醒" size="lg" @update:model-value="(v: boolean) => !v && finish(null)" @submit="submit">
     <div class="space-y-3">
       <p class="text-sm text-slate-600">請逐項確認。<b class="text-red-700">嚴重</b>的要寫原因才能開，原因會記在病歷，藥師調劑時看得到。</p>
       <div v-for="a in list" :key="a.key" :class="['rounded-lg border px-3 py-2', a.level === 'severe' ? 'border-red-300 bg-red-50' : 'border-amber-200 bg-amber-50']">

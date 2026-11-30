@@ -498,7 +498,7 @@ async function submitNote() {
       </div>
       <div v-if="transfer?.status === 'pending'" class="flex flex-wrap items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-900" role="status">
         <ArrowRightLeft class="h-4 w-4" />
-        <span class="min-w-0 flex-[1_1_10rem]">已申請轉 <b>{{ transfer.toDeptName }}</b><template v-if="transfer.toDoctorName">（指定 {{ transfer.toDoctorName }}）</template>・{{ transfer.requestedAt.slice(5).replace('-', '/') }}・{{ transfer.reason }}。等新科醫師接受；期間仍由您負責。</span>
+        <span class="min-w-0 flex-[1_1_10rem]">已申請轉 <b>{{ transfer.toDeptName }}</b><template v-if="transfer.toDoctorName">（指定 {{ transfer.toDoctorName }}）</template>・{{ transfer.requestedAt.slice(5).replace('-', '/') }}・{{ transfer.reason }}。等新科醫師接受；期間仍由原主治負責。</span>
         <UButton v-if="!isAdmin" size="sm" variant="secondary" :loading="cancelTransfer.pending.value" @click="onCancelTransfer">撤回申請</UButton>
       </div>
       <div v-else-if="transfer?.status === 'declined'" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
@@ -548,7 +548,7 @@ async function submitNote() {
           <UButton v-if="!isAdmin" size="sm" variant="danger" @click="onStop(o)">停止</UButton>
         </div>
         <div v-for="o in abxExtend" :key="`abxe-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
-          <span class="min-w-0 flex-[1_1_10rem]"><b>抗生素核准天數{{ o.abxInfo!.extend === 'over' ? '已超過' : '快到了' }}：</b>{{ o.content }}，{{ o.abxInfo!.text }}。要續用請申請；不用了請停止。</span>
+          <span class="min-w-0 flex-[1_1_10rem]"><b>抗生素核准天數{{ o.abxInfo!.extend === 'over' ? '已超過' : '快到了' }}：</b>{{ o.content }}，{{ o.abxInfo!.text.replace('，已超過', '') }}。要續用請申請，不用請停止。</span>
           <UButton v-if="!isAdmin" size="sm" variant="secondary" @click="abxResubmit = { order: o, kind: 'extend' }">申請續用</UButton>
         </div>
         <div v-for="o in pharmQueried" :key="`pq-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
@@ -595,7 +595,7 @@ async function submitNote() {
                       <UBadge v-if="o.consultLabel" :tone="o.consultUnseen ? 'purple' : 'gray'" class="ml-1">{{ o.consultLabel }}</UBadge>
                     </div>
                     <div v-if="o.abxInfo" :class="['text-xs', o.abx?.status === 'rejected' || o.abxInfo.overdue ? 'font-semibold text-red-700' : o.abx?.status === 'pending' ? 'text-amber-800' : 'text-emerald-700']" :title="o.abxInfo.reasonText">管制性抗生素・{{ o.abxInfo.text }}</div>
-                    <div v-if="o.labDraws" class="tabular text-xs text-sky-800">長期檢驗：已採檢 {{ o.labDraws.collected }} 次<template v-if="o.labDraws.next">・下一次 {{ o.labDraws.next.slice(5).replace('-', '/') }}</template></div>
+                    <div v-if="o.labDraws" class="tabular text-xs text-sky-800">長期檢驗：已採檢 {{ o.labDraws.collected }} 次<template v-if="o.labDraws.next">・{{ o.labDraws.due ? '待採檢' : '下一次' }} {{ o.labDraws.next.slice(5).replace('-', '/') }}</template></div>
                     <div v-if="o.renalAlert" class="text-xs font-medium text-amber-800">腎功能：{{ o.renalAlert }}</div>
                     <div v-if="o.tdm" :class="['flex flex-wrap items-center gap-2 text-xs', o.tdm.status === 'high' || o.tdm.status === 'low' ? 'font-semibold text-red-700' : o.tdm.status === 'due' ? 'text-amber-800' : 'text-slate-600']">
                       {{ o.tdm.text }}

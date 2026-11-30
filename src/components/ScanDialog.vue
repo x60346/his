@@ -115,7 +115,7 @@ watch(demoPick, async (k) => {
           </p>
         </form>
         <div v-if="demoAssist && demo?.options.length" class="rounded-md border border-dashed border-slate-300 px-3 py-2">
-          <USelect v-model="demoPick" label="示範：模擬掃描（展示用，沒有掃描槍時選一個當作掃了它）" placeholder="選擇要「掃」的條碼" :options="demo.options.map((o, i) => ({ value: String(i), label: `${o.kind === 'patient' ? '腕帶' : o.kind === 'specimen' ? '檢體' : '藥品'}：${o.label}` }))" />
+          <USelect v-model="demoPick" label="示範：模擬掃描" placeholder="選擇要「掃」的條碼" :options="demo.options.map((o, i) => ({ value: String(i), label: `${o.kind === 'patient' ? '腕帶' : o.kind === 'specimen' ? '檢體' : '藥品'}：${o.label}` }))" />
         </div>
         <button type="button" class="text-xs text-slate-500 underline hover:text-slate-700" @click="skipping = true">掃描不了？略過掃描</button>
       </template>

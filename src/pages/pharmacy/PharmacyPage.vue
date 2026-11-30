@@ -144,7 +144,7 @@ const print = () => window.print()
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[21rem_1fr]">
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[21rem_1fr] xl:grid-cols-[26rem_1fr]">
     <!-- 清單 -->
     <UCard :padded="false" class="no-print self-start">
       <template #title><span class="text-sm font-semibold text-slate-800">調劑清單</span></template>
@@ -202,7 +202,7 @@ const print = () => window.print()
         </div>
       </div>
 
-      <RxAlertList :alerts="d.rxAlerts" title="用藥提醒（醫師開立時已確認）：交互作用、重複用藥" />
+      <RxAlertList :alerts="d.rxAlerts" title="用藥提醒（醫師開立時已確認）" />
 
       <UCard :padded="false">
         <template #title>

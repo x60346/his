@@ -776,7 +776,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const rolled = int(1, 6)
     // 蜂窩性組織炎住 9 天：示範抗生素每日審視「Vancomycin 超過 7 天」
     // 敗血症至少住 3 天：示範 Meropenem「50 小時前開立沒審（逾時）」，入院不滿 50 小時開立時間會被推到入院後、就不逾時
-    const daysIn = i === 4 ? Math.min(60, Math.max(32, 31 + Number(T.slice(8, 10)))) : i === 5 ? 9 : sc.dx.startsWith('A41') ? Math.max(3, rolled) : rolled
+    // 骨折、肺炎至少住 2 天：前者昨天的胸部 X 光（氣胸，展示稿收尾）、後者昨天下午的胸腔穿刺，昨天下午才入院就排不進去
+    const daysIn = i === 4 ? Math.min(60, Math.max(32, 31 + Number(T.slice(8, 10)))) : i === 5 ? 9 : sc.dx.startsWith('A41') ? Math.max(3, rolled) : /^(S52|J18)/.test(sc.dx) ? Math.max(2, rolled) : rolled
     const admitDate = addDays(T, -daysIn)
     // 隔離示範（不抽亂數）：肺炎（疑似肺結核、空氣隔離）住綜合病房的單人房；蜂窩性組織炎（MRSA、接觸隔離）住綜合病房健保床，同房另一床空著
     const cls: Bed['bedClass'] = i === 0 || i === 2 ? '單人房' : i === 4 ? '雙人房' : '健保床'
@@ -939,7 +940,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
 
   // 已出院（歷史）
   for (let k = 0; k < 4; k++) {
-    const pt = patients[int(0, 23)]
+    // 抽到自費（09）的病人就往後找下一位：自費不申報健保，整個月只有他出院時，那個月就沒有申報可送
+    const at0 = int(0, 23)
+    const pt = [...patients.slice(at0, 24), ...patients.slice(0, at0)].find((x) => x.defaultIdentity !== '09')!
     // 第一位固定 70–89 天前入院：出院在已經申報的月份（上上個月以前），健保申報、編碼更正才有資料（全部亂數的話，月底有時四位都在最近兩個月出院）。
     // 照樣抽一次亂數，後面的資料不受影響
     const back = int(20, 90)
@@ -2246,13 +2249,22 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         const at = notFuture(addMinutes(created, 30), 5)
         const est = 90
         surgeries.push({
-          id: 'SG-SEED-8', no: `OR${created.slice(0, 10).replace(/-/g, '')}${String(n).padStart(3, '0')}`, admissionId: dm.id, patientId: dm.patientId, doctorId: dm.doctorId, procId: 'P040', side: 'left', anesthesia: 'spinal', urgency: 'semi',
+          id: 'SG-SEED-8', no: `OR${created.slice(0, 10).replace(/-/g, '')}${String(n).padStart(3, '0')}`, admissionId: dm.id, patientId: dm.patientId, doctorId: 'DR04', procId: 'P040', side: 'left', anesthesia: 'spinal', urgency: 'semi',
           diagnosis: '左足壞死性筋膜炎（糖尿病足）', requestedDate: created.slice(0, 10), estMinutes: est, status: 'scheduled', createdAt: created,
           schedule: { room: s1.schedule.room, start, by: 'U202', at }, prep: {}, checks: {},
           // 麻醉科已評估（不然首頁「麻醉前評估待做」會多一台）：糖尿病 ASA 3
           preAnes: { asa: 3, emergency: false, airway: { mallampati: 2, mouth: 'ok', neck: 'ok' }, difficult: false, npo: { status: 'not', lastIntake: addMinutes(created, -120) }, history: { items: ['endocrine'], note: '糖尿病，血糖控制不佳' }, plan: 'spinal', by: users.find((u) => u.doctorId === 'DR03')!.id, at: notFuture(addMinutes(created, 40), 3) },
         })
         const sg8 = surgeries[surgeries.length - 1]
+        // 已經排了清創：早上那張外科會診不能還在問「是否需要清創」——改問要不要提前，時間在排定之後
+        const cs = consults.find((c) => c.id === 'CS-SEED-1')
+        const csNote = progressNotes.find((x) => x.id === 'PN-SEED-CS1')
+        if (cs && csNote) {
+          cs.question = '左足壞死性筋膜炎，已排明天 08:00 清創，請評估是否需要提前手術'
+          cs.requestedAt = notFuture(addMinutes(at, 5), 1)
+          csNote.at = cs.requestedAt
+          csNote.items = [{ label: '會診', text: '外科' }, { label: '目的', text: cs.question }]
+        }
         for (const m of shiftPlan({ start, est }, surgeries.filter((x) => x.schedule?.room === sg8.schedule!.room && x.status === 'scheduled' && !x.urgency && x.schedule.start.slice(0, 10) === start.slice(0, 10)).map((x) => ({ id: x.id, start: x.schedule!.start, est: x.estMinutes })))) {
           const x = surgeries.find((y) => y.id === m.id)!
           x.schedule = { ...x.schedule!, start: m.to }
@@ -2776,6 +2788,19 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const p = patients.find((x) => x.id === pid)!
       const pv = preventRecords.filter((r) => r.patientId === pid).map((r) => r.date).sort()[0]
       p.createdAt = pv && pv < v.date ? `${pv} 08:00` : `${v.date} ${v.createdAt.slice(11, 16) < '07:30' ? v.createdAt.slice(11, 16) : '07:30'}`
+    }
+  }
+
+  // 展示稿的給藥示範（不抽亂數）：骨折那位今天最近一次該給的 Celecoxib 一律留著沒給。
+  // 只靠「最近 90 分鐘不給」的話，09:30 以後重置就沒有藥可以示範掃描給藥
+  {
+    const fr = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('S52'))
+    const o = ipdOrders.find((x) => x.admissionId === fr?.id && x.drugId === 'M030' && x.type === 'long')
+    const m = mar.filter((x) => x.orderId === o?.id && x.scheduledAt.startsWith(T) && x.scheduledAt <= addMinutes(nowStr, 60)).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).at(-1)
+    if (m?.status === 'given') {
+      m.status = 'pending'
+      delete m.executedAt
+      delete m.nurseId
     }
   }
 

@@ -107,7 +107,8 @@ const pts = (n: number | null) => (n === null ? '—' : n)
                 </tbody>
               </table>
             </div>
-            <p class="mt-1 text-xs text-slate-500">「—」＝當天沒有資料（不硬算，總分後面的「＋」表示可能更高）。心血管用升壓劑時依當天最高劑量（Norepinephrine ≤0.1 → 3、>0.1 → 4；Dopamine >5 → 3、>15 → 4；Vasopressin → 3），沒用才看 MAP；呼吸要有動脈血液氣體分析，沒接呼吸器最多 2 分；插管的 GCS（言語 T）不算神經項。</p>
+            <p class="mt-1 text-xs text-slate-500">「—」＝當天沒有資料；「＋」＝有缺項，實際分數可能更高。</p>
+            <details class="mt-1 text-xs text-slate-500"><summary class="cursor-pointer hover:text-slate-700">計分方式</summary>心血管用升壓劑時依當天最高劑量（Norepinephrine ≤0.1 → 3、>0.1 → 4；Dopamine >5 → 3、>15 → 4；Vasopressin → 3），沒用才看 MAP；呼吸要有動脈血液氣體分析，沒接呼吸器最多 2 分；插管的 GCS（言語 T）不算神經項。</details>
           </section>
           <!-- APACHE II -->
           <section v-if="v.apache" class="rounded-md border border-slate-200 p-3">

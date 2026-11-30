@@ -112,8 +112,8 @@ export interface OrderView extends IpdOrder {
   /** 藥師審核：待審、疑義待回覆（已審或功能上線前的不給） */
   pharmStatus?: 'pending' | 'query'
   pharmQuery?: { text: string; byName: string; at: string }
-  /** 長期檢驗：已採檢幾次、下一次幾點（一週內） */
-  labDraws?: { collected: number; next?: string }
+  /** 長期檢驗：已採檢幾次、下一次幾點（一週內）；due＝時間已到、還沒採 */
+  labDraws?: { collected: number; next?: string; due?: boolean }
 }
 
 export const orderView = (o: IpdOrder): OrderView => {
@@ -144,14 +144,14 @@ export const orderView = (o: IpdOrder): OrderView => {
 }
 
 /** 長期檢驗：已採檢幾次（每一次產生的臨時檢驗已完成的）、下一次（今天以後一週內第一個還沒產生的） */
-function labDrawsOf(o: IpdOrder): { collected: number; next?: string } {
+function labDrawsOf(o: IpdOrder): { collected: number; next?: string; due?: boolean } {
   const kids = db.ipdOrders.filter((x) => x.parentOrderId === o.id)
   const collected = kids.filter((x) => x.status === 'done').length
   if (o.status !== 'active') return { collected }
   const t = now()
   for (let i = 0; i < 8; i++) {
     const at = labDrawAt(o.labSchedule!, o.startAt, addDays(t.slice(0, 10), i))
-    if (at && at >= t.slice(0, 10) && !kids.some((x) => x.startAt === at && x.status !== 'active')) return { collected, next: at }
+    if (at && at >= t.slice(0, 10) && !kids.some((x) => x.startAt === at && x.status !== 'active')) return { collected, next: at, ...(at <= t ? { due: true } : {}) }
   }
   return { collected }
 }
