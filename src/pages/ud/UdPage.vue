@@ -28,7 +28,7 @@ const router = useRouter()
 type Mode = 'ud' | 'review' | 'adr' | 'care'
 const mode = ref<Mode>(route.query.tab === 'review' || route.query.tab === 'adr' || route.query.tab === 'care' ? route.query.tab : 'ud')
 watch(mode, (m) => router.replace({ query: m === 'ud' ? {} : { tab: m } }))
-const modes = computed(() => [{ key: 'ud', label: '調劑' }, { key: 'review', label: '醫囑審核', count: w.value?.awaitingReview || undefined }, { key: 'adr', label: '不良反應' }, { key: 'care', label: '藥事照護' }])
+const modes = computed(() => [{ key: 'ud', label: '調劑' }, { key: 'review', label: '醫囑審核', count: w.value?.toReview || undefined }, { key: 'adr', label: '不良反應' }, { key: 'care', label: '藥事照護' }])
 const { data: w, loading } = useQuery(() => udApi.getUdWork(), [])
 const md = (s: string) => s.slice(5, 10).replace('-', '/')
 
@@ -117,7 +117,7 @@ function openSheet(id: string) {
         <p class="text-sm text-slate-600">
           扣帳地點：<b>{{ w.locationName }}</b>・PRN 與臨時（STAT）給藥用病房常備藥，護理師給藥時直接扣，不在這裡調劑
         </p>
-        <p v-if="w.awaitingReview" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">還有 <b>{{ w.awaitingReview }}</b> 筆長期醫囑待藥師審核（或疑義待醫師回覆），通過後才會出現在下面的調劑清單。<UButton size="sm" variant="secondary" class="ml-2" @click="mode = 'review'">去審核</UButton></p>
+        <p v-if="w.awaitingReview" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">還有 <b>{{ w.awaitingReview }}</b> 筆長期醫囑還沒通過審核（含等醫師回覆的），通過後才會列在下面。<UButton size="sm" variant="secondary" class="ml-2" @click="mode = 'review'">去審核</UButton></p>
 
         <!-- 出院帶藥：調好櫃台才能住院結帳，放最上面 -->
         <DischargeRxCard />

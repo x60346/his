@@ -4146,6 +4146,64 @@ try {
     setClock(14, 35)
   }
 
+  // 展示稿（docs/demo-script.html）照著走不能卡住：白天不管幾點重置，這幾件事都要成立
+  console.log('\n[展示稿：不同時間重置]')
+  {
+    const { buildSeed } = await load('/src/mock/seed.ts')
+    const D = await load('/src/utils/date.ts')
+    try {
+      for (const [hh, mm] of [[7, 30], [9, 0], [9, 32], [11, 0], [14, 35], [16, 30], [17, 30], [20, 0]]) {
+        setClock(hh, mm)
+        const db = buildSeed()
+        const Td = D.today()
+        const label = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} 重置`
+        // 護理站：骨折那位有一劑 Celecoxib 現在可以給（時間到了或 60 分鐘內、藥局已調劑）
+        const fr = db.admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('S52'))
+        const cel = db.ipdOrders.find((o) => o.admissionId === fr.id && o.drugId === 'M030' && o.type === 'long')
+        const dose = db.mar.find((m) => m.orderId === cel.id && m.status === 'pending' && m.scheduledAt.startsWith(Td) && m.scheduledAt <= D.addMinutes(D.now(), 60))
+        ok(!!dose?.udLineId, `${label}：骨折病人有 Celecoxib 可以給（${dose ? `${dose.scheduledAt.slice(11)}${dose.udLineId ? '、已調劑' : '、還沒調劑'}` : '沒有'}）`)
+        // 門診：主角還在候診、對 NSAIDs 過敏
+        const ys = db.patients.find((p) => p.chartNo === '100010')
+        const v = db.visits.find((x) => x.patientId === ys.id && x.date === Td && x.doctorId === 'DR01')
+        ok(v?.status === 'registered' && ys.allergies.includes('NSAIDs'), `${label}：門診主角還在候診（${v?.status}）、對 NSAIDs 過敏`)
+        // 住院：外科會診和清創手術前後一致（已排手術就不能還在問要不要清創）
+        const sg = db.surgeries.find((x) => x.id === 'SG-SEED-8')
+        const cs = db.consults.find((x) => x.id === 'CS-SEED-1')
+        ok(sg ? sg.doctorId === 'DR04' && cs.question.includes('已排') && cs.requestedAt >= sg.schedule.at : cs.question.includes('是否需要清創'), `${label}：外科會診和手術一致（${sg ? '已排清創' : '還沒排手術'}）`)
+      }
+      // 往後 60 天，每天早上、下午各重置一次：住院天數等是亂數，換一天主角的資料就可能不見
+      const missing = []
+      for (let day = 0; day < 60; day++) {
+        for (const [hh, mm] of [[9, 32], [14, 35]]) {
+          setClock(hh, mm)
+          clockBase += day * 86_400_000
+          const db = buildSeed()
+          const Td = D.today()
+          const nameOf = (a) => db.patients.find((p) => p.id === a?.patientId)?.name
+          const inpt = db.admissions.filter((a) => a.status === 'admitted')
+          const fr = inpt.find((a) => a.diagnosis.startsWith('S52'))
+          const dm = inpt.find((a) => a.diagnosis.startsWith('E11.10'))
+          const cel = db.ipdOrders.find((o) => o.admissionId === fr?.id && o.drugId === 'M030' && o.type === 'long')
+          const ys = db.patients.find((p) => p.chartNo === '100010')
+          const img = db.imagingReports.find((r) => r.id === 'IR-SEED-IPD1')
+          const checks = {
+            主角姓名: nameOf(fr) === '潘家銘' && nameOf(dm) === '羅志偉',
+            '氣胸報告在潘家銘（主治 dr07）': img?.admissionId === fr?.id && img?.doctorId === 'DR07',
+            'Celecoxib 可以給': db.mar.some((m) => m.orderId === cel?.id && m.status === 'pending' && m.udLineId && m.scheduledAt.startsWith(Td) && m.scheduledAt <= D.addMinutes(D.now(), 60)),
+            'Ibuprofen 待審核': db.ipdOrders.some((o) => o.admissionId === fr?.id && o.content.includes('Ibuprofen') && o.pharm?.status === 'pending'),
+            門診主角候診: db.visits.find((x) => x.patientId === ys.id && x.date === Td && x.doctorId === 'DR01')?.status === 'registered',
+            '羅志偉的急救、值班紀錄、會診': db.codeBlues.some((c) => c.admissionId === dm?.id) && db.progressNotes.some((n) => n.admissionId === dm?.id && n.kind === 'duty' && !n.dutyAck) && db.consults.some((c) => c.admissionId === dm?.id && c.status === 'pending'),
+            肺炎胸腔穿刺: db.bedsideProcedures.some((p) => p.id === 'BP-SEED-1'),
+          }
+          for (const [k, v] of Object.entries(checks)) if (!v) missing.push(`${Td} ${hh}:${mm} ${k}`)
+        }
+      }
+      ok(!missing.length, `往後 60 天、每天兩個時間重置：展示稿的主角資料都在${missing.length ? `；少了 ${missing.length} 筆：${missing.slice(0, 4).join('、')}` : ''}`)
+    } finally {
+      setClock(14, 35)
+    }
+  }
+
   console.log('\n[轉科]')
   {
     resetDb('small')

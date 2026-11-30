@@ -111,7 +111,7 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="meta">
       <span>網址 <b><a href="https://x60346.github.io/his/" target="_blank" rel="noopener">x60346.github.io/his</a></b></span>
       <span>密碼一律 <b>1234</b>（登入頁右側點帳號可快速登入）</span>
-      <span>2026/11/25 依本稿從重置開始完整走過三遍</span>
+      <span>2026/11/30 第四次完整走過；白天 8 個重置時間的關鍵資料有自動測試</span>
     </div>
   </header>
 
@@ -141,7 +141,7 @@ footer { color: var(--muted); font-size: 13px; }
       <li><div class="step">
         <div class="who"><span class="acct">clerk01</span><span class="where">掛號作業</span><span class="tab">右分頁</span></div>
         <ul class="do">
-          <li>搜尋「楊佩珊」：病人卡一次看到過敏、慢性病連續處方、可加做的預防保健。她已經掛好號，不用再掛。</li>
+          <li>搜尋「楊佩珊」：病人卡一次看到過敏、今天的掛號、可加做的預防保健。她已經掛好號，不用再掛。</li>
         </ul>
         <p class="note">想示範掛號本身，另外找一位病人：選診次 → 確認區顯示預估應收 → 掛號（預設「同時報到」）。</p>
       </div></li>
@@ -182,16 +182,16 @@ footer { color: var(--muted); font-size: 13px; }
       <li><div class="step">
         <div class="who"><span class="acct">dr03</span><span class="where">首頁</span><span class="tab">左分頁</span></div>
         <ul class="do">
-          <li>最上面「<span class="ui">待確認的報告</span>」清單裡有羅志偉：住院危急值，飯前血糖 32 ↓（排在一筆門診危急值後面）。</li>
+          <li>最上面「<span class="ui">待確認的報告</span>」清單裡有羅志偉：住院危急值，飯前血糖 32 ↓（不一定排在第一筆）。</li>
           <li>下面是待辦卡片：NEWS2 警示、加護病房轉入、鎮靜超出目標、值班紀錄待看…；沒有待辦的收在「另有 N 項目前沒有待辦」。</li>
-          <li>點任一張卡（例如「傷口 2 週沒變小」）→ 直接帶到那位病人、那個分頁，上方列出這張卡涵蓋的病人。</li>
+          <li>點任一張卡（例如「傷口 2 週沒變小」）→ 直接帶到那位病人、那個分頁，左上方列出這張卡涵蓋的病人。寫「本科病人」的卡，也會有同科其他主治的病人。</li>
         </ul>
         <div class="say">醫師不用自己去翻每一位病人，要處理的事會被送到面前，一點就到。</div>
       </div></li>
       <li><div class="step">
         <div class="who"><span class="acct">dr03</span><span class="where">住院醫囑 → 羅志偉（ICU）</span></div>
         <ul class="do">
-          <li>病人上方由上而下：<strong>值班紀錄</strong>（夜間發燒 38.6°C、抽血培養兩套）→ <strong>危急值紅條</strong>（血糖 32）→ <strong>外科會診待回覆</strong>（左足大拇趾傷口紅腫滲液，評估清創）→ 入院診斷 E11.10 糖尿病酮酸中毒。</li>
+          <li>病人上方由上而下：<strong>值班紀錄</strong>（夜間發燒 38.6°C、抽血培養兩套）→ <strong>危急值紅條</strong>（血糖 32）→ <strong>外科會診待回覆</strong>（左足傷口。09:30 以後重置：已排明天清創，問要不要提前；之前重置：問要不要清創）→ 入院診斷 E11.10 糖尿病酮酸中毒。</li>
           <li>分頁「<span class="ui">急救</span>」：心室顫動、電擊、Epinephrine，抽血 K 2.6 補鉀，恢復自主循環，轉加護病房；每一筆記錄是誰做的。</li>
           <li>分頁「<span class="ui">加護病房</span>」：每日 SOFA、APACHE II 與預估死亡率；轉出摘要還沒寫，住院中心就不能把他轉出去。</li>
         </ul>
@@ -224,7 +224,7 @@ footer { color: var(--muted); font-size: 13px; }
       <li><div class="step">
         <div class="who"><span class="where">點潘家銘（5A 內科病房）→ 給藥紀錄</span></div>
         <ul class="do">
-          <li>在 08:00 Celecoxib（或任何一筆到時間的藥）按 <span class="ui">給藥</span> → 跳出「給藥前核對：掃描條碼」。</li>
+          <li>在 Celecoxib（早上到下午是 08:00 那筆，17:00 以後是 18:00 那筆）按 <span class="ui">給藥</span>。不要選 Ibuprofen：藥師還沒審核，不能給。接著跳出「給藥前核對：掃描條碼」。</li>
           <li>沒有掃描槍，用下方「<span class="ui">示範：模擬掃描</span>」：先故意選「<strong>腕帶：別床病人的腕帶</strong>」，當場紅字「病人不對！這是 505-1 … 的腕帶」，並記一筆「差點給錯」。</li>
           <li>再選「腕帶：本人腕帶」和「藥品：正確的藥」→ 確認，繼續給藥。</li>
         </ul>
@@ -278,7 +278,7 @@ footer { color: var(--muted); font-size: 13px; }
         <h3>資訊、技術人員</h3>
         <ul>
           <li>規則都寫在服務層、純函式，所有頁面共用；頁面上的判斷只是為了體驗。</li>
-          <li>流程測試 5111 項，用 13 個不同日期跑。</li>
+          <li>流程測試 5,100 多項，用 13 個不同日期跑。</li>
           <li>每次推送都先跑測試和建置，全過才自動部署（GitHub Actions）。</li>
           <li>README〈設計原則〉16 條可以直接當投影片講。</li>
         </ul>

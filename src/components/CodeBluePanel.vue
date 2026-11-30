@@ -123,7 +123,7 @@ const label = (k: CodeEventKind) => (k === 'amio' ? `Amiodarone ${act.value?.nex
 
     <section v-else class="flex flex-wrap items-center gap-2">
       <UButton v-if="v.canStart" variant="danger" @click="startOpen = true">啟動急救</UButton>
-      <span class="text-xs text-slate-500">啟動後全院畫面上方顯示紅色橫幅；醫師「帶領」後才能記急救藥、電擊、插管（口頭醫囑記在帶領醫師名下，藥自動開醫囑扣帳）。</span>
+      <span class="text-xs text-slate-500">啟動後全院畫面會出現紅色橫幅。醫師按「帶領」後，才能記急救藥、電擊、插管。</span>
       <UButton v-if="v.icuAfter" class="ml-auto" size="sm" @click="icuNote = ''; icuOpen = true">急救後申請轉加護病房</UButton>
     </section>
 
