@@ -111,7 +111,7 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="meta">
       <span>網址 <b><a href="https://x60346.github.io/his/" target="_blank" rel="noopener">x60346.github.io/his</a></b></span>
       <span>密碼一律 <b>1234</b>（登入頁右側點帳號可快速登入）</span>
-      <span>2026/11/30 第四次完整走過；白天 8 個重置時間的關鍵資料有自動測試</span>
+      <span>2026/12/01 第五次走過（主線全部，加碼走了主管和臨床項目）；白天 8 個重置時間的關鍵資料有自動測試</span>
     </div>
   </header>
 
@@ -141,7 +141,7 @@ footer { color: var(--muted); font-size: 13px; }
       <li><div class="step">
         <div class="who"><span class="acct">clerk01</span><span class="where">掛號作業</span><span class="tab">右分頁</span></div>
         <ul class="do">
-          <li>搜尋「楊佩珊」：病人卡一次看到過敏、今天的掛號、可加做的預防保健。她已經掛好號，不用再掛。</li>
+          <li>搜尋「楊佩珊」：病人卡看到過敏、今天的掛號；往下捲到「3. 確認掛號」，有可加做的預防保健。她已經掛好號，不用再掛。</li>
         </ul>
         <p class="note">想示範掛號本身，另外找一位病人：選診次 → 確認區顯示預估應收 → 掛號（預設「同時報到」）。</p>
       </div></li>
@@ -155,7 +155,7 @@ footer { color: var(--muted); font-size: 13px; }
           <li>按取消、按這一列右邊的刪除，改從組套選「上呼吸道感染」→ 套用。</li>
           <li>如果她上次開的藥還沒吃完，會出現黃色「用藥提醒：重複用藥」（例：上次的 Ambroxol 還有 1 天）。按完成看診時提醒要確認，說明欄寫一句理由 → 確認，仍要開立。</li>
         </ul>
-        <div class="say">不是不能開，是要醫師明確確認、留下紀錄。系統把風險擺在眼前，決定權還在醫師；醫師寫的理由，等一下藥師也看得到。</div>
+        <div class="say">不是不能開，是要醫師明確確認、留下紀錄。系統把風險擺在眼前，決定權還在醫師。（剛才有出現用藥提醒才加這句：醫師寫的理由，等一下藥師也看得到。）</div>
       </div></li>
       <li><div class="step">
         <div class="who"><span class="acct">clerk01</span><span class="where">批價結帳</span><span class="tab">右分頁</span></div>
@@ -195,7 +195,7 @@ footer { color: var(--muted); font-size: 13px; }
           <li>分頁「<span class="ui">急救</span>」：心室顫動、電擊、Epinephrine，抽血 K 2.6 補鉀，恢復自主循環，轉加護病房；每一筆記錄是誰做的。</li>
           <li>分頁「<span class="ui">加護病房</span>」：每日 SOFA、APACHE II 與預估死亡率；轉出摘要還沒寫，住院中心就不能把他轉出去。</li>
         </ul>
-        <div class="say">足部感染誘發酮酸中毒，治療中低血鉀引發心室顫動，急救後轉加護病房；夜裡發燒、會診外科看傷口；今天打胰島素點滴時血糖掉到 32。每件事都有通報、有人接、有紀錄。</div>
+        <div class="say">足部感染誘發酮酸中毒，治療中低血鉀引發心室顫動，急救後轉加護病房；夜裡發燒、會診外科看傷口；今天血糖掉到 32。每件事都有通報、有人接、有紀錄。</div>
       </div></li>
       <li><div class="step">
         <div class="who"><span class="acct">dr03</span> 左分頁 ＋ <span class="acct">ph01</span> 右分頁<span class="where">兩邊並排</span></div>
@@ -262,7 +262,7 @@ footer { color: var(--muted); font-size: 13px; }
       <div class="card">
         <h3>醫院主管、院長</h3>
         <ul>
-          <li><span class="acct">admin</span> 經營月報：門診量、住院、收入，近 12 個月健保淨核減率、退件率趨勢。</li>
+          <li><span class="acct">admin</span> 經營月報：門診量、住院、收入，近 12 個月健保淨核減率。月初要先把右上角月份切到上個月，不然是拿幾天和整個月比，會幾乎全是紅字。示範資料沒有退件，退件率圖是空的，不要講。</li>
           <li>健保申報：門診、住院分開申報，核減與申復，送件期限。</li>
           <li>住院醫囑的「預估 DRG」：這位病人目前用掉多少點、照現在給付是賺是賠。</li>
         </ul>
@@ -270,7 +270,7 @@ footer { color: var(--muted); font-size: 13px; }
       <div class="card">
         <h3>臨床人員</h3>
         <ul>
-          <li>手術室：<span class="acct">dr03</span> 麻醉前評估、三段安全查核、器械逐件清點、病理檢體、恢復室。</li>
+          <li>手術室：<span class="acct">dr03</span> 按「麻醉評估」看麻醉前評估（看完按取消）；再點恢復室那位病人的手術，看三段安全查核、病理檢體、恢復室評分。器械逐件清點要在手術中做 Sign Out 時才會出現，用講的就好。</li>
           <li>急診：<span class="acct">nurse01</span> 檢傷（血氧 88% 自動建議 2 級，不能選得比建議輕）→ <span class="acct">dr12</span> 決定去向、留觀。</li>
         </ul>
       </div>
