@@ -359,6 +359,22 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   })
   counters.chartNo = 100000 + patients.length
+  /**
+   * 示範專用的病人（不抽亂數）：日間手術、急診留觀用。原本的病人幾乎每位今天都有掛號，
+   * 借用的話會變成「同一天又看門診又開刀」「在急診時門診叫號」。在用到的地方才加進來，前面的資料不受影響
+   */
+  const addDemoPatient = (name: string, gender: 'M' | 'F', age: number, createdAt: string): Patient => {
+    const n = ++counters.chartNo
+    const k = n - 100000
+    const p: Patient = {
+      id: `PT${String(k).padStart(4, '0')}`, chartNo: String(n), name, gender, birthDate: `${Number(T.slice(0, 4)) - age - 1}-12-31`,
+      idNo: makeIdNo('D', gender, 5200000 + k * 137), phone: `0912-000-${String(k).padStart(3, '0')}`, address: `臺南市東區東門路${k}號`,
+      bloodType: 'O', allergies: [], familyHistory: [], smoking: false, betelNut: false, defaultIdentity: '01',
+      emergencyContact: `${name[0]}${gender === 'M' ? '小姐' : '先生'}（配偶）`, emergencyPhone: `0912-100-${String(k).padStart(3, '0')}`, note: '', createdAt,
+    }
+    patients.push(p)
+    return p
+  }
 
   // ---------- 門診就醫 ----------
   const visits: Visit[] = []
@@ -1252,7 +1268,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   }
   /** 不走一般庫存帳重播的藥（不抽亂數、不用流水號：加進來不會改變其他藥與後面的種子資料），在迴圈後另外開帳 */
-  const FIXED_STOCK = new Set(['M041', 'M042', 'M043', 'M044', 'M045', 'M046', 'M047', 'M048', 'M049', 'M050'])
+  const FIXED_STOCK = new Set(['M041', 'M042', 'M043', 'M044', 'M045', 'M046', 'M047', 'M048', 'M049', 'M050', 'M053'])
+  /** 沒有特別用途標記、但一樣只放住院藥局的（短效胰島素點滴） */
+  const IPD_STOCK = new Set(['M053'])
   drugs.forEach((drug, di) => {
     if (FIXED_STOCK.has(drug.id)) return
     // 展示用：幾種藥庫存偏低、一種缺貨（codes 的安全庫存是依原庫存的 15% 設的，不調低的話永遠不會「偏低」）
@@ -1400,7 +1418,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
 
   // 門診示範用的第二級管制藥（Morphine 錠）：只放門診藥局，期初一批、之後沒有異動。
   // 大型醫院期初一律進藥庫，當天整批撥給門診藥局（和其他藥一樣：藥局的批號都來自藥庫、撥出撥入成對）
-  for (const drug of drugs.filter((d) => FIXED_STOCK.has(d.id) && !d.restrictedAbx && !d.pca && !d.crash && !d.vaso)) {
+  for (const drug of drugs.filter((d) => FIXED_STOCK.has(d.id) && !IPD_STOCK.has(d.id) && !d.restrictedAbx && !d.pca && !d.crash && !d.vaso)) {
     const year = Number(T.slice(0, 4))
     const at = `${addDays(T, -31)} 08:00`
     const lotNo = `L${String(year).slice(2)}${drug.id.slice(1)}M`
@@ -1426,7 +1444,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   const pcas: PcaOrder[] = []
   const pcaAdm = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('K35') && a.admittedAt && a.admittedAt < addMinutes(nowStr, -12 * 60))
   // PCA 藥袋（M045）也一樣只放住院藥局（大型：藥庫、住院藥局、門診藥局都有一點，照同一套撥補）
-  for (const drug of drugs.filter((d) => FIXED_STOCK.has(d.id) && (d.restrictedAbx || d.pca || d.crash || d.vaso))) {
+  for (const drug of drugs.filter((d) => FIXED_STOCK.has(d.id) && (IPD_STOCK.has(d.id) || d.restrictedAbx || d.pca || d.crash || d.vaso))) {
     const year = Number(T.slice(0, 4))
     const at = `${addDays(T, -31)} 08:00`
     const lotNo = `L${String(year).slice(2)}${drug.id.slice(1)}V`
@@ -1764,6 +1782,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const a = admissions.find((x) => x.id === o.admissionId)!
       const pt = patients.find((x) => x.id === a.patientId)!
       const input = Object.fromEntries(defs.map((d) => [d.code, sample(d, `${o.id}:${d.code}`, pt.gender)]))
+      // 酮酸中毒那位之後有一串固定的加護病房檢驗，入院這份也要接得上（脫水、感染：血色素和白血球稍高），不然趨勢會忽高忽低
+      if (o.procId === 'P003' && a.status === 'admitted' && a.diagnosis.startsWith('E11.10')) Object.assign(input, { WBC: '16.4', Hb: '15.2', HCT: '46', PLT: '230' })
       const at = addMinutes(o.stopAt, 60)
       labReports.push({ id: `LR-SEED-${labReports.length + 1}`, no: labNo(at), patientId: a.patientId, procId: o.procId!, orderId: o.id, admissionId: a.id, doctorId: o.doctorId, orderedAt: o.createdAt, values: buildLabValues(defs, input, pt.gender).values, reportedBy: 'U601', reportedAt: at })
     }
@@ -1975,6 +1995,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   {
     const tomorrow = addDays(T, 1)
     const later = (a: string, b: string) => (a > b ? a : b)
+    // 內科、家醫科病人的手術由外科（DR04）或骨科（DR07）主刀；術後「沿用術前醫囑」由住院主治開
+    const SURGEON = 'DR04'
+    const surgeonUser = users.find((u) => u.doctorId === SURGEON)!.id
     const created = (a: Admission) => notFuture(later(addMinutes(a.admittedAt!, 120), `${addDays(T, -1)} 16:00`), 30)
     const mark = (by: string, at: string, extra: Partial<SurgeryPrepMark> = {}): SurgeryPrepMark => ({ by, at, ...extra })
     const frac = admissions.find((a) => a.status === 'admitted' && a.admittedAt && a.diagnosis.startsWith('S52'))
@@ -2018,7 +2041,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const start = `${d2} 13:00`
       const end = `${d2} 13:45`
       surgeries.push({
-        id: 'SG-SEED-3', no: `OR${d2.replace(/-/g, '')}001`, admissionId: st.id, patientId: st.patientId, doctorId: st.doctorId, procId: 'P040', side: 'na', anesthesia: 'local',
+        id: 'SG-SEED-3', no: `OR${d2.replace(/-/g, '')}001`, admissionId: st.id, patientId: st.patientId, doctorId: SURGEON, procId: 'P040', side: 'na', anesthesia: 'local',
         diagnosis: '薦骨壓傷（第 3 級）', requestedDate: d2, estMinutes: 45, status: 'done', createdAt: at,
         schedule: { room: 'OR3', start, by: 'U202', at: addMinutes(at, 60) },
         prep: {
@@ -2029,7 +2052,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         checks: { signIn: { by: 'U205', at: `${d2} 12:50` }, timeOut: { by: 'U205', at: `${d2} 12:58` }, signOut: { by: 'U205', at: end } },
         startAt: start, endAt: end, abxTiming: { ok: true, givenAt: `${d2} 12:30`, minutes: 30 },
         counts: { spongeBefore: 10, spongeAfter: 10, instrumentBefore: 20, instrumentAfter: 20 },
-        record: { performed: '薦骨壓傷清創術', findings: '壞死組織約 4×3 cm，清除至出血面，無膿瘍', bloodLoss: 20, complications: '無', specimen: '無', by: users.find((u) => u.doctorId === st.doctorId)!.id, at: addMinutes(end, 30) },
+        record: { performed: '薦骨壓傷清創術', findings: '壞死組織約 4×3 cm，清除至出血面，無膿瘍', bloodLoss: 20, complications: '無', specimen: '無', by: surgeonUser, at: addMinutes(end, 30) },
       })
     }
     // 四：昨天 21:10 急刀（立即，1 小時內）：疝氣嵌頓，開放時段外排 OR1，45 分鐘入刀房（時效達成）
@@ -2042,7 +2065,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const start = addMinutes(sent, 20)
       const end = addMinutes(start, 60)
       surgeries.push({
-        id: 'SG-SEED-4', no: `OR${y.replace(/-/g, '')}001`, admissionId: hx.id, patientId: hx.patientId, doctorId: hx.doctorId, procId: 'P039', side: 'right', anesthesia: 'general', urgency: 'immediate',
+        id: 'SG-SEED-4', no: `OR${y.replace(/-/g, '')}001`, admissionId: hx.id, patientId: hx.patientId, doctorId: SURGEON, procId: 'P039', side: 'right', anesthesia: 'general', urgency: 'immediate',
         diagnosis: 'K40.30 右側腹股溝疝氣嵌頓', requestedDate: y, estMinutes: 60, status: 'done', createdAt: at,
         schedule: { room: 'OR1', start, by: 'U202', at: addMinutes(at, 10) },
         prep: {
@@ -2053,7 +2076,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         checks: { signIn: { by: 'U205', at: addMinutes(sent, 5) }, timeOut: { by: 'U205', at: addMinutes(start, -2) }, signOut: { by: 'U205', at: end } },
         startAt: start, endAt: end,
         counts: { spongeBefore: 10, spongeAfter: 10, instrumentBefore: 20, instrumentAfter: 20 },
-        record: { performed: '右側腹股溝疝氣修補術', findings: '小腸嵌頓約 10 cm，復位後顏色恢復，未切除腸段', bloodLoss: 30, complications: '無', specimen: '無', by: users.find((u) => u.doctorId === hx.doctorId)!.id, at: addMinutes(end, 20) },
+        record: { performed: '右側腹股溝疝氣修補術', findings: '小腸嵌頓約 10 cm，復位後顏色恢復，未切除腸段', bloodLoss: 30, complications: '無', specimen: '無', by: surgeonUser, at: addMinutes(end, 20) },
       })
     }
     // 麻醉前評估（dr03 被指定「麻醉」）：四台都評估過；急診那台急刀（在急診段落）還沒評估
@@ -2101,8 +2124,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         const sc = (i: number, at: string, v: [number, number, number, number, number], pain: number): PacuScore => ({ id: `PS-SEED-4-${i}`, at, activity: v[0] as 0 | 1 | 2, respiration: v[1] as 0 | 1 | 2, circulation: v[2] as 0 | 1 | 2, consciousness: v[3] as 0 | 1 | 2, spo2: v[4] as 0 | 1 | 2, pain, ponv: false, by: 'U205' })
         s4.pacu = { inAt: end, scores: [sc(1, end, [1, 2, 2, 1, 1], 3), sc(2, addMinutes(end, 15), [2, 2, 2, 1, 2], 3)], out: { at: addMinutes(end, 20), by: 'U205', aldrete: 9, pain: 3 , ponv: false }, received: { at: addMinutes(end, 35), by: 'U201' } }
       }
-      // 五：今天一台擇期疝氣修補，40 分鐘前離開手術室進恢復室：Aldrete 7 → 8 → 8（意識、活動還沒完全恢復，疼痛 5），還不能轉出
-      const h5 = admissions.find((a) => a.status === 'admitted' && a.admittedAt && a.admittedAt < addMinutes(nowStr, -24 * 60) && !a.obs && a.doctorId !== 'DR03' && !used.has(a.id) && a.id !== hx?.id && !surgeries.some((s) => s.admissionId === a.id))
+      // 五：今天一台擇期清創（蜂窩性組織炎化膿成右小腿膿瘍，骨科 DR07 主刀；DR04 同時間在日間手術那台），40 分鐘前離開手術室進恢復室：Aldrete 7 → 8 → 8（意識、活動還沒完全恢復，疼痛 5），還不能轉出
+      const h5 = admissions.find((a) => a.status === 'admitted' && a.admittedAt && a.admittedAt < addMinutes(nowStr, -24 * 60) && !a.obs && a.diagnosis.startsWith('L03') && !used.has(a.id) && a.id !== hx?.id && !surgeries.some((s) => s.admissionId === a.id))
       if (h5) {
         const end = addMinutes(nowStr, -40).slice(0, 16)
         const start = addMinutes(end, -60)
@@ -2110,7 +2133,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         const created = addMinutes(sent, -20 * 60)
         const a0 = addMinutes(sent, 10)
         const d = start.slice(0, 10)
-        const surgeon = users.find((u) => u.doctorId === h5.doctorId)!.id
+        const surgeon = users.find((u) => u.doctorId === 'DR07')!.id
         let n = 0
         const E = (at: string, x: Partial<AnesEntry> & Pick<AnesEntry, 'type'>): AnesEntry => ({ id: `AE-SEED5-${++n}`, at, by: an, ...x })
         const entries: AnesEntry[] = [E(a0, { type: 'event', event: 'induction' }), E(a0, { type: 'drug', drug: 'propofol', dose: 120 }), E(a0, { type: 'drug', drug: 'fentanyl', dose: 100 }), E(addMinutes(a0, 2), { type: 'drug', drug: 'rocuronium', dose: 40 }), E(addMinutes(a0, 3), { type: 'event', event: 'intubation' }), E(addMinutes(a0, 5), { type: 'fluid', fluid: 'crystalloid', ml: 600 }), E(addMinutes(end, -5), { type: 'output', output: 'blood', ml: 20 }), E(addMinutes(end, -3), { type: 'event', event: 'extubation' })]
@@ -2118,17 +2141,17 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         const sc = (i: number, at: string, v: [number, number, number, number, number], pain: number): PacuScore => ({ id: `PS-SEED-5-${i}`, at, activity: v[0] as 0 | 1 | 2, respiration: v[1] as 0 | 1 | 2, circulation: v[2] as 0 | 1 | 2, consciousness: v[3] as 0 | 1 | 2, spo2: v[4] as 0 | 1 | 2, pain, ponv: false, by: 'U205' })
         surgeries.push({
           id: 'SG-SEED-5', no: `OR${d.replace(/-/g, '')}${String(surgeries.filter((x) => x.no.startsWith(`OR${d.replace(/-/g, '')}`)).length + 1).padStart(3, '0')}`,
-          admissionId: h5.id, patientId: h5.patientId, doctorId: h5.doctorId, procId: 'P039', side: 'left', anesthesia: 'general',
-          diagnosis: 'K40.90 左側腹股溝疝氣', requestedDate: d, estMinutes: 60, status: 'done', createdAt: created,
+          admissionId: h5.id, patientId: h5.patientId, doctorId: 'DR07', procId: 'P040', side: 'right', anesthesia: 'general',
+          diagnosis: 'L02.415 右小腿膿瘍（MRSA）', requestedDate: d, estMinutes: 60, status: 'done', createdAt: created,
           schedule: { room: 'OR3', start, by: 'U202', at: addMinutes(created, 60) },
-          prep: { consent: mark('U201', addMinutes(created, 120)), npo: mark('U201', addMinutes(sent, -60)), siteMark: mark('U201', addMinutes(sent, -60)), blood: mark('U201', addMinutes(created, 120), { notNeeded: '疝氣修補出血少' }), abx: mark('U201', addMinutes(created, 120), { notNeeded: '乾淨手術不需預防性抗生素' }) },
+          prep: { consent: mark('U201', addMinutes(created, 120)), npo: mark('U201', addMinutes(sent, -60)), siteMark: mark('U201', addMinutes(sent, -60)), blood: mark('U201', addMinutes(created, 120), { notNeeded: '預估失血少' }), abx: mark('U201', addMinutes(created, 120), { notNeeded: '已在使用 Vancomycin' }) },
           preAnes: { asa: 2, emergency: false, airway: { mallampati: 2, mouth: 'ok', neck: 'ok' }, difficult: false, npo: { status: 'ok', lastIntake: addMinutes(sent, -10 * 60) }, history: { items: ['cardiac'], note: '高血壓' }, plan: 'general', by: an, at: addMinutes(sent, -60) },
           sentAt: sent, sentBy: 'U201',
           checks: { signIn: { by: 'U205', at: addMinutes(sent, 5) }, timeOut: { by: 'U205', at: addMinutes(start, -2) }, signOut: { by: 'U205', at: end } },
           startAt: start, endAt: end, counts: { spongeBefore: 10, spongeAfter: 10, instrumentBefore: 20, instrumentAfter: 20 },
           anes: { startAt: a0, endAt: end, entries },
           pacu: { inAt: end, scores: [sc(1, end, [1, 2, 2, 1, 1], 6), sc(2, addMinutes(end, 15), [1, 2, 2, 1, 2], 5), sc(3, addMinutes(end, 30), [1, 2, 2, 1, 2], 5)] },
-          record: { performed: '左側腹股溝疝氣修補術（網膜）', findings: '間接型疝氣，疝囊約 4 cm，無嵌頓', bloodLoss: 20, complications: '無', specimen: '無', by: surgeon, at: addMinutes(end, 10) },
+          record: { performed: '右小腿膿瘍切開引流與清創術', findings: '皮下膿瘍約 4×3 cm，引流膿液約 15 ml，清除壞死組織，未及筋膜', bloodLoss: 20, complications: '無', specimen: '無', by: surgeon, at: addMinutes(end, 10) },
         })
       }
     }
@@ -2145,15 +2168,15 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         else if (s.id === 'SG-SEED-4') {
           const ho = addMinutes(s.startAt!, 30)
           s.team = { ...anes, circulating: [one('U205', s)], scrub: [one('U206', s, { to: ho }), { userId: 'U207', from: ho, by: 'U205', at: ho }] }
-        } else s.team = { ...anes, ...(s.id !== 'SG-SEED-3' ? { assistant: [one(asst(s), s)] } : {}), scrub: [one('U206', s)], circulating: [one('U205', s)] }
+        } else s.team = { ...anes, ...(s.id !== 'SG-SEED-3' && s.id !== 'SG-SEED-5' ? { assistant: [one(asst(s), s)] } : {}), scrub: [one('U206', s)], circulating: [one('U205', s)] }
       }
     }
-    // 術後醫囑：前天清創、昨晚急刀已開（沿用術前醫囑）；今天恢復室那台（SG-SEED-5）還沒開——主刀有個人組套「疝氣修補術後（常用）」，
+    // 術後醫囑：前天清創、昨晚急刀已開（沿用術前醫囑）；今天恢復室那台（SG-SEED-5）還沒開——主刀（骨科 DR07）有個人組套「清創術後（常用）」，
     // 術前的禁食醫囑還在（要選停或保留）。外科另有科室組套「腹腔鏡闌尾切除術後」
     {
       for (const s of surgeries) {
         if ((s.id === 'SG-SEED-3' || s.id === 'SG-SEED-4') && s.endAt)
-          s.postop = { by: users.find((u) => u.doctorId === s.doctorId)!.id, at: addMinutes(s.endAt, 25), orderIds: [], npoStopped: [], npoKept: [], note: s.id === 'SG-SEED-3' ? '局部清創，沿用術前醫囑' : '急刀術後沿用原醫囑，止痛另開' }
+          s.postop = { by: users.find((u) => u.doctorId === admissions.find((a) => a.id === s.admissionId)!.doctorId)!.id, at: addMinutes(s.endAt, 25), orderIds: [], npoStopped: [], npoKept: [], note: s.id === 'SG-SEED-3' ? '局部清創，沿用術前醫囑' : '急刀術後沿用原醫囑，止痛另開' }
       }
       const s5 = surgeries.find((x) => x.id === 'SG-SEED-5')
       if (s5?.sentAt) {
@@ -2163,13 +2186,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         s5.prep.npo = { ...s5.prep.npo!, refId: 'IO-NPO-SG5' }
         const at = addMinutes(s5.createdAt, -30 * 24 * 60)
         postopSets.push({
-          id: 'PS-SEED-1', name: '疝氣修補術後（常用）', procId: 'P039', scope: 'personal', doctorId: s5.doctorId,
+          id: 'PS-SEED-1', name: '清創術後（常用）', procId: 'P040', scope: 'personal', doctorId: s5.doctorId,
           items: [
             { type: 'long', category: 'medication', drugId: 'M001', content: 'Acetaminophen 500mg', dose: 1, freq: 'QID', route: 'PO' },
             { type: 'long', category: 'medication', drugId: 'M031', content: 'Tramadol 50mg', dose: 1, freq: 'PRN', route: 'PO' },
-            { type: 'long', category: 'diet', content: '流質飲食', diet: { kind: 'liquid', note: '排氣後改軟質' } },
+            { type: 'long', category: 'diet', content: '流質飲食', diet: { kind: 'liquid', note: '清醒後無噁心改普通飲食' } },
             { type: 'long', category: 'nursing', content: '術後 6 小時可下床活動' },
-            { type: 'long', category: 'nursing', content: '傷口冰敷 20 分鐘 Q4H，觀察陰囊腫脹' },
+            { type: 'long', category: 'nursing', content: '患肢抬高，觀察敷料滲液與末梢循環' },
           ],
           createdAt: at, updatedAt: at,
         })
@@ -2187,13 +2210,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       })
     }
     // 病理檢體：前天清創的壞死組織——病理報告鱗狀細胞癌（慢性傷口惡性變化，和術前診斷不符），主刀還沒確認；
-    // 今天恢復室那台疝囊 40 分鐘前送出、病理還沒收件；昨晚急刀本台無檢體。lab01 收件、dr10 代表病理醫師
+    // 今天恢復室那台的膿瘍壁 40 分鐘前送出、病理還沒收件；昨晚急刀本台無檢體。lab01 收件、dr10 代表病理醫師
     {
       const s3 = surgeries.find((x) => x.id === 'SG-SEED-3')
       if (s3?.startAt && s3.endAt) {
         // 術中送冰凍：18 分鐘回報「未見惡性」；永久切片深部是鱗狀細胞癌（和冰凍不一致）
         const fzAt = addMinutes(s3.startAt, 10)
-        s3.specimens = [{ id: 'SP-SEED-3A', label: 'A', site: '薦骨壞死組織', container: 'jar', fixative: 'none', by: 'U205', at: fzAt, frozen: { sentAt: fzAt, sentBy: 'U205', result: { text: '表層壞死組織與急性發炎，未見惡性細胞', at: addMinutes(fzAt, 18), by: 'U110', receivedBy: users.find((u) => u.doctorId === s3.doctorId)!.id, readBack: true } } }]
+        s3.specimens = [{ id: 'SP-SEED-3A', label: 'A', site: '薦骨壞死組織', container: 'jar', fixative: 'none', by: 'U205', at: fzAt, frozen: { sentAt: fzAt, sentBy: 'U205', result: { text: '表層壞死組織與急性發炎，未見惡性細胞', at: addMinutes(fzAt, 18), by: 'U110', receivedBy: surgeonUser, readBack: true } } }]
         s3.path = {
           sentAt: s3.endAt, sentBy: 'U205', received: { at: addMinutes(s3.endAt, 50), by: 'U601' },
           report: { diagnosis: '鱗狀細胞癌，高分化（慢性壓傷潰瘍惡性變化）；切緣可見腫瘤', malignant: true, consistent: false, note: '建議擴大切除、轉腫瘤科評估', by: 'U110', at: `${addDays(T, -1)} 15:20`, frozenConcordant: false, frozenNote: '冰凍取樣為表層壞死組織；永久切片深部見鱗狀細胞癌' },
@@ -2204,34 +2227,14 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       if (s4) s4.noSpecimen = true
       const s5 = surgeries.find((x) => x.id === 'SG-SEED-5')
       if (s5?.startAt && s5.endAt) {
-        s5.specimens = [{ id: 'SP-SEED-5A', label: 'A', site: '疝囊', container: 'jar', fixative: 'formalin', by: 'U205', at: addMinutes(s5.startAt, 40) }]
+        s5.specimens = [{ id: 'SP-SEED-5A', label: 'A', site: '右小腿膿瘍壁', container: 'jar', fixative: 'formalin', by: 'U205', at: addMinutes(s5.startAt, 40) }]
         s5.path = { sentAt: s5.endAt, sentBy: 'U205' }
-        if (s5.record) s5.record.specimen = 'A 疝囊（檢體罐・福馬林）'
+        if (s5.record) s5.record.specimen = 'A 右小腿膿瘍壁（檢體罐・福馬林）'
       }
     }
-    // 手術室效率：今天 OR1 首台排程 30 分鐘前、病人已送到還沒做麻醉前查核（首台延誤）——前天清創那位病理是鱗狀細胞癌，今天擴大切除；
-    // 骨折那位原排今天 16:00 OR2，早上發燒當天取消、改排明天（SG-SEED-1）
+    // 手術室效率：骨折那位原排今天 16:00 OR2，早上發燒當天取消、改排明天（SG-SEED-1）。
+    // 今天 OR1 首台延誤（SG-SEED-6）是日間手術病人，在日間手術那段
     {
-      const an = users.find((u) => u.doctorId === 'DR03')!.id
-      const mk = (x: Partial<SurgeryPrepMark> & { by: string; at: string }): SurgeryPrepMark => x
-      if (nowStr >= `${T} 08:45`) {
-        const s3 = surgeries.find((x) => x.id === 'SG-SEED-3')
-        const a6 = s3 && admissions.find((a) => a.id === s3.admissionId)
-        if (s3?.path?.report && a6) {
-          const start = ((t) => addMinutes(t, -(Number(t.slice(15)) % 5)))(addMinutes(nowStr, -30).slice(0, 16))
-          const created = addMinutes(s3.path.report.at, 60)
-          const n = surgeries.filter((x) => x.no.startsWith(`OR${T.replace(/-/g, '')}`)).length + 1
-          surgeries.push({
-            id: 'SG-SEED-6', no: `OR${T.replace(/-/g, '')}${String(n).padStart(3, '0')}`, admissionId: a6.id, patientId: a6.patientId, doctorId: a6.doctorId, procId: 'P040', side: 'na', anesthesia: 'spinal',
-            diagnosis: '薦骨鱗狀細胞癌（慢性壓傷潰瘍惡性變化），擴大切除', requestedDate: T, estMinutes: 60, status: 'sent', createdAt: created,
-            schedule: { room: 'OR1', start, by: 'U202', at: addMinutes(created, 60) },
-            prep: { consent: mk({ by: 'U201', at: addMinutes(created, 120) }), npo: mk({ by: 'U201', at: addMinutes(start, -120) }), siteMark: mk({ by: 'U201', at: addMinutes(start, -120) }), blood: mk({ by: 'U201', at: addMinutes(created, 120), notNeeded: '預估失血少' }), abx: mk({ by: 'U201', at: addMinutes(created, 120), notNeeded: '已在使用 Vancomycin' }) },
-            preAnes: { asa: 3, emergency: false, airway: { mallampati: 3, mouth: 'ok', neck: 'limited', note: '臥床，頸部僵硬' }, difficult: true, npo: { status: 'ok', lastIntake: addMinutes(start, -12 * 60) }, history: { items: ['neuro', 'endocrine'], note: '腦梗塞、糖尿病' }, plan: 'spinal', by: an, at: addMinutes(start, -90) },
-            team: { anesthetist: [{ userId: an, by: 'U202', at: addMinutes(created, 60) }], scrub: [{ userId: 'U208', by: 'U202', at: addMinutes(created, 60) }], circulating: [{ userId: 'U207', by: 'U202', at: addMinutes(created, 60) }] },
-            sentAt: addMinutes(start, -10), sentBy: 'U201', checks: {},
-          })
-        }
-      }
       const s1 = surgeries.find((x) => x.id === 'SG-SEED-1')
       const a7 = s1 && admissions.find((a) => a.id === s1.admissionId)
       if (s1 && a7) {
@@ -2287,6 +2290,10 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     counters[`surgery:${T}`] = surgeries.filter((x) => x.no.startsWith(`OR${T.replace(/-/g, '')}`)).length
   }
 
+  // 以前借去當急診留觀的那位：改用示範專用病人之後，後面挑病人的示範（死亡、安寧）仍然跳過他，
+  // 不然年輕、住院期間還有門診紀錄的人會被挑去當末期病人
+  const notForTerminal = new Set<string>()
+
   // ---------- 急診（示範，不抽亂數、固定 id）----------
   // 今天的急診診次（24 小時，DR12）：四位候診中——胸痛 2 級（等 25 分，超過 10 分鐘目標）、腹痛 3 級、撕裂傷 4 級（等 80 分，超過 60 分）、
   // 喉嚨痛 5 級。挑有就醫紀錄、今天沒有掛號、沒有住院的病人；到院時間依「現在」往前推（不跨日）
@@ -2318,10 +2325,12 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       })
       // 留觀示範：27 小時前因腹痛到院（3 級），看完診 1 小時後決定留觀、再 10 分鐘排 OB1——已留觀約 26 小時（看板標紅），還沒結束。
       // 留觀住院（急診科、DR12）有護理與飲食醫囑、生命徵象、一筆護理紀錄；費用等結束留觀再算
-      // 挑 27 小時前之後沒有就醫的病人：不然就醫序號（卡序）會比後來的門診大、時間卻比較早（隨日期不同才會遇到）
+      // 用示範專用的病人：借用其他病人的話，留觀時可能門診還在叫號，就醫序號（卡序）的先後也會對不上
       const obsAt = addMinutes(nowStr, -27 * 60)
-      const op = cands.slice(demo.length).find((p) => !visits.some((v) => v.patientId === p.id && v.createdAt > obsAt))
-      if (op) {
+      const skipped = cands.slice(demo.length).find((p) => !visits.some((v) => v.patientId === p.id && v.createdAt > obsAt))
+      if (skipped) notForTerminal.add(skipped.id)
+      const op = addDemoPatient('傅子豪', 'M', 27, obsAt)
+      {
         const at = obsAt
         const date = at.slice(0, 10)
         const osid = `ER-${date}`
@@ -2331,7 +2340,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         const docUser = doctorUser(erDoc.id)
         const v: Visit = {
           id: 'V-ER-OBS', date, sessionId: osid, deptId: erDoc.deptId, doctorId: erDoc.id, patientId: op.id, seqNo: next(`seq:${osid}`), identityCode: op.defaultIdentity,
-          caseType: 'E1', cardSeq: String(next(`cardseq:${op.id}`)).padStart(4, '0'), status: 'consulted', firstVisit: false, preventItems: [], createdAt: at, checkedInAt: at, calledAt: addMinutes(at, 20),
+          caseType: 'E1', cardSeq: String(next(`cardseq:${op.id}`)).padStart(4, '0'), status: 'consulted', firstVisit: true, preventItems: [], createdAt: at, checkedInAt: at, calledAt: addMinutes(at, 20),
           er: {
             arrivedAt: at, complaint: '腹痛', vitals: { temp: 37.9, pulse: 104, resp: 20, sbp: 126, dbp: 78, spo2: 97 }, suggested: 3, level: 3, triagedBy: 'U201', triagedAt: at,
             disposition: { kind: 'obs', at: decided, by: docUser, admissionId: 'A-ER-OBS', note: '腹痛待觀察，排除闌尾炎' },
@@ -2366,9 +2375,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
           const d = at.slice(0, 10)
           const no = `OR${d.replace(/-/g, '')}${String(surgeries.filter((x) => x.no.startsWith(`OR${d.replace(/-/g, '')}`)).length + 1).padStart(3, '0')}`
           surgeries.push({
-            id: 'SG-SEED-ER', no, admissionId: 'A-ER-OBS', patientId: op.id, doctorId: erDoc.id, procId: 'P038', side: 'na', anesthesia: 'general', urgency: 'urgent',
+            id: 'SG-SEED-ER', no, admissionId: 'A-ER-OBS', patientId: op.id, doctorId: 'DR04', procId: 'P038', side: 'na', anesthesia: 'general', urgency: 'urgent',
             diagnosis: 'K35.80 急性闌尾炎', requestedDate: d, estMinutes: 90, status: 'requested', createdAt: at,
-            note: '留觀中右下腹痛加劇、反彈痛，白血球 15,800', prep: { npo: { by: 'U201', at: addMinutes(at, 10) } }, checks: {},
+            note: '留觀中右下腹痛加劇、反彈痛，白血球 15,800；外科評估後由外科主刀', prep: { npo: { by: 'U201', at: addMinutes(at, 10) } }, checks: {},
           })
           counters[`surgery:${d}`] = Math.max(counters[`surgery:${d}`] ?? 0, Number(no.slice(-3)))
         }
@@ -2662,7 +2671,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       infusions.push({ id: 'INFU-VASO-SEED-1', orderId: 'IO-VASO-SEED-1', admissionId: sep.id, bagNo: 1, startAt: st, startBy: 'U213', rateMlH: dropped ? 18 : 27, rateChanges: dropped ? [{ at: down, by: 'U213', from: 27, to: 18, reason: 'MAP 高於目標，調降' }] : [], txnIds: [] })
     }
     // 糖尿病酮酸中毒（左足傷口感染誘發）：兩天前（或入院 2 小時後）低血鉀心室顫動急救後轉入、加護病房主治 dr03 同意轉到 ICU2。
-    // 之後的事都在同一條線上：胰島素點滴中今天血糖掉到 32（危急值）、足部傷口確診壞死性筋膜炎排明天清創——還在加護病房治療中，不是「穩定待轉出」
+    // 之後的事都在同一條線上：胰島素點滴矯正酮酸後改長效胰島素，今天血糖掉到 32（危急值）、足部傷口確診壞死性筋膜炎排明天清創——還在加護病房治療中，不是「穩定待轉出」
     const dka = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11'))
     const icu2 = beds.find((b) => b.ward === codes.icuWard && b.status === 'empty')
     if (dka && icu2) {
@@ -2684,7 +2693,64 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       ipdOrders.push(
         cbOrder(1, m(4), { category: 'medication', drugId: 'M046', content: 'Epinephrine 1mg/ml Inj 1 mg IV（急救）', dose: 1, freq: 'STAT', route: 'IV' }),
         cbOrder(2, m(10), { category: 'procedure', procId: 'P054', content: '心肺復甦術 CPR（急救）' }),
+        cbOrder(3, m(6), { category: 'medication', drugId: 'M040', content: 'Potassium Chloride 20mEq Inj 20 mEq IV（急救）', dose: 1, freq: 'STAT', route: 'IV' }),
       )
+      // 檢驗：急救當下的血鉀 2.6（危急值，當場由 dr02 確認）→ 轉入 30 分鐘、6 小時後、隔天早上、今天早上（SOFA、APACHE II 要用；後面都沒有危急值）
+      {
+        const pt = patients.find((x) => x.id === dka.patientId)!
+        const procs = new Map(codes.procedures.map((p) => [p.id, p]))
+        let k = 0
+        const lab = (procId: string, at: string, input: Record<string, string>, x: { drawn?: string; doctorId?: string; extra?: Partial<LabReport> } = {}) => {
+          if (at >= nowStr) return
+          k++
+          const drawn = x.drawn ?? addMinutes(at, -25)
+          const doctorId = x.doctorId ?? dka.doctorId
+          ipdOrders.push({ id: `IO-DKA-LAB${k}`, admissionId: dka.id, type: 'stat', category: 'procedure', procId, content: procs.get(procId)!.name, startAt: drawn, stopAt: drawn, status: 'done', doctorId, createdAt: drawn, ackAt: drawn, ackBy: 'U213' })
+          labReports.push({ id: `LR-DKA-${k}`, no: `L${at.slice(0, 10).replace(/-/g, '')}${9850 + k}`, patientId: dka.patientId, procId, orderId: `IO-DKA-LAB${k}`, admissionId: dka.id, doctorId, orderedAt: drawn, values: buildLabValues(procs.get(procId)!.labItems!, input, pt.gender).values, reportedBy: 'U601', reportedAt: at, ...x.extra })
+        }
+        lab('P055', m(6), { NA: '131', K: '2.6' }, { drawn: m(3), doctorId: 'DR02', extra: { ackBy: dr02, ackAt: m(6) } })
+        const a1 = addMinutes(since, 30)
+        lab('P052', a1, { pH: '7.22', PaCO2: '26', PaO2: '78', HCO3: '10.3' })
+        lab('P003', a1, { WBC: '17.2', Hb: '13.6', HCT: '41', PLT: '212' })
+        lab('P055', a1, { NA: '133', K: '3.1' })
+        lab('P008', a1, { CRE: '1.8' })
+        lab('P053', a1, { 'T-BIL': '0.8' })
+        lab('P055', addMinutes(since, 6 * 60), { NA: '135', K: '3.8' })
+        for (let d = addDays(since.slice(0, 10), 1), j = 0; d <= T; d = addDays(d, 1), j++) {
+          const at = `${d} 06:40`
+          if (at < addMinutes(since, 8 * 60)) continue
+          const first = j === 0
+          lab('P052', at, first ? { pH: '7.37', PaCO2: '38', PaO2: '88', HCO3: '21.5' } : { pH: '7.40', PaCO2: '40', PaO2: '90', HCO3: '24.3' })
+          lab('P003', at, first ? { WBC: '14.1', Hb: '12.9', HCT: '39', PLT: '188' } : { WBC: '15.8', Hb: '12.7', HCT: '38', PLT: '196' })
+          lab('P055', at, first ? { NA: '137', K: '4.1' } : { NA: '138', K: '4.0' })
+          lab('P008', at, { CRE: first ? '1.3' : '1.1' })
+          lab('P053', at, { 'T-BIL': '0.9' })
+        }
+      }
+      // 急救時放的留置針：KCl、胰島素點滴都走這一條
+      lines.push({ id: 'LN-SEED-DKA', admissionId: dka.id, kind: 'pivc', site: '左前臂', size: '20G', insertedAt: cs, placedBy: '周怡萱', recordedBy: 'U201', recordedAt: cs })
+      // 胰島素點滴（1 U/ml）：轉入後 20 分鐘開始 6 ml/h，血糖下降後減為 3 ml/h；最多 20 小時，改回只打長效胰島素（今天的低血糖是在那之後）。
+      // 種子這袋沒有扣帳異動（展示用，和升壓劑那袋一樣）
+      {
+        const st = addMinutes(since, 20)
+        const end = [addMinutes(st, 20 * 60), addMinutes(nowStr, -3 * 60)].sort()[0]
+        const slow = [addMinutes(st, 8 * 60), addMinutes(end, -60)].sort()[0]
+        const ord = addMinutes(st, -10)
+        const ins = codes.drugs.find((d) => d.id === 'M053')!
+        const base = { admissionId: dka.id, type: 'long' as const, startAt: ord, stopAt: end, status: 'stopped' as const, doctorId: dka.doctorId, createdAt: ord, ackAt: addMinutes(ord, 5), ackBy: 'U213', stopAckAt: addMinutes(end, 5), stopAckBy: 'U213' }
+        ipdOrders.push(
+          { ...base, id: 'IO-INS-SEED-1', category: 'medication', drugId: ins.id, content: `${ins.name} 100 ml @ 6 ml/h`, dose: 1, freq: 'QD', route: 'IV', infusion: { volumeMl: 100, rateMlH: 6 } },
+          { ...base, id: 'IO-INS-SEED-2', category: 'nursing', content: '每小時測血糖、每 6 小時追蹤電解質（胰島素點滴期間）' },
+        )
+        infusions.push({ id: 'INFU-INS-SEED-1', orderId: 'IO-INS-SEED-1', admissionId: dka.id, bagNo: 1, startAt: st, startBy: 'U213', rateMlH: 3, rateChanges: [{ at: slow, by: 'U213', from: 6, to: 3, reason: '血糖下降，依醫囑減半' }], endAt: end, endBy: 'U213', endReason: '酮酸改善，改用長效胰島素', txnIds: [] })
+      }
+      // 轉入之後的病程紀錄（住院時產生的是一般病房的制式內容）改成加護病房的情況
+      for (const x of progressNotes.filter((x) => x.admissionId === dka.id && !x.kind && x.at > since)) Object.assign(x, {
+        subjective: '意識清楚，左足傷口仍疼痛。',
+        // 剛轉入、那天早上還沒有複查的檢驗：不能寫已經改善
+        objective: x.at.slice(0, 10) + ' 06:40' < addMinutes(since, 8 * 60) ? '急救後轉入加護病房，每小時監測，心律穩定；酸中毒與低血鉀治療中。左足傷口紅腫。' : '加護病房每小時監測，急救後心律穩定；酸中毒改善，血鉀已補回正常。左足傷口紅腫。',
+        plan: '依血糖調整胰島素，每日追蹤電解質與血氣；續左足傷口照護，留在加護病房觀察。',
+      })
       codeBlues.push({
         id: 'CB-SEED-1', admissionId: dka.id, startedAt: cs, startedBy: 'U201', leaderId: dr02, status: 'ended', endedAt: m(10), endedBy: dr02, outcome: 'rosc', icuRequestId: 'ICR-SEED-1',
         events: [
@@ -2693,7 +2759,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
           { id: 'CE-SEED-3', at: m(2), kind: 'shock', joules: 200, by: dr02 },
           { id: 'CE-SEED-4', at: m(4), kind: 'epi', doseMg: 1, orderId: 'IO-CB-SEED-1', by: 'U202' },
           { id: 'CE-SEED-5', at: m(5), kind: 'shock', joules: 200, by: dr02 },
-          { id: 'CE-SEED-6', at: m(6), kind: 'note', note: '抽血：K 2.6，給 KCl', by: dr02 },
+          { id: 'CE-SEED-6', at: m(6), kind: 'note', note: '抽血：K 2.6，給 KCl 20 mEq', by: dr02 },
           { id: 'CE-SEED-7', at: m(8), kind: 'rhythm', rhythm: 'pea', by: 'U201' },
         ],
       })
@@ -2711,12 +2777,14 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const hrs: string[] = []
       for (let h = firstH; h <= lastH; h = addMinutes(h, 60)) hrs.push(h)
       const n = hrs.length
+      const ill = (j: number) => Math.max(0, 1 - j / 6)
       hrs.forEach((at, j) => {
         const nid = nurseShifts.find((x) => x.ward === codes.icuWard && x.date === at.slice(0, 10) && x.shift === (Number(at.slice(11, 13)) >= 16 ? '小夜' : Number(at.slice(11, 13)) >= 8 ? '白班' : '大夜'))?.nurseId ?? 'U214'
         vitals.push({
           id: `VS-DKA-${j + 1}`, admissionId: dka.id, at, hourly: true, nurseId: nid,
-          temp: 36.8, pulse: 92 - (j % 3), resp: 18, sbp: 126 + (j % 4), dbp: 74, spo2: 98, intake: 150, output: 110,
-          ...((n - 1 - j) % 4 === 0 ? { pain: 0, rass: 0, gcs: { e: 4, v: 5, m: 6 }, pupils: { l: 3, r: 3, lightL: 'brisk' as const, lightR: 'brisk' as const } } : {}),
+          // 急救後前 6 小時還不穩（心跳快、喘、血壓偏低、意識較差），之後穩定
+          temp: 36.8, pulse: 92 - (j % 3) + Math.round(30 * ill(j)), resp: 18 + Math.round(10 * ill(j)), sbp: 126 + (j % 4) - Math.round(32 * ill(j)), dbp: 74 - Math.round(20 * ill(j)), spo2: 98 - Math.round(3 * ill(j)), intake: 150, output: 110,
+          ...(j === 0 || (n - 1 - j) % 4 === 0 ? { pain: 0, rass: j < 4 ? -1 : 0, gcs: j < 4 ? { e: 3, v: 4, m: 6 } : { e: 4, v: 5, m: 6 }, pupils: { l: 3, r: 3, lightL: 'brisk' as const, lightR: 'brisk' as const } } : {}),
         })
       })
     }
@@ -2831,7 +2899,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   // 死亡出院（示範，不抽亂數）：肺癌末期、家屬簽 DNR（預期死亡），9 小時前宣告死亡 → 遺體護理、死亡證明書（已印一次）→ 送太平間；
   // 帳單還沒結，等家屬到櫃台（住院結帳清單「死亡出院」）。病人挑沒住過院、之後沒有掛號的（死亡後不能掛號）裡最年長的
   {
-    const busy = new Set([...admissions.map((a) => a.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
+    const busy = new Set([...notForTerminal, ...admissions.map((a) => a.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
     const pt = (() => { const free = patients.filter((p) => !busy.has(p.id)).sort((x, y) => x.birthDate.localeCompare(y.birthDate)); return free.find((p) => p.defaultIdentity !== '01') ?? free[0] })() // 健保一般身分的留給其他示範與測試（急診檢傷要三位） // 最年長的
     const bed = beds.find((b) => b.ward === codes.wards[0] && b.status !== 'occupied')
     if (pt && bed) {
@@ -2869,7 +2937,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   //     30 分鐘前 NEWS2 很高，但安寧收案不自動呼叫快速反應小組
   //   - 敗血症（加護病房、部分 DNR）：主治 2 小時前提出安寧照會，待收案
   {
-    const busy = new Set([...admissions.map((x) => x.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
+    const busy = new Set([...notForTerminal, ...admissions.map((x) => x.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
     const pt = (() => { const free = patients.filter((p) => !busy.has(p.id)).sort((x, y) => x.birthDate.localeCompare(y.birthDate)); const adult = free.filter((p) => ageOf(p.birthDate, T) >= 18); return adult.find((p) => p.defaultIdentity !== '01') ?? adult[0] })() // 健保一般身分的留給其他示範與測試（急診檢傷要三位）；要成人（當天的掛號不同，空閒的非一般身分可能只剩幼兒）
     const used = new Set(admissions.flatMap((x) => (x.bedHistory ?? []).map((h) => h.bedId)))
     const bed = beds.find((b) => b.ward === codes.wards[0] && b.status === 'empty' && !used.has(b.id))
@@ -2923,7 +2991,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   // 非預期死亡（示範，不抽亂數）：急性心肌梗塞入院 28 小時心室顫動，急救 25 分鐘無效 → 宣告死亡（急救後、入院 48 小時內、沒有 DNR）；
   // 已送太平間、帳單待家屬結；死亡病例待 dr02 審查。急救藥有開醫囑（已執行），種子沒有扣帳異動（展示用）
   {
-    const busy = new Set([...admissions.map((x) => x.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
+    const busy = new Set([...notForTerminal, ...admissions.map((x) => x.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
     // 要成人（當天的掛號不同，空閒的非一般身分可能只剩幼兒）
     const free = patients.filter((p) => !busy.has(p.id) && !p.deceasedAt && ageOf(p.birthDate, T) >= 18).sort((x, y) => x.birthDate.localeCompare(y.birthDate))
     const pt = free.find((p) => p.defaultIdentity !== '01') ?? free[0]
@@ -3746,13 +3814,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   //   一：昨天做完、PADSS 10 分由兒子陪同回家，今天待電話追蹤；帳單還沒結（住院結帳清單）
   //   二：今天 40 分鐘前做完，PADSS 8 分（疼痛、活動各 1），還不能回家
   //   三：今天稍後排在 OR2，麻醉前評估 ASA 2，待報到
-  // 放在種子最後：其他示範先挑病人。挑現在沒住院、沒預約、今天沒掛急診的成年人（18 歲以上）：今天以後沒有掛號的、沒住過院的優先，再依年輕
+  //   四（SG-SEED-6）：今天 OR1 首台（背部慢性潰瘍清創，脊髓麻醉），病人已送到、排程開始過了 30 分鐘還沒做麻醉前查核（首台延誤）；清晨（08:45 前）重建不放
+  // 都用示範專用的病人（今天、昨天沒有門診）
   {
-    const ever = new Set(admissions.map((x) => x.patientId))
-    const busy = new Set([...admissions.filter((x) => x.status === 'reserved' || x.status === 'admitted').map((x) => x.patientId), ...visits.filter((v) => v.date >= T && v.er).map((v) => v.patientId)])
-    const booked = new Set(visits.filter((v) => v.date >= T).map((v) => v.patientId))
-    const free = patients.filter((p) => !busy.has(p.id) && !p.deceasedAt && Number(T.slice(0, 4)) - Number(p.birthDate.slice(0, 4)) >= 18)
-      .sort((x, y) => Number(booked.has(x.id)) - Number(booked.has(y.id)) || Number(ever.has(x.id)) - Number(ever.has(y.id)) || y.birthDate.localeCompare(x.birthDate))
     const doc = codes.doctors.find((d) => d.id === 'DR04')!
     const docUser = users.find((u) => u.doctorId === doc.id)!.id
     const an = users.find((u) => u.doctorId === 'DR03')!.id
@@ -3788,11 +3852,32 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       })
     }
     const y = addDays(T, -1)
-    if (free[0]) make(1, free[0], `${y} 10:00`, 'out')
+    const reg = `${addDays(T, -10)} 09:00`
+    make(1, addDemoPatient('白怡婷', 'F', 34, reg), `${y} 10:00`, 'out')
     const s2 = ((t) => addMinutes(t, -(Number(t.slice(15)) % 5)))(addMinutes(nowStr, -90).slice(0, 16))
-    if (free[1]) make(2, free[1], s2, 'phase2')
+    make(2, addDemoPatient('程俊宇', 'M', 38, reg), s2, 'phase2')
     const s3 = ((t) => addMinutes(t, 5 - (Number(t.slice(15)) % 5)))(addMinutes(nowStr, 90).slice(0, 16))
-    if (free[2]) make(3, free[2], s3, 'reserved')
+    make(3, addDemoPatient('施明宏', 'M', 46, reg), s3, 'reserved')
+    if (nowStr >= `${T} 08:45`) {
+      const pt = addDemoPatient('康文彬', 'M', 58, reg)
+      const start = ((t) => addMinutes(t, -(Number(t.slice(15)) % 5)))(addMinutes(nowStr, -30).slice(0, 16))
+      const created = `${addDays(T, -3)} 10:00`
+      const admitted = addMinutes(start, -90)
+      const ready = addMinutes(start, -60)
+      surgeries.push({
+        id: 'SG-SEED-6', no: sno(created.slice(0, 10)), admissionId: 'A-DAY-4', patientId: pt.id, doctorId: doc.id, procId: 'P040', side: 'na', anesthesia: 'spinal',
+        diagnosis: 'L98.429 背部慢性潰瘍', requestedDate: T, estMinutes: 60, status: 'sent', createdAt: created,
+        schedule: { room: 'OR1', start, by: 'U202', at: addMinutes(created, 60) },
+        prep: { consent: mk('U212', ready), npo: mk('U212', ready), siteMark: mk('U212', ready), blood: mk('U212', ready, { notNeeded: '預估失血少' }), abx: mk('U212', ready, { notNeeded: '主刀評估不需預防性抗生素' }) },
+        preAnes: { asa: 2, emergency: false, airway: { mallampati: 2, mouth: 'ok', neck: 'ok' }, difficult: false, npo: { status: 'unknown' }, history: { items: [] }, plan: 'spinal', by: an, at: addMinutes(created, 24 * 60) },
+        team: { anesthetist: [{ userId: an, by: 'U202', at: addMinutes(created, 60) }], scrub: [{ userId: 'U208', by: 'U202', at: addMinutes(created, 60) }], circulating: [{ userId: 'U207', by: 'U202', at: addMinutes(created, 60) }] },
+        sentAt: addMinutes(start, -10), sentBy: 'U212', checks: {},
+      })
+      admissions.push({
+        id: 'A-DAY-4', admitNo: `I${admitted.slice(2, 10).replace(/-/g, '')}${String(next('admitNo')).padStart(3, '0')}`, patientId: pt.id, deptId: doc.deptId, doctorId: doc.id, preferBedClass: '健保床',
+        reason: '日間手術', diagnosis: 'L98.429 背部慢性潰瘍', status: 'admitted', reservedAt: created, expectedDate: T, admittedAt: admitted, wristband: { printedAt: admitted, printedBy: 'U212', reprints: [] }, day: { surgeryId: 'SG-SEED-6' },
+      })
+    }
   }
 
   // ---------- 器械包與滅菌（示範，不抽亂數）----------
@@ -3863,7 +3948,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
 
   // ---------- 植入物批號（示範，不抽亂數）----------
   // 骨板、骨釘、自費骨板、網膜（兩批）、自費網膜；一批骨釘已過期還在架上。
-  // 做完的疝氣修補都登記了網膜：昨天兩台用 BS-M2607、今天兩台用 BS-M2610；BS-M2607 今天廠商召回（包裝密封不良），還沒通知主刀
+  // 做完的疝氣修補都登記了網膜：昨天兩台用 BS-M2607、今天一台用 BS-M2610；BS-M2607 今天廠商召回（包裝密封不良），還沒通知主刀
   const implantLots: ImplantLot[] = []
   {
     const lot = (id: string, procId: string, no: string, expiresOn: string, qty: number, rec: number): ImplantLot => {

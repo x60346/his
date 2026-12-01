@@ -1875,7 +1875,7 @@ try {
     await B.saveIdentity({ ...id01, regFee: 200 })
     const rc1 = await api.chargeApi.getReceipt(charge.id)
     ok(rc1.patientTotal === rc0.patientTotal && JSON.stringify(rc1.lines) === JSON.stringify(rc0.lines), `調高掛號費與部分負擔後，已開立的收據 ${charge.receiptNo} 金額不變（${rc1.patientTotal} 元）`)
-    const pendingV = dbm.db.visits.find((v) => v.status === 'consulted' && v.identityCode === '01' && v.caseType !== 'A3')
+    const pendingV = dbm.db.visits.find((v) => v.status === 'consulted' && v.identityCode === '01' && v.caseType !== 'A3' && !v.er)
     ok(sv.affectedPending === dbm.db.visits.filter((v) => v.status === 'consulted' && v.date >= T).length, `儲存時回報受影響的待批價 ${sv.affectedPending} 筆（今天起看診的；之前看診的照舊價）`)
     if (pendingV) {
       const p2 = await api.chargeApi.previewCharge(pendingV.id)
@@ -8324,7 +8324,7 @@ try {
     }
 
     // 醫囑
-    const a = db().admissions.find((x) => x.status === 'admitted' && !x.obs && !db().ipdOrders.some((o) => o.admissionId === x.id && o.infusion))
+    const a = db().admissions.find((x) => x.status === 'admitted' && !x.obs && !db().ipdOrders.some((o) => o.admissionId === x.id && o.infusion && o.status === 'active'))
     const docU = db().users.find((u) => u.doctorId === a.doctorId).username
     await as(docU)
     let f = await fieldsOf(() => api.ipdApi.addOrder({ admissionId: a.id, type: 'long', category: 'medication', drugId: 'M037', content: '', dose: 1, freq: 'QD', route: 'IV', infusion: { volumeMl: 5000, rateMlH: 2 } }))
@@ -9190,6 +9190,24 @@ try {
       const first = (await M.patientIcu(sep.id)).sofa.find((s) => s.date === d0)
       ok(!first || first.parts.renal === 2, `轉入那一天不滿一整天：不看尿量（腎臟 ${first?.parts.renal}：只看肌酸酐 2.1，沒變成 4）`) }
     ok(pi.apache && pi.apache.parts.oxy === 2 && pi.apache.parts.ph === 3 && pi.apache.parts.wbc === 1 && pi.apache.parts.cre === 3 && !pi.apache.missing.includes('na') && !pi.apache.input.set, `敗血症 APACHE II ${pi.apache?.total}（缺 ${pi.apache?.missing.length} 項以 0 分計）`)
+
+    { // 酮酸中毒、急救後轉入：分數要看得出病情，檢驗和胰島素點滴都對得上急救紀錄與轉入原因
+      const pd = await M.patientIcu(dka.id)
+      const since = pd.since
+      ok(pd.apache.total >= 12 && pd.apache.missing.length === 0 && pd.apache.parts.ph === 3 && pd.apache.parts.k === 1, `種子：酮酸中毒 APACHE II ${pd.apache.total}（12 項都有資料）、預估死亡率 ${pd.apache.mortality}%`)
+      ok(pd.sofa[0].total >= 2 && pd.sofa[0].missing.length === 0, `種子：酮酸中毒 SOFA ${pd.sofa.map((s) => `${s.date.slice(5)} ${s.total}${s.missing.length ? '+' : ''}`).join('、')}`)
+      const cb = db().codeBlues.find((c) => c.id === 'CB-SEED-1')
+      const k26 = db().labReports.find((r) => r.id === 'LR-DKA-1')
+      ok(k26.values.some((v) => v.code === 'K' && v.value === '2.6' && v.critical) && k26.ackAt && k26.reportedAt >= cb.startedAt && k26.reportedAt <= cb.endedAt && db().ipdOrders.some((o) => o.codeBlueId === cb.id && o.drugId === 'M040'), '種子：急救當下的血鉀 2.6 有報告（已確認），KCl 有醫囑')
+      ok(db().labReports.filter((r) => r.id.startsWith('LR-DKA-') && r.id !== 'LR-DKA-1').every((r) => !r.values.some((v) => v.critical)), '種子：轉入後的檢驗沒有其他危急值')
+      const hb = db().labReports.filter((r) => r.admissionId === dka.id && r.procId === 'P003').sort((a, b) => a.reportedAt.localeCompare(b.reportedAt)).map((r) => Number(r.values.find((v) => v.code === 'Hb').value))
+      ok(hb.length >= 2 && hb.every((x, i) => i === 0 || Math.abs(x - hb[i - 1]) < 2), `種子：酮酸中毒的血色素趨勢連續（${hb.join(' → ')}）`)
+      const run = db().infusions.find((r) => r.id === 'INFU-INS-SEED-1')
+      const io = db().ipdOrders.find((o) => o.id === run.orderId)
+      const low = db().labReports.find((r) => r.id === 'LR-CR-1')
+      const line = db().lines.find((l) => l.admissionId === dka.id && l.kind === 'pivc')
+      ok(io.drugId === 'M053' && io.status === 'stopped' && run.startAt > since && run.startAt < run.rateChanges[0].at && run.rateChanges[0].at < run.endAt && run.endAt < low.orderedAt && line.insertedAt < run.startAt, `種子：胰島素點滴 ${run.startAt.slice(5)}～${run.endAt.slice(5)}，有留置針、在低血糖之前已停`)
+    }
 
     // 申請：已經有一筆不能再申請；護理師不能申請
     await as(db().users.find((u) => u.doctorId === 'DR02').username)
@@ -11951,8 +11969,10 @@ try {
     ok(al?.safety.allergy?.text === '顯影劑' && !al.safety.allergy.cleared && !sepEx.safety.allergy && !b.canClear, '種子：蜂窩性組織炎病人顯影劑過敏、含顯影劑 CT 還沒放行（櫃台不能放行）')
     const ex8 = () => b.toSchedule.find((w) => w.key === 'O:IO-EX-8')
     ok(ex8() && !ex8().safety.metformin, '種子：酮酸中毒病人含顯影劑 CT 待排程；Metformin 已停，不提醒')
-    // 提醒功能：另外開一筆 Metformin 再看（示範資料沒有執行中的）
+    // 提醒功能：另外開一筆 Metformin 再看（示範資料沒有執行中的）；
+    // 示範資料現在有肌酸酐（腎功能已恢復、不提醒），這裡拿掉，測「算不出」的情況（測試輔助）
     const dka = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11'))
+    db().labReports = db().labReports.filter((r) => !(r.admissionId === dka.id && r.procId === 'P008'))
     await as(userOf(dka.doctorId))
     await api.ipdApi.addOrder(await withRxOk({ admissionId: dka.id, type: 'long', category: 'medication', drugId: 'M015', content: '', dose: 1, freq: 'BID', route: 'PO' }))
     await as('clerk01')
@@ -14007,7 +14027,7 @@ try {
     // 種子：腦梗塞住了 LONG_DAYS 天（32–60：滿 30 天提醒、部分負擔進第二段）；其他人住幾天、費用不多，不提醒
     const long = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63.9'))
     ok(!!long && long.admittedAt.startsWith(addDaysT(-LONG_DAYS)) && !long.dischargeSummary?.signedAt, `種子：腦梗塞住院 ${LONG_DAYS} 天、還沒准出院`)
-    // 種子今天這位病人有一台擴大切除送到手術室（手術室效率的首台延誤示範）；這段測帳務，先把那台當作取消（測試輔助）
+    // 這段測帳務：這位病人如果有送到手術室的手術，先當作取消（測試輔助；種子沒有）
     for (const s of db().surgeries.filter((x) => x.admissionId === long.id && x.status === 'sent')) Object.assign(s, { status: 'cancelled', cancelled: { by: 'U202', at: nowStr(), reason: '測試輔助' } })
     await as('clerk01')
     const lst = await IC.listIpdBilling()
@@ -16190,8 +16210,24 @@ try {
     let dash = await api.dashboardApi.getDashboard()
     ok(dash.postopDue >= 1 && dash.postopLate === 0, `主刀首頁：術後醫囑待開 ${dash.postopDue}`)
     let plan = await P.postopPlan(s5.id)
-    ok(plan.canWrite && plan.sets.length === 1 && plan.sets[0].name === '疝氣修補術後（常用）' && plan.npoOrders.length === 1 && plan.npoOrders[0].id === 'IO-NPO-SG5', '種子：主刀的個人組套（外科闌尾組套不是這個術式不列）、術前禁食醫囑')
+    ok(plan.canWrite && plan.sets.length === 1 && plan.sets[0].name === '清創術後（常用）' && plan.npoOrders.length === 1 && plan.npoOrders[0].id === 'IO-NPO-SG5', '種子：主刀的個人組套（外科闌尾組套不是這個術式不列）、術前禁食醫囑')
     ok(['SG-SEED-3', 'SG-SEED-4'].every((id) => db().surgeries.find((s) => s.id === id).postop?.note), '種子：前兩台已沿用術前醫囑')
+    {
+      const D = db()
+      ok(D.surgeries.every((s) => ['D03', 'D06'].includes(D.doctors.find((d) => d.id === s.doctorId).deptId)), '種子：每一台都是外科或骨科醫師主刀')
+      const adm5 = D.admissions.find((a) => a.id === s5.admissionId)
+      ok(adm5.diagnosis.startsWith('L03') && s5.procId === 'P040' && s5.diagnosis.includes('膿瘍') && adm5.deptId !== D.doctors.find((d) => d.id === s5.doctorId).deptId, '種子：恢復室那台是蜂窩性組織炎的膿瘍清創；主刀和住院科別不同，也能開術後醫囑')
+      const day2 = D.surgeries.find((s) => s.id === 'SG-DAY-2')
+      ok(![s5.doctorId, ...Object.values(s5.team).flat().map((x) => D.users.find((u) => u.id === x.userId)?.doctorId)].includes(day2.doctorId), '種子：恢復室那台和同時間的日間手術沒有同一位外科醫師')
+      const shock = D.icuRequests.find((r) => r.id === 'ICR-SEED-2')
+      ok(shock && !D.surgeries.some((s) => s.admissionId === shock.admissionId && s.status !== 'done'), '種子：休克等加護病房的病人沒有排手術')
+      const overlap = D.admissions.filter((a) => a.day).filter((a) => D.visits.some((v) => v.patientId === a.patientId && v.status !== 'cancelled' && v.date === D.surgeries.find((s) => s.id === a.day.surgeryId).schedule.start.slice(0, 10)))
+      ok(D.admissions.filter((a) => a.day).length === 4 && overlap.length === 0, '種子：日間手術 4 位，手術當天都沒有門診')
+      const obs = D.admissions.find((a) => a.id === 'A-ER-OBS')
+      ok(obs && D.visits.filter((v) => v.patientId === obs.patientId).length === 1, '種子：急診留觀那位只有這一次就醫（留觀時沒有門診叫號）')
+      const pal = D.admissions.find((a) => a.id === 'A-PAL-1')
+      ok(!pal || !D.visits.some((v) => v.patientId === pal.patientId && v.status !== 'cancelled' && v.date > pal.admittedAt.slice(0, 10)), '種子：安寧那位住院之後沒有門診')
+    }
     // 誰能開
     await as('nurse01')
     plan = await P.postopPlan(s5.id)
@@ -16201,10 +16237,14 @@ try {
     await as(other.username)
     await expectError(() => P.applyPostop(s5.id, { note: 'x', npo: {} }), '不是這位病人的本科醫師不能開')
     // 預覽：先開一筆 Acetaminophen（組套第 1 項就變成重複要確認）、把 Tramadol 停用（第 2 項不能套）
+    // 主刀是別科的：只能開自己那台的術後醫囑，一般住院醫囑由住院主治開
     await as(surgeon.username)
+    await expectError(() => api.ipdApi.addOrder({ admissionId: s5.admissionId, type: 'long', category: 'nursing', content: 'x' }), '別科主刀不能開一般住院醫囑')
+    await as(userOf(db().admissions.find((a) => a.id === s5.admissionId).doctorId).username)
     await api.ipdApi.addOrder(await withRxOk({ admissionId: s5.admissionId, type: 'long', category: 'medication', drugId: 'M001', content: '', dose: 1, freq: 'TID', route: 'PO', allowDuplicate: true }))
     db().drugs.find((d) => d.id === 'M031').active = false
     const setId = plan.sets?.[0]?.id ?? 'PS-SEED-1'
+    await as(surgeon.username)
     let pv = await P.postopPreview(s5.id, setId)
     ok(pv[0].status === 'confirm' && pv[0].notes.some((x) => x.includes('已有執行中')) && pv[1].status === 'blocked' && pv[1].notes[0].includes('停用') && pv[3].status === 'ok', `預覽：重複要確認、停用的不能套、護理醫囑可以直接套（${pv.map((x) => x.status).join('、')}）`)
     // 套用的檢查
@@ -16224,9 +16264,9 @@ try {
     const made = db().ipdOrders.filter((o) => r.orderIds.includes(o.id))
     ok(r.orderIds.length === 4 && db().ipdOrders.length === before + 4 && made.some((o) => o.category === 'diet' && o.diet.kind === 'liquid' && o.status === 'active') && made.filter((o) => o.drugId === 'M001').length === 1 && made.find((o) => o.drugId === 'M001').pharm, `套用 4 項：醫囑照常建立（給藥要藥師審核）：${made.map((o) => o.content).join('、')}`)
     ok(db().ipdOrders.find((o) => o.id === 'IO-NPO-SG5').status === 'stopped' && db().surgeries.find((s) => s.id === s5.id).postop.npoStopped[0] === 'IO-NPO-SG5', '術前禁食醫囑停止')
-    ok(db().auditLogs[0].action === '術後醫囑' && db().auditLogs[0].detail.includes('疝氣修補術後（常用）') && db().auditLogs[0].detail.includes('停止禁食'), '稽核')
+    ok(db().auditLogs[0].action === '術後醫囑' && db().auditLogs[0].detail.includes('清創術後（常用）') && db().auditLogs[0].detail.includes('停止禁食'), '稽核')
     view = (await api.surgeryApi.patientSurgeries(s5.admissionId)).list.find((x) => x.id === s5.id)
-    ok(!view.postopDue && view.postopText.includes('套用「疝氣修補術後（常用）」4 項') && view.postopText.includes('禁食停止'), `手術分頁顯示：${view.postopText}`)
+    ok(!view.postopDue && view.postopText.includes('套用「清創術後（常用）」4 項') && view.postopText.includes('禁食停止'), `手術分頁顯示：${view.postopText}`)
     ok((await api.dashboardApi.getDashboard()).postopDue === dash.postopDue - 1, '首頁待開少一台')
     await expectError(() => P.applyPostop(s5.id, { note: '再一次', npo: {} }), '開過了不能再開')
     // 沿用術前醫囑、超過 4 小時（測試輔助：把昨晚急刀的術後醫囑拿掉）
@@ -16247,7 +16287,7 @@ try {
     f = await fieldsOf(() => P.savePostopSet(s5.id, { name: '', scope: 'dept', orderIds: [] }))
     ok(f.name && f.orderIds, '組套名稱、醫囑要選')
     const pick = made.filter((o) => o.category !== 'medication').map((o) => o.id)
-    const set = await P.savePostopSet(s5.id, { name: '疝氣術後（科室）', scope: 'dept', orderIds: pick })
+    const set = await P.savePostopSet(s5.id, { name: '清創術後（科室）', scope: 'dept', orderIds: pick })
     ok(set.items.length === pick.length && set.items.some((x) => x.diet?.kind === 'liquid') && set.deptName && db().auditLogs[0].action === '新增術後組套', `存成科室組套：${set.itemTexts.join('、')}`)
     const sameDept = db().users.find((u) => u.doctorId && u.doctorId !== s5.doctorId && db().doctors.find((d) => d.id === u.doctorId).deptId === db().doctors.find((d) => d.id === s5.doctorId).deptId)
     await as('dr11')
@@ -16297,7 +16337,7 @@ try {
     // 種子
     const s3 = db().surgeries.find((s) => s.id === 'SG-SEED-3')
     const s5 = db().surgeries.find((s) => s.id === 'SG-SEED-5')
-    ok(s3.path.report.malignant && !s3.path.report.consistent && !s3.path.ack && s5.path && !s5.path.received && db().surgeries.find((s) => s.id === 'SG-SEED-4').noSpecimen, '種子：清創報告惡性且不符待確認、疝囊待收件、急刀無檢體')
+    ok(s3.path.report.malignant && !s3.path.report.consistent && !s3.path.ack && s5.path && !s5.path.received && db().surgeries.find((s) => s.id === 'SG-SEED-4').noSpecimen, '種子：清創報告惡性且不符待確認、膿瘍壁待收件、急刀無檢體')
     const surgeon3 = userOf(s3.doctorId)
     await as(surgeon3.username)
     let dash = await api.dashboardApi.getDashboard()
@@ -16911,7 +16951,7 @@ try {
     f = await errOf(() => X.recordBi(r.batch.id, 'negative'))
     ok(f.includes('24 小時'), '培養不到 24 小時不能判讀')
 
-    // 掃描：今天 OR1 擴大切除（已送到、脊髓麻醉、不放植入物）
+    // 掃描：今天 OR1 日間手術的背部潰瘍清創（已送到、脊髓麻醉、不放植入物）
     const sg = 'SG-SEED-6'
     const pkOf = (pred) => db().instrumentPacks.find(pred)
     f = await fieldsOf(() => X.scanPack(sg, 'PK99999'))
@@ -17086,7 +17126,7 @@ try {
     let b = await I.implantBoard()
     const rc = b.recalls[0]
     ok(b.canManage && b.recalls.length === 1 && rc.lot === 'BS-M2607' && rc.affected.length === 2 && rc.left === 4 && rc.affected.every((a) => !a.notified), `種子：網膜 BS-M2607 召回，昨天兩台用了（${rc.affected.map((a) => a.patientName).join('、')}）、架上 4 個`)
-    ok(b.lots.find((l) => l.lot === 'KH-S2405').state === 'expired' && b.items.find((x) => x.id === 'P064').selfPay && b.items.find((x) => x.id === 'P065').available === 8, '種子：一批骨釘過期；自費骨板；網膜可用 8（召回那批不算）')
+    ok(b.lots.find((l) => l.lot === 'KH-S2405').state === 'expired' && b.items.find((x) => x.id === 'P064').selfPay && b.items.find((x) => x.id === 'P065').available === 9, '種子：一批骨釘過期；自費骨板；網膜可用 9（召回那批不算）')
     ok(db().surgeries.filter((s) => s.status === 'done' && s.procId === 'P039' && (s.specimens || s.noSpecimen)).every((s) => s.implants?.length), '種子：做完的疝氣修補都登記了網膜')
     ok((await api.dashboardApi.getDashboard()).implantRecallOpen === 2, '首頁：植入物召回待通知 2')
     await as('clerk01')
@@ -17688,7 +17728,7 @@ try {
     await as('nurse01')
     let v = await I.patientImplants(st.patientId)
     ok(v.mri === 'unsafe' && v.rows[0].source === 'external' && v.rows[0].name.includes('心律調節器') && !v.cardDue, '種子：腦梗塞那位外院舊型心律調節器（MRI 不安全）；沒有本院植入物不用印卡')
-    const hp = db().surgeries.find((s) => s.id === 'SG-SEED-5').patientId
+    const hp = db().surgeries.find((s) => s.id === 'SG-DAY-2').patientId
     v = await I.patientImplants(hp)
     ok(v.rows[0].source === 'here' && v.rows[0].udi.startsWith('(01)04719876500012') && v.rows[0].mri === 'safe' && v.cardDue && v.canEdit, `種子：今天疝氣修補的網膜（UDI ${v.rows[0].udi}、MRI 安全），植入物卡還沒印`)
     const due0 = (await api.dashboardApi.getDashboard()).implantCardDue

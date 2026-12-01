@@ -59,7 +59,7 @@ export interface PostopPlan {
   patientName: string
   /** 已開（套用組套或沿用）：「11-19 15:20 林子謙 套用『疝氣修補術後』3 項；禁食停止」 */
   doneText?: string
-  /** 可以開：手術完成、住院中、本科醫師、還沒開 */
+  /** 可以開：手術完成、住院中、主刀或本科醫師、還沒開 */
   canWrite: boolean
   sets: PostopSetView[]
   /** 執行中的禁食醫囑（要決定停或保留） */
@@ -80,7 +80,8 @@ export function postopPlan(surgeryId: string): Promise<PostopPlan> {
     const s = must(surgeryOf(surgeryId), '手術')
     const a = must(find.admission(s.admissionId), '住院紀錄')
     const doctor = u.role === 'doctor' && u.doctorId ? me() : undefined
-    const team = doctor && careRoleOf(doctor.doctorId, a)?.kind === 'team'
+    // 主刀可能和住院科別不同（內科病人由外科開刀）：自己主刀的那台也能開
+    const team = doctor && (s.doctorId === doctor.doctorId || careRoleOf(doctor.doctorId, a)?.kind === 'team')
     return {
       surgeryId: s.id, procName: find.procedure(s.procId)?.name ?? '', patientName: nameOf.patient(s.patientId),
       ...(s.postop ? { doneText: doneText(s) } : {}),
@@ -146,7 +147,7 @@ function writable(surgeryId: string) {
   requirePermission('order.write')
   const s = must(surgeryOf(surgeryId), '手術')
   const a = must(find.admission(s.admissionId), '住院紀錄')
-  requireCare(m.doctorId, a, '開術後醫囑', { consult: false })
+  if (s.doctorId !== m.doctorId) requireCare(m.doctorId, a, '開術後醫囑', { consult: false })
   if (s.status !== 'done') fail('手術完成後才能開術後醫囑', 'CONFLICT')
   if (a.status !== 'admitted') fail('病人已經不在住院中', 'CONFLICT')
   return { m, s, a }
@@ -240,7 +241,7 @@ export function savePostopSet(surgeryId: string, input: { name: string; scope: '
   return mutate(() => {
     const m = me()
     const s = must(surgeryOf(surgeryId), '手術')
-    requireCare(m.doctorId, must(find.admission(s.admissionId), '住院紀錄'), '存術後組套', { consult: false })
+    if (s.doctorId !== m.doctorId) requireCare(m.doctorId, must(find.admission(s.admissionId), '住院紀錄'), '存術後組套', { consult: false })
     const e: Record<string, string> = {}
     const name = input.name?.trim() ?? ''
     if (!name) e.name = '請寫組套名稱'
