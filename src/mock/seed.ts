@@ -360,7 +360,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   })
   counters.chartNo = 100000 + patients.length
   /**
-   * 示範專用的病人（不抽亂數）：日間手術、急診留觀用。原本的病人幾乎每位今天都有掛號，
+   * 示範專用的病人（不抽亂數）：日間手術、急診留觀、肺癌末期死亡用。原本的病人幾乎每位今天都有掛號，
    * 借用的話會變成「同一天又看門診又開刀」「在急診時門診叫號」。在用到的地方才加進來，前面的資料不受影響
    */
   const addDemoPatient = (name: string, gender: 'M' | 'F', age: number, createdAt: string): Patient => {
@@ -1989,7 +1989,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
 
   // ---------- 手術（示範，不抽亂數、固定 id）----------
   // 一：骨折病人明天 09:00 OR1 開放性復位術（右側，全身麻醉），術前準備做一半（同意書、備血不需要；禁食、部位標記、抗生素還沒）
-  // 二：闌尾炎病人 OR2 腹腔鏡闌尾切除術（今天 15:00；重建時已過 13:00 改明天 13:00），術前準備都好了——護理站送手術室、手術室走完三段查核
+  // 二：闌尾炎病人 OR2 腹腔鏡闌尾切除術（今天 15:00；重建時已過 12:00 改明天 13:00：主刀和手術房都和 90 分鐘後那台日間手術相同，再晚會重疊或來不及換台），術前準備都好了——護理站送手術室、手術室走完三段查核
   const surgeries: Surgery[] = []
   const postopSets: PostopSet[] = []
   {
@@ -2014,7 +2014,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const appx = admissions.find((a) => a.status === 'admitted' && a.admittedAt && a.diagnosis.startsWith('K35'))
     if (appx) {
       const at = created(appx)
-      const start = nowStr < `${T} 13:00` ? `${T} 15:00` : `${tomorrow} 13:00`
+      const start = nowStr < `${T} 12:00` ? `${T} 15:00` : `${tomorrow} 13:00`
       const prepAt = notFuture(addMinutes(at, 120), 5)
       // 預防性抗生素：術前另開一劑 Ceftriaxone（臨時醫囑），排在劃刀前 40 分鐘給——護理師照時間給了，開始手術時就符合 60 分鐘內
       const cro = codes.drugs.find((d) => d.id === 'M036')!
@@ -2055,12 +2055,12 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         record: { performed: '薦骨壓傷清創術', findings: '壞死組織約 4×3 cm，清除至出血面，無膿瘍', bloodLoss: 20, complications: '無', specimen: '無', by: surgeonUser, at: addMinutes(end, 30) },
       })
     }
-    // 四：昨天 21:10 急刀（立即，1 小時內）：疝氣嵌頓，開放時段外排 OR1，45 分鐘入刀房（時效達成）
+    // 四：昨天 19:40 急刀（20:45 開始、21:45 結束；再晚的話，剛過午夜重建會和 100 分鐘前那台撞到同一組人）（立即，1 小時內）：疝氣嵌頓，開放時段外排 OR1，45 分鐘入刀房（時效達成）
     const y = addDays(T, -1)
     const used = new Set([frac?.id, appx?.id, st?.id])
     const hx = admissions.find((a) => a.status === 'admitted' && a.admittedAt && a.admittedAt < `${y} 18:00` && !a.obs && !used.has(a.id))
     if (hx) {
-      const at = `${y} 21:10`
+      const at = `${y} 19:40`
       const sent = addMinutes(at, 45)
       const start = addMinutes(sent, 20)
       const end = addMinutes(start, 60)
@@ -2897,12 +2897,16 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   }
 
   // 死亡出院（示範，不抽亂數）：肺癌末期、家屬簽 DNR（預期死亡），9 小時前宣告死亡 → 遺體護理、死亡證明書（已印一次）→ 送太平間；
-  // 帳單還沒結，等家屬到櫃台（住院結帳清單「死亡出院」）。病人挑沒住過院、之後沒有掛號的（死亡後不能掛號）裡最年長的
+  // 帳單還沒結，等家屬到櫃台（住院結帳清單「死亡出院」）。病人用示範專用的（78 歲）：以前從空閒的病人裡挑，當天大家都有掛號時會挑到嬰兒，住院期間也可能還有門診
   {
     const busy = new Set([...notForTerminal, ...admissions.map((a) => a.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
-    const pt = (() => { const free = patients.filter((p) => !busy.has(p.id)).sort((x, y) => x.birthDate.localeCompare(y.birthDate)); return free.find((p) => p.defaultIdentity !== '01') ?? free[0] })() // 健保一般身分的留給其他示範與測試（急診檢傷要三位） // 最年長的
+    // 以前會挑到的那位：後面的安寧、急救死亡示範仍然跳過他，挑到的人才不會變
+    const free = patients.filter((p) => !busy.has(p.id)).sort((x, y) => x.birthDate.localeCompare(y.birthDate))
+    const skipped = free.find((p) => p.defaultIdentity !== '01') ?? free[0]
+    if (skipped) notForTerminal.add(skipped.id)
     const bed = beds.find((b) => b.ward === codes.wards[0] && b.status !== 'occupied')
-    if (pt && bed) {
+    if (bed) {
+      const pt = addDemoPatient('林清源', 'M', 78, `${addDays(T, -400)} 09:00`)
       const doc = users.find((u) => u.doctorId === 'DR03')!.id
       const adAt = `${addDays(T, -5)} 10:30`
       const died = addMinutes(nowStr, -9 * 60)
@@ -2938,6 +2942,11 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   //   - 敗血症（加護病房、部分 DNR）：主治 2 小時前提出安寧照會，待收案
   {
     const busy = new Set([...notForTerminal, ...admissions.map((x) => x.patientId), ...visits.filter((v) => v.date >= T).map((v) => v.patientId)])
+    // 住院這 10 天裡有門診的人不能挑（住院中不會去看門診），後面的急救死亡示範也跳過
+    for (const v of visits) if (v.status !== 'cancelled' && v.date >= addMinutes(nowStr, -10 * 24 * 60).slice(0, 10) && !busy.has(v.patientId)) {
+      busy.add(v.patientId)
+      notForTerminal.add(v.patientId)
+    }
     const pt = (() => { const free = patients.filter((p) => !busy.has(p.id)).sort((x, y) => x.birthDate.localeCompare(y.birthDate)); const adult = free.filter((p) => ageOf(p.birthDate, T) >= 18); return adult.find((p) => p.defaultIdentity !== '01') ?? adult[0] })() // 健保一般身分的留給其他示範與測試（急診檢傷要三位）；要成人（當天的掛號不同，空閒的非一般身分可能只剩幼兒）
     const used = new Set(admissions.flatMap((x) => (x.bedHistory ?? []).map((h) => h.bedId)))
     const bed = beds.find((b) => b.ward === codes.wards[0] && b.status === 'empty' && !used.has(b.id))

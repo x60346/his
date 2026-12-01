@@ -4147,6 +4147,42 @@ try {
   }
 
   // 展示稿（docs/demo-script.html）照著走不能卡住：白天不管幾點重置，這幾件事都要成立
+  console.log('\n[不同時間重置：死亡與安寧病人、手術不撞台]')
+  {
+    const { buildSeed } = await load('/src/mock/seed.ts')
+    const D = await load('/src/utils/date.ts')
+    try {
+      for (const [hh, mm] of [[0, 0], [0, 50], [6, 0], [7, 55], [12, 15], [12, 45], [15, 45], [23, 40]]) {
+        setClock(hh, mm)
+        const label = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} 重置`
+        for (const scale of ['small', 'large']) {
+          const db = buildSeed({ scale })
+          const bad = []
+          for (const id of ['A-DEATH-1', 'A-DEATH-2', 'A-PAL-1']) {
+            const a = db.admissions.find((x) => x.id === id)
+            const p = a && db.patients.find((x) => x.id === a.patientId)
+            if (!p) { bad.push(`沒有 ${id}`); continue }
+            const age = D.ageOf(p.birthDate, a.admittedAt.slice(0, 10))
+            if (age < (id === 'A-DEATH-1' ? 65 : 18)) bad.push(`${id} ${p.name} ${age} 歲`)
+            if (db.visits.some((v) => v.patientId === p.id && v.status !== 'cancelled' && !v.er && v.date > a.admittedAt.slice(0, 10))) bad.push(`${id} ${p.name} 住院後還有門診`)
+          }
+          const ops = db.surgeries.filter((s) => s.schedule && s.status !== 'cancelled').map((s) => ({
+            id: s.id, room: s.schedule.room, from: s.startAt ?? s.schedule.start, to: s.endAt ?? D.addMinutes(s.startAt ?? s.schedule.start, s.estMinutes),
+            who: [db.users.find((u) => u.doctorId === s.doctorId).id, ...Object.values(s.team ?? {}).flat().map((x) => x.userId)],
+          }))
+          ops.forEach((x, i) => ops.slice(i + 1).forEach((y) => {
+            if (x.from >= y.to || y.from >= x.to) return
+            if (x.room === y.room) bad.push(`${x.id}、${y.id} 同時在 ${x.room}`)
+            if (x.who.some((w) => y.who.includes(w))) bad.push(`${x.id}、${y.id} 有同一個人`)
+          }))
+          ok(!bad.length, `${label}（${scale === 'small' ? '小型' : '大型'}）：死亡、安寧病人年齡合理且住院後沒有門診，手術房和人員不重疊${bad.length ? `：${bad.join('；')}` : ''}`)
+        }
+      }
+    } finally {
+      setClock(14, 35)
+    }
+  }
+
   console.log('\n[展示稿：不同時間重置]')
   {
     const { buildSeed } = await load('/src/mock/seed.ts')
