@@ -913,33 +913,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   }
 
-  // 轉科申請中（腦梗塞那位，內科 → 復健科）：急性期穩定，昨天主治申請轉復健科；
-  // 復健科醫師（dr09）首頁待辦「轉入申請」、住院醫囑頁上方就有東西可以接受或婉拒。不抽亂數
-  {
-    const stroke = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63.9'))
-    if (stroke) {
-      stroke.deptTransfers = [{
-        id: 'DT-SEED-1', fromDeptId: stroke.deptId, fromDoctorId: stroke.doctorId, toDeptId: 'D08',
-        reason: '急性期已穩定，右側肢體無力，轉復健科接續住院復健', requestedBy: doctorUser(stroke.doctorId),
-        requestedAt: `${addDays(T, -1)} 16:20`, status: 'pending',
-        summary: {
-          course: '入院時右側肢體無力、言語不清，MRI 證實左側內囊梗塞；給予抗血小板與降血脂治療，生命徵象穩定、未再惡化。',
-          problems: '右側肢體肌力 3 分，需協助轉位；吞嚥評估可進食軟質飲食；血壓控制中。',
-          pending: '一週後追蹤血脂；持續監測血壓，目標 < 140/90。',
-        },
-      }]
-      progressNotes.push({
-        id: 'PN-SEED-DT1', admissionId: stroke.id, at: `${addDays(T, -1)} 16:20`, doctorId: stroke.doctorId, subjective: '', objective: '', assessment: '', plan: '', kind: 'transferOut',
-        items: [
-          { label: '轉入', text: '復健科' },
-          { label: '原因', text: '急性期已穩定，右側肢體無力，轉復健科接續住院復健' },
-          { label: '住院經過', text: stroke.deptTransfers[0].summary!.course },
-          { label: '目前問題', text: stroke.deptTransfers[0].summary!.problems },
-          { label: '待追蹤', text: stroke.deptTransfers[0].summary!.pending! },
-        ],
-      })
-    }
-  }
+  // 轉科申請中（內科 → 復健科）：在後面「專屬示範病人：病情」那段（腦出血那位）。以前用腦梗塞那位，但他也是出院病摘草稿的示範，轉科又出院說不通
 
   // 住院會診（不抽亂數）：糖尿病那位今天早上會診外科（待回覆——外科 dr04 首頁待辦「待回覆會診」就有一張）；
   // 肺炎那位昨天會診耳鼻喉科，dr08 已回覆（主治 dr02 在醫囑頁看得到回覆）
@@ -1200,6 +1174,71 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     if (pneu) {
       const s = later(`${addDays(T, -1)} 09:00`, addMinutes(pneu.admittedAt!, 60))
       addAbx(pneu, 'M044', s, { reason: 'empiric', site: '肺部', note: '發燒未退' }, { approve: false, at: notFuture(addMinutes(s, 7 * 60), 20), text: '已使用 Ceftriaxone，痰液培養無抗藥菌：建議停用 Piperacillin/Tazobactam，續用 Ceftriaxone' })
+    }
+  }
+
+  // ---------- 專屬示範病人（不抽亂數）----------
+  // 會讓病人「病情變了」的示範各用一位專屬病人，不再用「第一位某診斷的病人」去挑：以前休克、轉科、出院病摘草稿
+  // 都落在腦梗塞那位，畫面上同一個人「急性期已穩定、轉復健科」「治癒出院」又「敗血性休克等加護病房」。
+  // 新病人用 addDemoPatient（沒有門診紀錄，不會撞到別的示範）。這裡先建住院、醫囑、給藥排程（要趕在昨天的每日調劑之前），
+  // 跌倒壓傷評估、營養篩檢、分床由後面的通用段落產生；病情（生命徵象、快速反應小組、轉科申請）在後面「專屬示範病人：病情」。
+  // 檢查同一位病人身上的示範有沒有互相矛盾：npm run check:seed
+  {
+    const used = new Set(admissions.flatMap((x) => (x.bedHistory ?? []).map((h) => h.bedId)))
+    const freeBed = () => {
+      for (const w of codes.wards) {
+        const b = beds.find((x) => x.ward === w && x.status === 'empty' && x.bedClass === '健保床' && !x.negativePressure && !used.has(x.id))
+        if (b) return b
+      }
+    }
+    const marFor = (o: IpdOrder) => {
+      const f = codes.frequencies.find((x) => x.code === o.freq)
+      if (!f) return
+      for (let d = o.startAt.slice(0, 10); d <= T; d = addDays(d, 1))
+        for (const t of marTimes(f.code, f.times, o.timing, o.route)) {
+          const at = `${d} ${t}`
+          if (at < o.startAt) continue
+          const past = at < recentCut
+          mar.push({ id: `MAR-${o.id}-${d}-${t.replace(':', '')}`, orderId: o.id, admissionId: o.admissionId, scheduledAt: at, status: past ? 'given' : 'pending', ...(past ? { executedAt: at, nurseId: Number(t.slice(0, 2)) % 2 ? 'U202' : 'U201' } : {}) })
+        }
+    }
+    const order = (o: Omit<IpdOrder, 'type' | 'status' | 'createdAt' | 'ackAt' | 'ackBy'>) => {
+      const x: IpdOrder = { type: 'long', status: 'active', createdAt: o.startAt, ackAt: addMinutes(o.startAt, 10), ackBy: 'U201', ...o }
+      ipdOrders.push(x)
+      if (x.category === 'medication') marFor(x)
+    }
+    const admit = (id: string, pt: Patient, adAt: string, x: Pick<Admission, 'deptId' | 'doctorId' | 'reason' | 'diagnosis'>) => {
+      const bed = freeBed()
+      if (!bed) return
+      used.add(bed.id)
+      Object.assign(bed, { status: 'occupied', admissionId: id })
+      admissions.push({
+        id, admitNo: `I${adAt.slice(2, 10).replace(/-/g, '')}${String(next('admitNo')).padStart(3, '0')}`, patientId: pt.id, ...x,
+        bedId: bed.id, bedHistory: [{ bedId: bed.id, from: adAt }], preferBedClass: '健保床',
+        status: 'admitted', reservedAt: addMinutes(adAt, -20 * 60), expectedDate: adAt.slice(0, 10), admittedAt: adAt,
+      })
+      return id
+    }
+
+    // 一、吸入性肺炎（內科 dr03）：中風後長期臥床、吞嚥差，4 天前入院；今天惡化成敗血性休克（後面）
+    {
+      const adAt = addMinutes(nowStr, -(4 * 24 + 3) * 60)
+      const id = admit('A-SHOCK-1', addDemoPatient('呂金水', 'M', 79, `${addDays(adAt.slice(0, 10), -900)} 09:00`), adAt, { deptId: 'D02', doctorId: 'DR03', reason: '發燒、咳嗽有痰、血氧偏低（中風後長期臥床，吞嚥差）', diagnosis: 'J69.0 吸入性肺炎' })
+      if (id) {
+        order({ id: 'IO-SHOCK-1', admissionId: id, category: 'diet', diet: { kind: 'npo', note: '吸入性肺炎，待吞嚥評估' }, content: '禁食（待吞嚥評估）', startAt: adAt, doctorId: 'DR03' })
+        order({ id: 'IO-SHOCK-2', admissionId: id, category: 'nursing', content: 'Vital signs Q4H；床頭抬高 30 度；記錄輸入輸出量', startAt: adAt, doctorId: 'DR03' })
+        order({ id: 'IO-SHOCK-3', admissionId: id, category: 'medication', drugId: 'M036', content: drugMap.get('M036')!.name, dose: 1, freq: 'Q12H', route: 'IV', startAt: addMinutes(adAt, 60), doctorId: 'DR03' })
+      }
+    }
+    // 二、腦出血（內科 dr02）：12 天前入院，急性期已穩定，昨天申請轉復健科（後面）
+    {
+      const adAt = `${addDays(T, -12)} 14:10`
+      const id = admit('A-REHAB-1', addDemoPatient('葉秀琴', 'F', 64, `${addDays(T, -1500)} 09:00`), adAt, { deptId: 'D02', doctorId: 'DR02', reason: '突發左側肢體無力、口齒不清', diagnosis: 'I61.9 腦出血' })
+      if (id) {
+        order({ id: 'IO-REHAB-1', admissionId: id, category: 'diet', diet: { kind: 'soft' }, content: '吞嚥困難軟質飲食', startAt: adAt, doctorId: 'DR02' })
+        order({ id: 'IO-REHAB-2', admissionId: id, category: 'nursing', content: '神經學評估 Q8H；協助翻身 Q2H；預防跌倒', startAt: adAt, doctorId: 'DR02' })
+        order({ id: 'IO-REHAB-3', admissionId: id, category: 'medication', drugId: 'M013', content: drugMap.get('M013')!.name, dose: 1, freq: 'BID', route: 'PO', startAt: addMinutes(adAt, 120), doctorId: 'DR02' })
+      }
     }
   }
 
@@ -2451,13 +2490,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   }
 
-  // 譫妄與約束（示範，不抽亂數）：住院中最年長（65 歲以上）的那位——上一班 CAM 陰性，3 小時前 CAM 陽性（夜間躁動、拉扯點滴，主治還沒確認）；
+  // 譫妄與約束（示範，不抽亂數）：住院中最年長（65 歲以上、還沒准出院，不挑專屬示範病人）的那位——上一班 CAM 陰性，3 小時前 CAM 陽性（夜間躁動、拉扯點滴，主治還沒確認）；
   // 5 小時前主治開約束醫囑（雙手約束手套），最近一次查核在 2 小時 20 分前（查核逾時，本班待辦）
   const deliriumAssessments: DeliriumAssessment[] = []
   const restraints: Restraint[] = []
   {
     const ageAt = (pid: string) => { const p = patients.find((x) => x.id === pid)!; return Number(T.slice(0, 4)) - Number(p.birthDate.slice(0, 4)) }
-    const old = admissions.filter((a) => a.status === 'admitted' && a.admittedAt && !a.obs && ageAt(a.patientId) >= 66 && a.admittedAt < addMinutes(nowStr, -12 * 60)).sort((a, b) => ageAt(b.patientId) - ageAt(a.patientId))[0]
+    const old = admissions.filter((a) => a.status === 'admitted' && a.admittedAt && !a.obs && !a.dischargeSummary && !a.id.startsWith('A-') && ageAt(a.patientId) >= 66 && a.admittedAt < addMinutes(nowStr, -12 * 60)).sort((a, b) => ageAt(b.patientId) - ageAt(a.patientId))[0]
     if (old) {
       const docUser = users.find((u) => u.doctorId === old.doctorId)!.id
       deliriumAssessments.push({ id: 'DL-SEED-1', admissionId: old.id, at: addMinutes(nowStr, -11 * 60), by: 'U202', acute: false, inattention: false, disorganized: false, consciousness: false, positive: false })
@@ -2788,21 +2827,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         })
       })
     }
-    // 腦梗塞（臥床）吸入性肺炎併敗血性休克：65 分鐘前 NEWS2 11 分自動呼叫快速反應小組 → dr03 20 分鐘後到場評估、申請轉入（休克），
-    // 等加護病房主治同意；
-    // 20 分鐘前再量仍 11 分（已有轉入申請在走，不重複呼叫），再量時間還沒到
-    // （以前放在泌尿道感染那位，但他是「准出院」的示範：同一個人又休克、又准出院說不通）
-    const shock = admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63'))
-    if (shock) {
-      const dr03u = users.find((u) => u.doctorId === 'DR03')!.id
-      const t1 = addMinutes(nowStr, -65)
-      const t2 = addMinutes(nowStr, -20)
-      for (let j = vitals.length - 1; j >= 0; j--) if (vitals[j].admissionId === shock.id && vitals[j].at >= t1 && !vitals[j].id.startsWith('VS-BLD')) vitals.splice(j, 1)
-      vitals.push({ id: 'VS-NEWS-SHOCK-1', admissionId: shock.id, at: t1, temp: 38.8, pulse: 124, resp: 26, sbp: 84, dbp: 46, spo2: 92, o2: 0, avpu: 'A', pain: 0, nurseId: 'U202' })
-      vitals.push({ id: 'VS-NEWS-SHOCK-2', admissionId: shock.id, at: t2, temp: 38.3, pulse: 112, resp: 23, sbp: 86, dbp: 48, spo2: 95, o2: 4, avpu: 'A', pain: 0, nurseId: 'U202' })
-      rrtCalls.push({ id: 'RRT-SEED-1', admissionId: shock.id, trigger: 'auto', vitalId: 'VS-NEWS-SHOCK-1', score: 11, calledBy: 'U202', calledAt: t1, status: 'done', assessedBy: dr03u, assessedAt: addMinutes(t1, 20), findings: '發燒、呼吸喘、右下肺囉音，四肢冰冷，血壓 84/46、心跳 124，尿量少（疑吸入性肺炎）', actions: '輸液 1.5 L、血液培養與乳酸、氧氣鼻導管 4 L', disposition: 'icu', icuRequestId: 'ICR-SEED-2' })
-      icuRequests.push({ id: 'ICR-SEED-2', admissionId: shock.id, category: 'shock', reason: '吸入性肺炎併敗血性休克：血壓 86/48，輸液 1.5 L 後仍低，乳酸 3.8，尿量 0.3 ml/kg/h', requestedBy: dr03u, requestedAt: addMinutes(t1, 20), status: 'pending', rrtCallId: 'RRT-SEED-1' })
-    }
+    // 吸入性肺炎併敗血性休克（快速反應小組、等加護病房）：在後面「專屬示範病人：病情」那段
   }
 
   // 早期預警（示範，不抽亂數）：肺炎病人 NEWS2 逐漸升高 2 → 4 → 6（40 分鐘前，中：通知主治、1 小時內再量，還沒到）
@@ -2995,6 +3020,87 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
     const sep = admissions.find((x) => x.status === 'admitted' && x.diagnosis.startsWith('A41'))
     if (sep) palliativeCases.push({ id: 'PAL-SEED-2', admissionId: sep.id, status: 'requested', requestedBy: dr02, requestedAt: addMinutes(nowStr, -120), reason: '敗血性休克插管、升壓劑中，家屬已簽部分 DNR，詢問安寧與撤除維生醫療', visits: [], meetings: [] })
+  }
+
+  // ---------- 專屬示範病人：病情（不抽亂數）----------
+  // 住院與醫囑在前面「專屬示範病人」那段建好；這裡補分床（每一班）、生命徵象與病情變化
+  {
+    // 分床：這個病房已經分好的每一班，都分給那一班的第一位護理師（這一班已經分到的跳過）
+    const assign = (id: string) => {
+      const ward = beds.find((b) => b.admissionId === id)?.ward
+      const have = new Set(nurseAssignments.filter((n) => n.admissionId === id).map((n) => `${n.date}|${n.shift}`))
+      const shifts = new Map(nurseAssignments.filter((n) => n.ward === ward).map((n) => [`${n.date}|${n.shift}`, n]))
+      for (const [k, n] of shifts) if (!have.has(k)) nurseAssignments.push({ ...n, id: `NAS-${id}-${n.date}-${n.shift}`, admissionId: id })
+    }
+    // 每天 08:30 查房的病程紀錄（和一般住院病人一樣；今天的要 08:30 以後才有）
+    const daily = (a: Admission, note: (k: number) => Pick<ProgressNote, 'subjective' | 'objective' | 'plan'>) => {
+      for (let d = addDays(a.admittedAt!.slice(0, 10), 1); d <= T; d = addDays(d, 1)) {
+        const at = `${d} 08:30`
+        if (at >= nowStr) continue
+        progressNotes.push({ id: `PN-${a.id}-${d}`, admissionId: a.id, at, doctorId: a.doctorId, assessment: a.diagnosis, ...note(diffDays(d, T)) })
+      }
+    }
+
+    // 一、吸入性肺炎併敗血性休克：65 分鐘前 NEWS2 11 分自動呼叫快速反應小組 → dr03 20 分鐘後到場評估、申請轉入加護病房（休克），
+    // 等加護病房主治同意；20 分鐘前再量仍 11 分（已有轉入申請在走，不重複呼叫），再量時間還沒到。今天另開 IVIG（事前審查在後面）
+    const sh = admissions.find((a) => a.id === 'A-SHOCK-1')
+    if (sh) {
+      const id = sh.id
+      assign(id)
+      daily(sh, (k) => k === 0
+        ? { subjective: '痰量比昨天多，夜裡又燒起來。', objective: '體溫 38.2°C，右下肺囉音，血氧 94%（鼻導管 2 L）。', plan: '續 Ceftriaxone，追蹤痰液培養；禁食，請語言治療師評估吞嚥。' }
+        : { subjective: '咳嗽有痰，精神稍差。', objective: k > 2 ? '體溫 38.4°C，右下肺囉音。' : '體溫 37.8°C，右下肺囉音。', plan: '續 Ceftriaxone，抽痰、床頭抬高；追蹤白血球與 CRP。' })
+      const dr03u = users.find((u) => u.doctorId === 'DR03')!.id
+      const t1 = addMinutes(nowStr, -65)
+      const t2 = addMinutes(nowStr, -20)
+      vitals.push(
+        { id: 'VS-SHOCK-0', admissionId: id, at: addMinutes(sh.admittedAt!, 30), temp: 38.6, pulse: 102, resp: 22, sbp: 128, dbp: 72, spo2: 93, o2: 2, avpu: 'A', pain: 0, nurseId: 'U201' },
+        { id: 'VS-SHOCK-1', admissionId: id, at: addMinutes(nowStr, -14 * 60), temp: 37.9, pulse: 96, resp: 20, sbp: 118, dbp: 68, spo2: 95, o2: 2, avpu: 'A', pain: 0, nurseId: 'U202' },
+        { id: 'VS-SHOCK-2', admissionId: id, at: addMinutes(nowStr, -5 * 60), temp: 38.2, pulse: 104, resp: 22, sbp: 108, dbp: 62, spo2: 94, o2: 2, avpu: 'A', pain: 0, nurseId: 'U201' },
+        { id: 'VS-NEWS-SHOCK-1', admissionId: id, at: t1, temp: 38.8, pulse: 124, resp: 26, sbp: 84, dbp: 46, spo2: 92, o2: 0, avpu: 'A', pain: 0, nurseId: 'U202' },
+        { id: 'VS-NEWS-SHOCK-2', admissionId: id, at: t2, temp: 38.3, pulse: 112, resp: 23, sbp: 86, dbp: 48, spo2: 95, o2: 4, avpu: 'A', pain: 0, nurseId: 'U202' },
+      )
+      rrtCalls.push({ id: 'RRT-SEED-1', admissionId: id, trigger: 'auto', vitalId: 'VS-NEWS-SHOCK-1', score: 11, calledBy: 'U202', calledAt: t1, status: 'done', assessedBy: dr03u, assessedAt: addMinutes(t1, 20), findings: '發燒、呼吸喘、右下肺囉音，四肢冰冷，血壓 84/46、心跳 124，尿量少（吸入性肺炎惡化）', actions: '輸液 1.5 L、血液培養與乳酸、氧氣鼻導管 4 L', disposition: 'icu', icuRequestId: 'ICR-SEED-2' })
+      icuRequests.push({ id: 'ICR-SEED-2', admissionId: id, category: 'shock', reason: '吸入性肺炎併敗血性休克：血壓 86/48，輸液 1.5 L 後仍低，乳酸 3.8，尿量 0.3 ml/kg/h', requestedBy: dr03u, requestedAt: addMinutes(t1, 20), status: 'pending', rrtCallId: 'RRT-SEED-1' })
+      // 護理紀錄：5 小時前發燒、痰多；剛剛休克（一般病人每班一筆的例行紀錄會跳過已經有紀錄的班）
+      nursingNotes.push(
+        { id: 'NN-SHOCK-1', admissionId: id, at: addMinutes(nowStr, -5 * 60 + 10), focus: '體溫過高', data: '體溫 38.2°C，痰量多、黃稠，血氧 94%（鼻導管 2 L）。', action: '抽痰、床頭抬高 30 度，冰枕，通知主治。', response: '抽痰後血氧 96%。', nurseId: 'U201' },
+        { id: 'NN-SHOCK-2', admissionId: id, at: addMinutes(t1, 5), focus: '組織灌流不足', data: '血壓 84/46、心跳 124、呼吸 26，四肢冰冷，NEWS2 11 分。', action: '自動呼叫快速反應小組，給氧，建立第二條靜脈管路，依指示快速輸液。', response: '快速反應小組到場評估，申請轉入加護病房。', nurseId: 'U202' },
+      )
+    }
+
+    // 二、腦出血急性期穩定、轉復健科（內科 dr02 → 復健科）：昨天主治申請轉復健科；
+    // 復健科醫師（dr09）首頁待辦「轉入申請」、住院醫囑頁上方就有東西可以接受或婉拒
+    const a = admissions.find((x) => x.id === 'A-REHAB-1')
+    if (a) {
+      const id = a.id
+      assign(id)
+      daily(a, (k) => ({ subjective: k < 5 ? '左手稍微能抬起，想多練走路。' : '左側手腳無力，說話還有點含糊。', objective: k < 5 ? '左側肌力 3 分，血壓 132/80，意識清楚。' : '左側肌力 2 分，血壓 148/88，意識清楚。', plan: k < 5 ? '血壓控制；床邊復健，安排轉復健科。' : '控制血壓 < 140/90，追蹤電腦斷層，床邊復健。' }))
+      vitals.push(
+        { id: 'VS-REHAB-1', admissionId: id, at: addMinutes(nowStr, -16 * 60), temp: 36.7, pulse: 76, resp: 16, sbp: 136, dbp: 82, spo2: 97, o2: 0, avpu: 'A', pain: 1, nurseId: 'U202' },
+        { id: 'VS-REHAB-2', admissionId: id, at: addMinutes(nowStr, -6 * 60), temp: 36.6, pulse: 72, resp: 16, sbp: 132, dbp: 80, spo2: 98, o2: 0, avpu: 'A', pain: 0, nurseId: 'U201' },
+      )
+      const at = `${addDays(T, -1)} 16:20`
+      const reason = '急性期已穩定，左側肢體無力，轉復健科接續住院復健'
+      a.deptTransfers = [{
+        id: 'DT-SEED-1', fromDeptId: 'D02', fromDoctorId: 'DR02', toDeptId: 'D08', reason, requestedBy: doctorUser('DR02'), requestedAt: at, status: 'pending',
+        summary: {
+          course: '入院時左側肢體無力、口齒不清，電腦斷層證實右側基底核出血（約 12 ml），未開刀；控制血壓、復健，追蹤電腦斷層血塊沒有變大，生命徵象穩定、未再惡化。',
+          problems: '左側肢體肌力 3 分，需協助轉位；吞嚥評估可進食軟質飲食；血壓控制中。',
+          pending: '兩週後追蹤電腦斷層；持續監測血壓，目標 < 140/90。',
+        },
+      }]
+      progressNotes.push({
+        id: 'PN-SEED-DT1', admissionId: id, at, doctorId: 'DR02', subjective: '', objective: '', assessment: '', plan: '', kind: 'transferOut',
+        items: [
+          { label: '轉入', text: '復健科' },
+          { label: '原因', text: reason },
+          { label: '住院經過', text: a.deptTransfers[0].summary!.course },
+          { label: '目前問題', text: a.deptTransfers[0].summary!.problems },
+          { label: '待追蹤', text: a.deptTransfers[0].summary!.pending! },
+        ],
+      })
+    }
   }
 
   // 非預期死亡（示範，不抽亂數）：急性心肌梗塞入院 28 小時心室顫動，急救 25 分鐘無效 → 宣告死亡（急救後、入院 48 小時內、沒有 DNR）；
@@ -4252,7 +4358,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   }
 
   // ---------- 事前審查（示範）----------
-  // 泌尿道感染那位（重症、免疫低下）今天開 IVIG：主治已填好、待申報組送審（核准前護理站不能給）；
+  // 吸入性肺炎併敗血性休克那位（專屬示範病人、免疫低下）快速反應小組評估後開 IVIG：主治已填好、待申報組送審（核准前護理站不能給）。
+  // （以前放在泌尿道感染那位，但他是准出院的示範，又休克又准出院說不通）；
   // 明天骨折那台的鎖定骨板：主刀申請、已核准
   const preAuths: PreAuth[] = []
   {
@@ -4261,13 +4368,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const n = (counters[`preauth:${d}`] = (counters[`preauth:${d}`] ?? 0) + 1)
       preAuths.push({ id, no: `PA${d}${String(n).padStart(3, '0')}`, notes: [], ...p })
     }
-    const uti = admissions.find((a) => a.status === 'admitted' && !a.obs && !a.day && a.diagnosis.startsWith('N39'))
+    const uti = admissions.find((a) => a.id === 'A-SHOCK-1')
     if (uti) {
-      const at = notFuture(addMinutes(nowStr, -90), 30)
+      const at = addMinutes(nowStr, -30)
       const doc = users.find((u) => u.doctorId === uti.doctorId)!.id
       ipdOrders.push({ id: 'IO-IVIG-1', admissionId: uti.id, type: 'long', category: 'medication', drugId: 'M051', content: 'IVIG 2.5g/50ml Inj', dose: 1, freq: 'QD', route: 'IV', startAt: at, status: 'active', doctorId: uti.doctorId, createdAt: at, ackAt: addMinutes(at, 10), ackBy: 'U201' })
       pa('PA-SEED-1', { kind: 'drug', itemId: 'M051', itemName: 'IVIG 2.5g/50ml Inj', patientId: uti.patientId, admissionId: uti.id, doctorId: uti.doctorId, orderId: 'IO-IVIG-1', status: 'ready', createdAt: at,
-        summary: '泌尿道感染併敗血性休克，IgG 低（350 mg/dL），抗生素治療 72 小時反應不佳', reason: '低丙種球蛋白血症合併重症感染，依給付規定申請 IVIG 0.4 g/kg × 5 天',
+        summary: '吸入性肺炎併敗血性休克，IgG 低（350 mg/dL），抗生素治療 72 小時反應不佳', reason: '低丙種球蛋白血症合併重症感染，依給付規定申請 IVIG 0.4 g/kg × 5 天',
         notes: [{ at: addMinutes(at, 20), by: doc, text: '填寫送審資料' }] })
     }
     const s1 = surgeries.find((x) => x.id === 'SG-SEED-1')

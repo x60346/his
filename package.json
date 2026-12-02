@@ -9,7 +9,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "smoke": "node scripts/smoke-flow.mjs"
+    "smoke": "node scripts/smoke-flow.mjs",
+    "check:seed": "node scripts/check-seed-roles.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "1.0.0",

@@ -38,6 +38,9 @@ jobs:
       # 流程測試：直接呼叫服務層跑完整就醫流程與各項規則
       - run: npm run smoke
 
+      # 示範資料一致性：一天中每 30 分鐘、13 個日期重建種子，同一位病人身上的示範狀態不能互相矛盾（例如准出院又休克）
+      - run: npm run check:seed
+
       # 型別檢查＋正式建置（vite.config.ts 的 base 為 './'，路由為 hash 模式，放在 /his/ 子路徑也能運作）
       - run: npm run build
 
