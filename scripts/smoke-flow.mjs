@@ -56,6 +56,9 @@ try {
   // 要測「沒收件不能發」的段落用 labRaw（沒包裝的原函式）
   // 知情同意書：術前準備勾「同意書」要先有手術（非局部麻醉再加麻醉）同意書紀錄。其他段落測的是術前準備本身，
   // 勾之前自動補齊（測試輔助，直接寫進資料庫）；要測「沒同意書不能勾」的段落用 prepRaw
+  // 經營月報：上個月以前讀月結快照（種子產生）。要驗證「和日結、住院申報同一份算法」的段落，暫時拿掉快照、用即時計算
+  const liveMgmt = async (m) => { const keep = dbm.db.monthCloses; dbm.db.monthCloses = []; try { return await api.managementApi.managementReport(m) } finally { dbm.db.monthCloses = keep } }
+  const mgmtPct = (a, b) => `${a >= b ? '+' : ''}${Math.round((a / b - 1) * 1000) / 10}%`
   const prepRaw = { markPrep: api.surgeryApi.markPrep }
   api.surgeryApi.markPrep = async (id, key, input = {}) => {
     if (key === 'consent' && !input.notNeeded) {
@@ -7048,12 +7051,33 @@ try {
     const r2 = await M.managementReport(month)
     ok(r2.current.revenueOther === c.revenueOther + 110 && r2.current.collected === c.collected + 110, '病歷影本 110 元算進「其他收入」與實收')
 
-    // 沒有資料的月份
-    const old = api.shiftMonth(month, -24)
+    // 上個月以前：月結快照（種子最近 24 個月）
+    const prevM = api.shiftMonth(month, -1)
+    const close = db().monthCloses.find((x) => x.month === prevM)
+    const rp = await M.managementReport(prevM)
+    const pc = rp.current
+    ok(db().monthCloses.length === 24 && !!close && rp.closedAt === close.closedAt && !rp.partial, `${prevM} 讀月結快照（${rp.closedAt} 結算）`)
+    ok(pc.opdVisits === close.metrics.opdVisits && pc.opdFirst + pc.opdRevisit === pc.opdVisits && rp.opdByDept.reduce((n, d) => n + d.visits, 0) === pc.opdVisits && rp.opdByDoctor.reduce((n, d) => n + d.visits, 0) === pc.opdVisits && rp.opdByDept.every((d, i, a) => i === 0 || a[i - 1].visits >= d.visits), `快照：門診 ${pc.opdVisits} 人次，科別、醫師加總一致`)
+    const pdays = dateUtil.diffDays(rp.from, rp.to) + 1
+    ok(pc.occupancy === Math.round((pc.patientDays / (rp.beds * pdays)) * 1000) / 10 && rp.ipdByDept.reduce((n, d) => n + d.patientDays, 0) === pc.patientDays && rp.ipdByDept.reduce((n, d) => n + d.discharges, 0) === pc.discharges, `快照：佔床率 ${pc.occupancy}%＝住院人日÷床日；科別加總一致`)
+    const ft = pc.byFeeType
+    ok(ft.reg + ft.basicCopay + ft.drugCopay + ft.ipdCopay + ft.selfPay + ft.discount === pc.revenueOpd + pc.revenueIpd + pc.revenueOther && pc.collected <= pc.revenueOpd + pc.revenueIpd + pc.revenueOther, '快照：收費類別加總＝應收；實收不超過應收')
+    const dn = rp.drg.rows.reduce((n, d) => n + d.count, 0)
+    ok(dn + rp.drg.exempt <= pc.discharges && pc.cmi === Math.round((rp.drg.rows.reduce((n, d) => n + d.weight * d.count, 0) / dn) * 100) / 100 && rp.drg.rows.every((d) => d.name && d.diff === d.pay - d.actual), `快照：DRG ${dn} 筆＋不適用 ${rp.drg.exempt} 筆不超過出院；CMI ${pc.cmi}＝權重平均；盈虧＝給付−實際`)
+    ok(rp.trend.every((x) => x.hasData) && rp.prev.hasData && rp.lastYear.hasData, '快照：近 12 個月、上個月、去年同月都有資料')
+    ok(['opdVisits', 'patientDays', 'revenueOpd'].every((k) => Math.abs(pc[k] / rp.prev[k] - 1) < 0.4), `快照：和上個月差不到 4 成（2 月過年又少 3 天，比 1 月少約 3 成）（門診 ${mgmtPct(pc.opdVisits, rp.prev.opdVisits)}、住院人日 ${mgmtPct(pc.patientDays, rp.prev.patientDays)}）`)
+    // 本月不讀快照：就算有同月份的快照也照樣即時計算
+    db().monthCloses.push({ ...close, month })
+    ok((await M.managementReport(month)).current.opdVisits === c.opdVisits && !(await M.managementReport(month)).closedAt, '本月一律即時計算（不讀快照）')
+    db().monthCloses.pop()
+
+    // 沒有資料的月份（快照以前）
+    const old = api.shiftMonth(month, -25)
     const r3 = await M.managementReport(old)
     ok(!r3.current.hasData && r3.current.opdVisits === null && r3.current.collected === null && api.mgmtChangeText(r3.current.opdVisits, r3.prev.opdVisits, '人次') === '—', `${old} 沒有資料：值是 null（畫面「—」），不是 0`)
-    ok(r.trend.length === 12 && r.trend[11].month === month && r.trend[0].month === api.shiftMonth(month, -11) && r.trend.some((x) => !x.hasData && x.opdVisits === null), '近 12 個月：舊的在前，沒資料的月份是 null')
-    ok(r.lastYear.month === api.shiftMonth(month, -12) && !r.lastYear.hasData, '去年同月（示範資料沒有）')
+    ok(r.trend.length === 12 && r.trend[11].month === month && r.trend[0].month === api.shiftMonth(month, -11), '近 12 個月：舊的在前')
+    const r4 = await M.managementReport(api.shiftMonth(month, -14))
+    ok(r4.trend.some((x) => !x.hasData && x.opdVisits === null) && !r4.lastYear.hasData && r4.lastYear.month === api.shiftMonth(month, -26), '快照以前的月份：趨勢和去年同月是 null')
 
     // 指定給個人
     await api.permissionApi.setPermissionGrant('report.management', db().users.find((u) => u.username === 'dr02').id, { on: true, reason: '院長' })
@@ -17962,7 +17986,7 @@ try {
     const csv = (await api.claimApi.claimCsvOf('ipd', M)).csv
     ok(csv.split('\n')[0].includes('DRG 給付') && csv.split('\n')[0].includes('不適用 DRG'), 'CSV 多 DRG 欄')
     await as('admin')
-    const mr = await api.managementApi.managementReport(M)
+    const mr = await liveMgmt(M)
     ok(mr.drg.rows.reduce((n, x) => n + x.count, 0) === b.totals.drg.count && mr.drg.rows.reduce((n, x) => n + x.diff, 0) === b.totals.drg.diff && (mr.drg.rows.length < 2 || mr.drg.rows[0].diff <= mr.drg.rows[1].diff), '經營月報 DRG 盈虧：和申報同一份，賠最多的在前')
   }
   // DRG 提示：住院點數超過上限，主治首頁與預估標示（只提示、不擋醫囑）
@@ -18125,7 +18149,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
       if (b.totals.drg?.count) { M = m; cb = b; break }
     }
     await as('admin')
-    const r = await api.managementApi.managementReport(M)
+    const r = await liveMgmt(M)
     const w = r.drg.rows.reduce((n, d) => n + d.weight * d.count, 0) / r.drg.rows.reduce((n, d) => n + d.count, 0)
     ok(r.current.cmi === Math.round(w * 100) / 100 && r.current.cmi === cb.totals.drg.cmi, `${M} CMI ${r.current.cmi}：經營月報和住院申報同一個數`)
     ok(r.trend.length === 12 && r.trend.at(-1).cmi === r.current.cmi && r.drg.rows.every((d) => d.weight > 0 && d.alos > 0), '近 12 個月有 CMI；DRG 表有權重與平均住院日')
@@ -18685,7 +18709,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     const subs = db().claimSubmissions.filter((s) => s.month === M)
     const all = subs.flatMap((s) => s.items).reduce((n, x) => n + x.claim, 0)
     await as('admin')
-    let r = await api.managementApi.managementReport(M)
+    let r = await liveMgmt(M)
     const cuts = db().claimCuts.filter((c) => subs.some((s) => s.id === c.submissionId))
     const net = cuts.reduce((n, c) => n + c.points - (c.result?.outcome === 'paid' ? c.result.points : 0) - (c.dispute?.result?.outcome === 'paid' ? c.dispute.result.points : 0), 0)
     ok(r.current.claimPoints === all && r.current.rejectRate === 0 && r.current.cutRate === api.cutRate(net, all) && r.current.supplementPoints === subs.flatMap((s) => s.items).filter((x) => x.supplementOf).reduce((n, x) => n + x.claim, 0), `${M}：申報 ${all} 點、退件率 0%、核減率 ${r.current.cutRate}%（和核減頁同一算法）、補報點數`)
@@ -18694,7 +18718,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     await as('clerk02')
     await api.claimApi.rejectClaimItem('opd', M, it.refId, { code: 'R04' })
     await as('admin')
-    r = await api.managementApi.managementReport(M)
+    r = await liveMgmt(M)
     ok(r.current.rejectRate === api.rejectRateOf(it.claim, all) && r.current.claimPoints === all - it.claim, `記一筆退件：退件率 ${r.current.rejectRate}%、申報點數扣掉退件`)
     ok(Buffer.from(api.managementXlsx(r)).toString('utf8').includes('退件率'), 'Excel 摘要也有申報指標')
   }
@@ -18764,7 +18788,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     const db = () => dbm.db
     const M = db().claimSubmissions.filter((s) => s.kind === 'opd').map((s) => s.month).sort().at(-1)
     await as('admin')
-    const r = await api.managementApi.managementReport(M)
+    const r = await liveMgmt(M)
     const last = r.trend.at(-1)
     ok(last.month === M && last.cutRate === r.current.cutRate && last.rejectRate === r.current.rejectRate, `${M}：趨勢最後一個月的核減率 ${last.cutRate}%、退件率 ${last.rejectRate}% 和指標一致`)
     ok(r.trend.filter((x) => !db().claimSubmissions.some((s) => s.month === x.month)).every((x) => x.cutRate === null && x.rejectRate === null), '沒送的月份：null（圖上是 0、提示寫沒有資料）')

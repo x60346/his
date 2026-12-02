@@ -1,6 +1,7 @@
 // 經營月報（權限「經營報表」，預設管理員）：一個月的門診人次（科別、醫師、初診複診）、住院（入出院、佔床率、平均住院天數）、
 // 收入（和日結同一份計算：buildDailyReport）、藥費占比、檢驗影像量；和上個月、去年同月比較；近 12 個月趨勢。
-// 不另外存資料：全部從就醫、住院、收據、報告推算。沒有資料的月份（示範資料只有最近幾個月）值是 null，畫面顯示「—」
+// 本月：從就醫、住院、收據、報告即時推算（收入和日結、DRG 和住院申報同一份算法）。上個月以前有月結快照（db.monthCloses）就讀快照：
+// 結算當時的數字，之後補登的資料不會改變月報（示範資料：種子產生最近 24 個月）。沒有快照的月份照樣即時推算；都沒有資料是 null，畫面顯示「—」
 import { db } from '@/mock/db'
 import { addDays, diffDays, today } from '@/utils/date'
 import { failField, query, requirePermission } from './http'
@@ -14,6 +15,7 @@ import { ipdItemOf } from './claim-work'
 import { DRG_TABLE } from './drg-rules'
 import { cmiOf, rejectRateOf } from './management-rules'
 import { cutRate } from './claim-rules'
+import type { MonthClose } from '@/types'
 
 const SEEN = new Set(['consulted', 'charged', 'dispensed'])
 
@@ -66,8 +68,16 @@ const wardAdmissions = () => db.admissions.filter((a) => !a.obs || a.obs.outcome
 const wardBeds = () => db.beds.filter((b) => !isObsBed(b)).length
 const inR = (at: string | undefined, from: string, to: string) => !!at && at.slice(0, 10) >= from && at.slice(0, 10) <= to
 
+/** 上個月以前的月結快照；本月（還沒結算）一律即時計算 */
+const closeOf = (month: string, t: string): MonthClose | undefined => (month < t.slice(0, 7) ? (db.monthCloses ?? []).find((c) => c.month === month) : undefined)
+
 function metricsOf(month: string, t: string): MonthMetrics {
   const { from, to } = monthRange(month, t)
+  const close = closeOf(month, t)
+  if (close) {
+    const { claimPoints = null, rejectRate = null, cutRate = null, supplementPoints = null, interimPoints = null, ...x } = close.metrics
+    return { month, from, to, hasData: true, ...x, claimPoints, rejectRate, cutRate, supplementPoints, interimPoints }
+  }
   const visits = db.visits.filter((v) => v.date >= from && v.date <= to)
   const seen = visits.filter((v) => SEEN.has(v.status))
   const charges = db.charges.filter((c) => inR(c.paidAt, from, to))
@@ -132,6 +142,8 @@ export interface ManagementReport {
   to: string
   /** 本月還沒過完（只算到今天） */
   partial: boolean
+  /** 讀月結快照的月份：結算時間（本月、沒有快照的月份沒有） */
+  closedAt?: string
   beds: number
   current: MonthMetrics
   prev: MonthMetrics
@@ -199,14 +211,25 @@ export function managementReport(month: string): Promise<ManagementReport> {
       const x = i === 11 ? current : metricsOf(m, t)
       return { month: m, hasData: x.hasData, opdVisits: x.opdVisits, collected: x.collected, occupancy: x.occupancy, cmi: x.cmi, cutRate: x.cutRate, rejectRate: x.rejectRate }
     })
+    const base = { month, from, to, partial, beds: wardBeds(), current, prev: metricsOf(shiftMonth(month, -1), t), lastYear: metricsOf(shiftMonth(month, -12), t), trend }
+    const close = closeOf(month, t)
+    if (close) {
+      // 月結快照：科別、醫師、DRG 存代碼，這裡查名稱
+      const n = close.metrics.opdVisits
+      return {
+        ...base, closedAt: close.closedAt,
+        opdByDept: close.opdByDept.filter((d) => d.visits).map((d) => ({ deptName: nameOf.dept(d.deptId), visits: d.visits, first: d.first, share: n ? round1((d.visits / n) * 100) : 0 })).sort((a, b) => b.visits - a.visits),
+        opdByDoctor: close.opdByDoctor.filter((d) => d.visits).map((d) => ({ doctorName: nameOf.doctor(d.doctorId), deptName: nameOf.dept(d.deptId), visits: d.visits })).sort((a, b) => b.visits - a.visits),
+        ipdByDept: close.ipdByDept.map((d) => ({ deptName: nameOf.dept(d.deptId), admissions: d.admissions, discharges: d.discharges, patientDays: d.patientDays })).sort((a, b) => b.patientDays - a.patientDays),
+        drg: { rows: close.drg.rows.map((d) => { const g = DRG_TABLE.find((x) => x.code === d.code); return { ...d, name: g?.name ?? d.code, weight: g?.weight ?? 0 } }), exempt: close.drg.exempt },
+      }
+    }
     return {
-      month, from, to, partial, beds: wardBeds(), current,
-      prev: metricsOf(shiftMonth(month, -1), t), lastYear: metricsOf(shiftMonth(month, -12), t),
+      ...base,
       opdByDept: [...dept.values()].sort((a, b) => b.visits - a.visits),
       opdByDoctor: [...doc.values()].sort((a, b) => b.visits - a.visits),
       ipdByDept: [...ipd.values()].sort((a, b) => b.patientDays - a.patientDays),
       drg: drgByGroup(from, to),
-      trend,
     }
   })
 }
