@@ -4246,9 +4246,9 @@ try {
     const db = () => dbm.db
     const A = api.admissionApi
     const userOf = (doctorId) => db().users.find((u) => u.doctorId === doctorId).username
-    const stroke = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63.9'))
+    const stroke = db().admissions.find((a) => a.id === 'A-REHAB-1') // 腦出血（專屬示範病人）
     const fromDoc = stroke.doctorId
-    ok(stroke.deptTransfers?.[0]?.status === 'pending' && stroke.deptTransfers[0].toDeptId === 'D08', '展示資料：腦梗塞的病人已申請轉復健科（待接受）')
+    ok(stroke.deptTransfers?.[0]?.status === 'pending' && stroke.deptTransfers[0].toDeptId === 'D08', '展示資料：腦出血的病人已申請轉復健科（待接受）')
     await as('dr09')
     const dash = await api.dashboardApi.getDashboard()
     let inc = await A.listIncomingTransfers()
@@ -6293,7 +6293,7 @@ try {
     const pneu = inpt.find((a) => a.diagnosis.startsWith('J18'))
     const cell = inpt.find((a) => a.diagnosis.startsWith('L03'))
     const sepsis = inpt.find((a) => a.diagnosis.startsWith('A41'))
-    const stroke = inpt.find((a) => a.diagnosis.startsWith('I63'))
+    const stroke = inpt.find((a) => a.id === 'A-REHAB-1') // 腦出血、轉復健科申請中（後面接受轉科也用他）
     const carrier = db().admissions.find((a) => a.status === 'reserved' && a.diagnosis.startsWith('M17'))
     const bedOf = (a) => db().beds.find((b) => b.id === db().admissions.find((x) => x.id === a.id).bedId)
     const pv = await A.getAdmission(pneu.id)
@@ -6386,7 +6386,7 @@ try {
     const ward0Free = db().beds.find((b) => b.status === 'empty' && b.bedClass === '健保床')
     msg = await errOf(() => A.transferBed(pneu.id, ward0Free.id))
     ok(msg.includes('負壓隔離室'), `空氣隔離轉到健保床 → 「${msg}」`)
-    // 轉科接受時選床也檢查（腦梗塞現在 VRE 隔離；復健科醫師接受轉科、選 MRSA 同房的床）
+    // 轉科接受時選床也檢查（腦出血那位現在 VRE 隔離；復健科醫師接受轉科、選 MRSA 同房的床）
     await as('dr09')
     const inc = (await A.listIncomingTransfers()).find((x) => x.admission.id === stroke.id)
     // 剛轉出的床（清潔中）旁邊住著沒隔離的病人：當作清潔完成，給新科選
@@ -9208,8 +9208,8 @@ try {
     // 種子
     const sep = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('A41'))
     const dka = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('E11'))
-    const uti = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63')) // 吸入性肺炎併敗血性休克（以前是泌尿道感染，但他是准出院的示範）
-    ok(db().beds.find((b) => b.id === dka.bedId).ward === ICU && db().icuRequests.find((r) => r.admissionId === dka.id)?.status === 'placed' && db().icuRequests.find((r) => r.admissionId === uti.id)?.status === 'pending', '種子：糖尿病酮酸中毒申請轉入、已在加護病房；腦梗塞病人吸入性肺炎併休克申請轉入待同意')
+    const uti = db().admissions.find((a) => a.id === 'A-SHOCK-1') // 吸入性肺炎併敗血性休克（專屬示範病人）
+    ok(db().beds.find((b) => b.id === dka.bedId).ward === ICU && db().icuRequests.find((r) => r.admissionId === dka.id)?.status === 'placed' && db().icuRequests.find((r) => r.admissionId === uti.id)?.status === 'pending', '種子：糖尿病酮酸中毒申請轉入、已在加護病房；吸入性肺炎病人併休克申請轉入待同意')
     ok(db().users.find((u) => u.username === 'dr03').grants?.includes('icu.attending'), '種子：dr03 被指定加護病房主治')
     { const since = db().admissions.find((a) => a.id === dka.id).bedHistory.at(-1).from
       ok(!db().handovers.some((h) => h.admissionId === dka.id && h.createdAt >= since) && !db().vitals.some((v) => v.admissionId === dka.id && !v.hourly && v.at > since && v.at <= db().vitals.filter((x) => x.admissionId === dka.id && x.hourly).map((x) => x.at).sort().pop()), '種子：轉入加護病房之後沒有原病房的交班、流程表那段沒有重複的生命徵象') }
@@ -9365,7 +9365,7 @@ try {
 
     // 種子
     const pn = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('J18'))
-    const uti = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('I63')) // 吸入性肺炎併敗血性休克（以前是泌尿道感染，但他是准出院的示範）
+    const uti = db().admissions.find((a) => a.id === 'A-SHOCK-1') // 吸入性肺炎併敗血性休克（專屬示範病人）
     const sep = db().admissions.find((a) => a.status === 'admitted' && a.diagnosis.startsWith('A41'))
     const pnWard = db().beds.find((b) => b.id === pn.bedId).ward
     await as('nurse01')
@@ -9373,7 +9373,7 @@ try {
     ok(pv.last?.total === 6 && pv.last.level === 'medium' && pv.recheck?.status === 'upcoming' && pv.trend.map((x) => x.total).join() === (pv.trend.length === 3 ? '2,4,6' : pv.trend.map((x) => x.total).join()) && !pv.open && pv.canCall, `種子：肺炎 NEWS2 ${pv.trend.map((x) => x.total).join(' → ')}（中，1 小時內再量）`)
     const uc = db().rrtCalls.find((c) => c.admissionId === uti.id)
     const ur = db().icuRequests.find((r) => r.admissionId === uti.id)
-    ok(uc?.status === 'done' && uc.disposition === 'icu' && uc.icuRequestId === ur.id && ur.rrtCallId === uc.id && ur.status === 'pending' && db().users.find((u) => u.id === ur.requestedBy).username === 'dr03', '種子：腦梗塞病人 NEWS2 11 自動呼叫 → dr03 評估、申請轉入（休克）待同意')
+    ok(uc?.status === 'done' && uc.disposition === 'icu' && uc.icuRequestId === ur.id && ur.rrtCallId === uc.id && ur.status === 'pending' && db().users.find((u) => u.id === ur.requestedBy).username === 'dr03', '種子：吸入性肺炎病人 NEWS2 11 自動呼叫 → dr03 評估、申請轉入（休克）待同意')
     pv = await R.patientNews(uti.id)
     ok(pv.last.total === 11 && pv.last.level === 'high' && !pv.open && pv.calls.length === 1 && pv.calls[0].responseMin === 20, '休克的病人再量仍 11 分：已有轉入申請在走，沒有重複呼叫；20 分鐘到場')
     ok(db().users.find((u) => u.username === 'dr03').grants?.includes('rrt'), '種子：dr03 被指定快速反應小組')
@@ -11100,8 +11100,6 @@ try {
     await as(userOf(st.doctorId))
     let rc = await M.dischargeReconOf(st.id, { dischargeDrugIds: [], resumeHomeIds: [] })
     ok(rc.home.find((x) => x.id === los.id)?.admitText.startsWith('入院時暫停') && rc.inpatientOnly.length > 0, `對照表：居家用藥（Losartan「${rc.home.find((x) => x.id === los.id)?.admitText}」）、住院中在用沒帶回 ${rc.inpatientOnly.length} 項`)
-    // 腦梗塞的示範還有一張轉復健科申請（轉科中不能准予出院）：先撤回
-    await api.admissionApi.cancelDeptTransfer(st.id)
     const ds = st.dischargeSummary
     const plan0 = ds.homeMedPlan ?? {} // 這位病人的居家用藥可能只有 Losartan：計畫是空的（不能傳 undefined，測試的預設會變成「全部恢復」）
     const input = { diagnosis: ds.diagnosis, course: ds.course, condition: ds.condition, followUp: ds.followUp, dischargeType: ds.dischargeType, meds: [] }

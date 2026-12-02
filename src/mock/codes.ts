@@ -120,6 +120,7 @@ export const icdCodes: IcdCode[] = [
   { code: 'J30.9', name: '過敏性鼻炎', nameEn: 'Allergic rhinitis, unspecified' },
   { code: 'J45.909', name: '氣喘', nameEn: 'Unspecified asthma, uncomplicated' },
   { code: 'J18.9', name: '肺炎', nameEn: 'Pneumonia, unspecified organism' },
+  { code: 'J69.0', name: '吸入性肺炎', nameEn: 'Pneumonitis due to inhalation of food and vomit' },
   { code: 'I10', name: '原發性高血壓', nameEn: 'Essential (primary) hypertension' },
   { code: 'I25.10', name: '冠狀動脈粥狀硬化心臟病', nameEn: 'Atherosclerotic heart disease' },
   { code: 'I48.91', name: '心房顫動', nameEn: 'Unspecified atrial fibrillation' },
@@ -175,6 +176,7 @@ export const icdCodes: IcdCode[] = [
   { code: 'Z12.2', name: '肺癌篩檢', nameEn: 'Screening for malignant neoplasm of respiratory organs' },
   { code: 'C34.90', name: '肺惡性腫瘤', nameEn: 'Malignant neoplasm of lung' },
   { code: 'I63.9', name: '腦梗塞', nameEn: 'Cerebral infarction, unspecified' },
+  { code: 'I61.9', name: '腦出血', nameEn: 'Nontraumatic intracerebral hemorrhage, unspecified' },
   { code: 'A41.9', name: '敗血症', nameEn: 'Sepsis, unspecified organism' },
   { code: 'L03.115', name: '右下肢蜂窩性組織炎', nameEn: 'Cellulitis of right lower limb' },
 ]
