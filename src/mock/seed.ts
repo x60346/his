@@ -1,6 +1,7 @@
 // 產生展示資料：以「今天」為基準，讓任何時候開啟都有今日門診、住院中病人等情境。
 // 使用固定種子的亂數，每次重置結果相同。所有人名、證號皆為虛構。
 import type {
+  MonthClose,
   SerumIndices, RoomDowntime, ScanMismatch, FollowUpAdvice, Incident, DispenseMismatch, AbxIntervention, CultureSpecimen, CultureIsolate, SirResult, AdrReport, HomeMed, DischargeSummary, PharmCareNote, Specimen, QcRun, ImagingExam, LabCheckin, AnalyzerResult,
   DnrRecord, Isolation, BloodUnit, BloodRequest, Abo, BloodProduct, Surgery, SurgeryPrepMark, SterileBatch, InstrumentPack, PackSet, ImplantLot, LabWindowSession, ClaimSubmission, ClaimExclusion, ClaimCut, ClaimItem, OpdRecordReview, Consent, BedsideProcedure, RadShift, DutyShift, DoctorCall, PreAuth, ImplantCardPrint, PreAnesthesia, AnesEntry, PacuScore, TeamShift, PostopSet, PadssScore, LineDevice, NutritionScreen, NutritionAssessment, DeliriumAssessment, Restraint, NurseShift, NurseAssignment, DischargePlan, ShiftRequest, PcaOrder, PcaRecord, InfectionCase, InfusionRun, Wound, WoundCare, WeanTrial, IcuRequest, RrtCall, CodeBlue, PalliativeCase, PressureLog, ClusterDecision, NotifiableReport,
   RiskAssessment, RiskReason, RiskScale,
@@ -71,7 +72,7 @@ import { dietKindOfText, nutritionScore } from '@/services/nutrition-rules'
 import { ABX_REASON_LABEL } from '@/services/abx-rules'
 import { shiftPlan } from '@/services/or-shift-rules'
 import { ipdCategories, ipdClaimPoints, linePoints } from '@/services/claim-rules'
-import { drgProcsOf, drgExempt, groupDrg, historyFrom, mainDiagnosisFrom, secondaryFrom } from '@/services/drg-rules'
+import { DRG_TABLE, drgProcsOf, drgExempt, groupDrg, historyFrom, mainDiagnosisFrom, secondaryFrom } from '@/services/drg-rules'
 import { biDueAt, expiresOnOf, PACK_CONTENTS, PACK_SETS } from '@/services/sterile-rules'
 import { homeMedsFromOpd } from '@/services/medrec-rules'
 import { QC_ANALYTES } from '@/services/qc-rules'
@@ -4473,6 +4474,108 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   }
 
+  // ---------- 月結快照（示範，不抽亂數）：上個月往前 24 個月 ----------
+  // 經營月報要和上個月、去年同月比，還有近 12 個月趨勢；明細資料只有最近幾天是完整的量（之前只有少數病人的病史），
+  // 用明細算會變成「上個月 +700%、佔床 6.8%」。完整 24 個月的明細放不進瀏覽器（約 10 MB），所以過去的月份放月結數字。
+  // 量依最近一週的明細校正（門診每天約 12 人次、每人次自付約 265 元、健保約 560 點；在院約 13 人／36 床；住院自付每人約 1,400 元），
+  // 加上季節（冬天流感、農曆年前後少）、每年約 4% 成長、固定的小幅起伏（雜湊，不抽主亂數）。各項加總一致：科別、醫師加總＝門診人次，
+  // 收費類別加總＝應收，DRG 筆數＋不適用＝出院人數的大部分，CMI＝DRG 權重平均
+  const monthCloses: MonthClose[] = []
+  {
+    const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000 }
+    const jit = (key: string, pct: number) => 1 + (hash(key) * 2 - 1) * pct
+    const curMonth = T.slice(0, 7)
+    const shift = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); const k = y * 12 + (mo - 1) + n; return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}` }
+    const daysIn = (m: string) => diffDays(`${m}-01`, `${shift(m, 1)}-01`)
+    const wardBedCount = beds.filter((b) => b.ward !== codes.obsWard).length
+    // 依比例分配整數（最大餘數法）：加總一定等於 total
+    const split = (total: number, weights: number[]) => {
+      const sum = weights.reduce((a, b) => a + b, 0)
+      const raw = weights.map((w) => (total * w) / sum)
+      const out = raw.map(Math.floor)
+      let left = total - out.reduce((a, b) => a + b, 0)
+      raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left-- } })
+      return out
+    }
+    // 門診季節（1–12 月）：冬天流感多、2 月農曆年少、暑假小兒科多
+    const opdSeason = [1.12, 0.86, 1.04, 0.98, 0.97, 0.95, 1.0, 1.0, 0.96, 0.99, 1.03, 1.1]
+    const ipdSeason = [1.12, 0.95, 1.04, 1.0, 0.97, 0.94, 0.95, 0.96, 0.97, 1.0, 1.03, 1.08]
+    const depts: { deptId: string; doctors: string[]; w: number; winter?: number; summer?: number }[] = [
+      { deptId: 'D02', doctors: ['DR02', 'DR03'], w: 23, winter: 0.1 }, { deptId: 'D03', doctors: ['DR04'], w: 16 }, { deptId: 'D01', doctors: ['DR01'], w: 10, winter: 0.1 },
+      { deptId: 'D04', doctors: ['DR05'], w: 10, winter: 0.25, summer: 0.15 }, { deptId: 'D07', doctors: ['DR08'], w: 9, winter: 0.2 }, { deptId: 'D08', doctors: ['DR09'], w: 7 },
+      { deptId: 'D06', doctors: ['DR07'], w: 5 }, { deptId: 'D05', doctors: ['DR06'], w: 3 }, { deptId: 'D11', doctors: ['DR12'], w: 4, winter: 0.1 },
+    ]
+    const ipdDepts = [{ deptId: 'D02', w: 55 }, { deptId: 'D03', w: 15 }, { deptId: 'D06', w: 12 }, { deptId: 'D01', w: 10 }, { deptId: 'D08', w: 5 }, { deptId: 'D05', w: 3 }]
+    const drgGroups = DRG_TABLE.map((g) => ({ g, w: g.code.startsWith('D999') ? 3 : g.code === 'D089A' || g.code === 'D320A' ? 5 : 2 }))
+    for (let k = 1; k <= 24; k++) {
+      const m = shift(curMonth, -k)
+      const mi = Number(m.slice(5)) - 1
+      const days = daysIn(m)
+      const growth = 1 - 0.04 * (k / 12)
+      const winter = mi <= 1 || mi === 11
+      const summer = mi === 6 || mi === 7
+      // 門診
+      const opdVisits = Math.round(12.4 * days * opdSeason[mi] * growth * jit(`${m}|opd`, 0.04))
+      const dw = depts.map((d) => d.w * (1 + (winter ? d.winter ?? 0 : 0) + (summer ? d.summer ?? 0 : 0)) * jit(`${m}|${d.deptId}`, 0.08))
+      const perDept = split(opdVisits, dw)
+      const opdFirst = Math.round(opdVisits * 0.07 * jit(`${m}|first`, 0.08))
+      const firstDept = split(opdFirst, perDept)
+      const opdByDept = depts.map((d, i) => ({ deptId: d.deptId, visits: perDept[i], first: firstDept[i] }))
+      const opdByDoctor = depts.flatMap((d, i) => split(perDept[i], d.doctors.map((x) => jit(`${m}|${x}`, 0.15))).map((visits, j) => ({ doctorId: d.doctors[j], deptId: d.deptId, visits })))
+      // 住院：佔床率 → 住院人日 → 平均住院天數 → 出院、入院
+      const occ = Math.min(0.62, 0.37 * ipdSeason[mi] * (1 - 0.03 * (k / 12)) * jit(`${m}|occ`, 0.06))
+      const patientDays = Math.round(occ * wardBedCount * days)
+      const alos = Math.round(5.8 * jit(`${m}|alos`, 0.08) * 10) / 10
+      const discharges = Math.round(patientDays / alos)
+      const admissions = Math.max(0, discharges + Math.round((hash(`${m}|adm`) - 0.5) * 6))
+      const iw = ipdDepts.map((d) => d.w * jit(`${m}|ipd|${d.deptId}`, 0.12))
+      const [pdS, admS, disS] = [split(patientDays, iw), split(admissions, iw), split(discharges, iw)]
+      const ipdByDept = ipdDepts.map((d, i) => ({ deptId: d.deptId, admissions: admS[i], discharges: disS[i], patientDays: pdS[i] }))
+      // DRG：出院約 8% 不適用（日間手術、住太久…），約 72% 已結帳、適用 DRG
+      const exempt = Math.round(discharges * 0.08)
+      const drgN = Math.round(discharges * 0.72)
+      const counts = split(drgN, drgGroups.map((x) => x.w * jit(`${m}|drg|${x.g.code}`, 0.5)))
+      const rows = drgGroups.flatMap(({ g }, i) => {
+        const n = counts[i]
+        if (!n) return []
+        let actual = 0
+        let pay = 0
+        for (let c = 0; c < n; c++) {
+          const a = Math.round(g.points * (0.72 + 0.6 * hash(`${m}|${g.code}|${c}`)))
+          actual += a
+          pay += a < g.lower ? a : a > g.upper ? Math.round(g.points + (a - g.upper) * 0.8) : g.points
+        }
+        return [{ code: g.code, count: n, actual, pay, diff: pay - actual, alos: Math.round(Math.max(2, alos * (0.6 + 0.4 * g.weight)) * jit(`${m}|${g.code}|alos`, 0.15) * 10) / 10 }]
+      }).sort((a, b) => a.diff - b.diff)
+      const cmi = drgN ? Math.round((rows.reduce((s, r) => s + (DRG_TABLE.find((g) => g.code === r.code)!.weight) * r.count, 0) / drgN) * 100) / 100 : 0
+      // 收入：門診自付、住院自付、病歷影本；收費類別加總＝應收
+      const revenueOpd = Math.round(opdVisits * 265 * jit(`${m}|rev`, 0.03))
+      const revenueIpd = Math.round(discharges * 1400 * jit(`${m}|revIpd`, 0.04))
+      const revenueOther = 110 * Math.round(4 * hash(`${m}|copy`))
+      const total = revenueOpd + revenueIpd + revenueOther
+      const reg = Math.round(revenueOpd * 0.505)
+      const basicCopay = Math.round(revenueOpd * 0.22)
+      const drugCopay = Math.round(revenueOpd * 0.044)
+      const discount = -50 * Math.round(opdVisits * 0.03)
+      const byFeeType = { reg, basicCopay, drugCopay, ipdCopay: revenueIpd, selfPay: total - reg - basicCopay - drugCopay - revenueIpd - discount, discount }
+      const nhiPoints = Math.round(opdVisits * 563 * jit(`${m}|nhi`, 0.03) + discharges * 14000 * jit(`${m}|nhiIpd`, 0.06))
+      // 健保申報：費用月份的下個月 20 日前送出；上個月如果還沒到送件日就不放。沒有退件（和申報頁的示範一致）
+      const sent = k >= 2 || T >= `${shift(curMonth, 0)}-20`
+      monthCloses.push({
+        month: m, closedAt: `${shift(m, 1)}-01 00:30`,
+        metrics: {
+          opdVisits, opdFirst, opdRevisit: opdVisits - opdFirst,
+          admissions, discharges, patientDays, occupancy: Math.round((patientDays / (wardBedCount * days)) * 1000) / 10, alos, abxDdd: Math.round(520 * jit(`${m}|ddd`, 0.06) * 10) / 10, cmi,
+          collected: total - Math.round(total * 0.004 * hash(`${m}|owed`)), revenueOpd, revenueIpd, revenueOther, nhiPoints, drugShare: Math.round(30 * jit(`${m}|drug`, 0.07) * 10) / 10,
+          labReports: Math.round(opdVisits * 0.42 + discharges * 4), imagingReports: Math.round(opdVisits * 0.12 + discharges * 1.2), prescriptions: Math.round(opdVisits * 0.93),
+          byFeeType,
+          ...(sent ? { claimPoints: Math.round(nhiPoints * (0.985 + 0.01 * hash(`${m}|claim`))), rejectRate: 0, cutRate: Math.round((0.8 + 1.6 * hash(`${m}|cut`)) * 10) / 10, supplementPoints: Math.round(nhiPoints * 0.004 * hash(`${m}|sup`)), interimPoints: hash(`${m}|int`) < 0.4 ? Math.round(20000 + 30000 * hash(`${m}|intv`)) : 0 } : {}),
+        },
+        opdByDept, opdByDoctor, ipdByDept, drg: { rows, exempt },
+      })
+    }
+  }
+
   return {
     schema: 0, // 由 db.ts 填入目前的 SCHEMA_VERSION，版本號只定義在一個地方
     seededAt: T,
@@ -4576,6 +4679,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     analyzerResults,
     contrastClearances: [],
     roomDowntimes,
+    monthCloses,
     radShifts,
     dutyShifts,
     doctorCalls,

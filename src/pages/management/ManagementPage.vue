@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 經營月報（權限「經營報表」，預設管理員）：選月份 → 指標（和上月、去年同月比較）、近 12 個月趨勢、門診科別與醫師、住院科別；匯出 Excel。
-// 數字全部由服務層 management.managementReport 算好（收入和日結同一份計算），頁面只呈現；沒有資料的月份顯示「—」
+// 數字全部由服務層 management.managementReport 算好（本月收入和日結同一份計算；上個月以前讀月結快照），頁面只呈現；沒有資料的月份顯示「—」
 import { computed, ref } from 'vue'
 import { FileSpreadsheet } from 'lucide-vue-next'
 import { UBarChart, UButton, UCard, UPageHeader, UQueryState, type BarDatum } from '@/components/ui'
@@ -31,7 +31,8 @@ function exportXlsx() {
     <UQueryState :loading="loading && !r" :ready="!!r">
       <template v-if="r">
         <p v-if="r.partial" class="text-sm text-amber-800">本月還沒過完：算到 {{ r.to }}（比較的月份是整個月）。</p>
-        <p v-if="!r.current.hasData" class="text-sm text-slate-500">這個月沒有資料（示範資料只有最近幾個月）。</p>
+        <p v-if="r.closedAt" class="text-sm text-slate-500">已月結（{{ r.closedAt.slice(5, 10).replace('-', '/') }}）：數字是結算當時的，之後補登的不會改變。</p>
+        <p v-if="!r.current.hasData" class="text-sm text-slate-500">這個月沒有資料（示範資料只有最近 2 年）。</p>
         <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
           <UCard v-for="g in groups" :key="g" :title="g" :padded="false">
             <div class="overflow-x-auto"><table class="w-full text-sm">
@@ -40,7 +41,7 @@ function exportXlsx() {
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="k in MGMT_KPIS.filter((x) => x.group === g)" :key="k.key">
-                  <td class="px-3 py-1.5 text-slate-700">{{ k.label }}</td>
+                  <td class="min-w-[8.5rem] px-3 py-1.5 text-slate-700">{{ k.label }}</td>
                   <td class="tabular whitespace-nowrap px-3 py-1.5 text-right font-semibold text-slate-800">{{ mgmtValueText(r.current[k.key], k.unit) }}<span v-if="r.current[k.key] !== null && k.unit !== '%'" class="ml-0.5 text-xs font-normal text-slate-400">{{ k.unit }}</span></td>
                   <td :class="['tabular whitespace-nowrap px-3 py-1.5 text-right text-xs', changeTone(mgmtChangeText(r.current[k.key], r.prev[k.key], k.unit))]" :title="`上月 ${mgmtValueText(r.prev[k.key], k.unit)}`">{{ mgmtChangeText(r.current[k.key], r.prev[k.key], k.unit) }}</td>
                   <td :class="['tabular whitespace-nowrap px-3 py-1.5 text-right text-xs', changeTone(mgmtChangeText(r.current[k.key], r.lastYear[k.key], k.unit))]" :title="`去年同月 ${mgmtValueText(r.lastYear[k.key], k.unit)}`">{{ mgmtChangeText(r.current[k.key], r.lastYear[k.key], k.unit) }}</td>

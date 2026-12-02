@@ -1056,6 +1056,25 @@ export interface ExamClosure {
 }
 
 /** 檢查室設備停機（放射師或放射科醫師登記）：故障或保養，這段時間排不進去、不能報到；已排的列「需改期」。可以提早結束（endedAt） */
+/** 月結快照：上個月以前的經營月報讀這裡（結算當時用同一份算法算出的數字，之後補登的資料不會改變）；本月照常即時計算。
+ * 科別、醫師、DRG 記代碼，顯示時再查名稱。健保申報指標隨申報、核定結果更新（沒送的月份不放） */
+export interface MonthClose {
+  month: string
+  closedAt: string
+  metrics: {
+    opdVisits: number; opdFirst: number; opdRevisit: number
+    admissions: number; discharges: number; patientDays: number; occupancy: number; alos: number; abxDdd: number; cmi: number
+    collected: number; revenueOpd: number; revenueIpd: number; revenueOther: number; nhiPoints: number; drugShare: number
+    labReports: number; imagingReports: number; prescriptions: number
+    byFeeType: { reg: number; basicCopay: number; drugCopay: number; ipdCopay: number; selfPay: number; discount: number }
+    claimPoints?: number; rejectRate?: number; cutRate?: number; supplementPoints?: number; interimPoints?: number
+  }
+  opdByDept: { deptId: string; visits: number; first: number }[]
+  opdByDoctor: { doctorId: string; deptId: string; visits: number }[]
+  ipdByDept: { deptId: string; admissions: number; discharges: number; patientDays: number }[]
+  drg: { rows: { code: string; count: number; actual: number; pay: number; diff: number; alos: number }[]; exempt: number }
+}
+
 export interface RoomDowntime {
   id: string
   room: ExamRoom
