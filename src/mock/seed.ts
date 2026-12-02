@@ -792,8 +792,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const rolled = int(1, 6)
     // 蜂窩性組織炎住 9 天：示範抗生素每日審視「Vancomycin 超過 7 天」
     // 敗血症至少住 3 天：示範 Meropenem「50 小時前開立沒審（逾時）」，入院不滿 50 小時開立時間會被推到入院後、就不逾時
+    // 泌尿道感染至少住 4 天：他是准出院的示範，病摘寫「第二天起退燒、體溫正常 48 小時」，住不到 3 天就准出院說不通
     // 骨折、肺炎至少住 2 天：前者昨天的胸部 X 光（氣胸，展示稿收尾）、後者昨天下午的胸腔穿刺，昨天下午才入院就排不進去
-    const daysIn = i === 4 ? Math.min(60, Math.max(32, 31 + Number(T.slice(8, 10)))) : i === 5 ? 9 : sc.dx.startsWith('A41') ? Math.max(3, rolled) : /^(S52|J18)/.test(sc.dx) ? Math.max(2, rolled) : rolled
+    const daysIn = i === 4 ? Math.min(60, Math.max(32, 31 + Number(T.slice(8, 10)))) : i === 5 ? 9 : sc.dx.startsWith('A41') ? Math.max(3, rolled) : /^(S52|J18)/.test(sc.dx) ? Math.max(2, rolled) : sc.dx.startsWith('N39') ? Math.max(4, rolled) : rolled
     const admitDate = addDays(T, -daysIn)
     // 隔離示範（不抽亂數）：肺炎（疑似肺結核、空氣隔離）住綜合病房的單人房；蜂窩性組織炎（MRSA、接觸隔離）住綜合病房健保床，同房另一床空著
     const cls: Bed['bedClass'] = i === 0 || i === 2 ? '單人房' : i === 4 ? '雙人房' : '健保床'
@@ -2490,13 +2491,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
   }
 
-  // 譫妄與約束（示範，不抽亂數）：住院中最年長（65 歲以上、還沒准出院，不挑專屬示範病人）的那位——上一班 CAM 陰性，3 小時前 CAM 陽性（夜間躁動、拉扯點滴，主治還沒確認）；
+  // 譫妄與約束（示範，不抽亂數）：吸入性肺炎併敗血症那位（專屬示範病人，80 歲：敗血症常合併譫妄。以前挑最年長的，會落在准出院或展示稿主角身上；沒有他時才挑最年長、還沒准出院的）——上一班 CAM 陰性，3 小時前 CAM 陽性（夜間躁動、拉扯點滴，主治還沒確認）；
   // 5 小時前主治開約束醫囑（雙手約束手套），最近一次查核在 2 小時 20 分前（查核逾時，本班待辦）
   const deliriumAssessments: DeliriumAssessment[] = []
   const restraints: Restraint[] = []
   {
     const ageAt = (pid: string) => { const p = patients.find((x) => x.id === pid)!; return Number(T.slice(0, 4)) - Number(p.birthDate.slice(0, 4)) }
-    const old = admissions.filter((a) => a.status === 'admitted' && a.admittedAt && !a.obs && !a.dischargeSummary && !a.id.startsWith('A-') && ageAt(a.patientId) >= 66 && a.admittedAt < addMinutes(nowStr, -12 * 60)).sort((a, b) => ageAt(b.patientId) - ageAt(a.patientId))[0]
+    const old = admissions.find((a) => a.id === 'A-SHOCK-1') ?? admissions.filter((a) => a.status === 'admitted' && a.admittedAt && !a.obs && !a.dischargeSummary && !a.id.startsWith('A-') && ageAt(a.patientId) >= 66 && a.admittedAt < addMinutes(nowStr, -12 * 60)).sort((a, b) => ageAt(b.patientId) - ageAt(a.patientId))[0]
     if (old) {
       const docUser = users.find((u) => u.doctorId === old.doctorId)!.id
       deliriumAssessments.push({ id: 'DL-SEED-1', admissionId: old.id, at: addMinutes(nowStr, -11 * 60), by: 'U202', acute: false, inattention: false, disorganized: false, consciousness: false, positive: false })
@@ -3060,8 +3061,36 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         { id: 'VS-NEWS-SHOCK-1', admissionId: id, at: t1, temp: 38.8, pulse: 124, resp: 26, sbp: 84, dbp: 46, spo2: 92, o2: 0, avpu: 'A', pain: 0, nurseId: 'U202' },
         { id: 'VS-NEWS-SHOCK-2', admissionId: id, at: t2, temp: 38.3, pulse: 112, resp: 23, sbp: 86, dbp: 48, spo2: 95, o2: 4, avpu: 'A', pain: 0, nurseId: 'U202' },
       )
-      rrtCalls.push({ id: 'RRT-SEED-1', admissionId: id, trigger: 'auto', vitalId: 'VS-NEWS-SHOCK-1', score: 11, calledBy: 'U202', calledAt: t1, status: 'done', assessedBy: dr03u, assessedAt: addMinutes(t1, 20), findings: '發燒、呼吸喘、右下肺囉音，四肢冰冷，血壓 84/46、心跳 124，尿量少（吸入性肺炎惡化）', actions: '輸液 1.5 L、血液培養與乳酸、氧氣鼻導管 4 L', disposition: 'icu', icuRequestId: 'ICR-SEED-2' })
-      icuRequests.push({ id: 'ICR-SEED-2', admissionId: id, category: 'shock', reason: '吸入性肺炎併敗血性休克：血壓 86/48，輸液 1.5 L 後仍低，乳酸 3.8，尿量 0.3 ml/kg/h', requestedBy: dr03u, requestedAt: addMinutes(t1, 20), status: 'pending', rrtCallId: 'RRT-SEED-1' })
+      rrtCalls.push({ id: 'RRT-SEED-1', admissionId: id, trigger: 'auto', vitalId: 'VS-NEWS-SHOCK-1', score: 11, calledBy: 'U202', calledAt: t1, status: 'done', assessedBy: dr03u, assessedAt: addMinutes(t1, 20), findings: '發燒、呼吸喘、右下肺囉音，四肢冰冷，血壓 84/46、心跳 124，尿量少（吸入性肺炎惡化）', actions: '輸液 1.5 L、血液培養、動脈血液氣體與肌酸酐、氧氣鼻導管 4 L', disposition: 'icu', icuRequestId: 'ICR-SEED-2' })
+      icuRequests.push({ id: 'ICR-SEED-2', admissionId: id, category: 'shock', reason: '吸入性肺炎併敗血性休克：血壓 86/48，輸液 1.5 L 後仍低，動脈血 pH 7.29、HCO3 16，尿量 0.3 ml/kg/h', requestedBy: dr03u, requestedAt: addMinutes(t1, 20), status: 'pending', rrtCallId: 'RRT-SEED-1' })
+      // 檢驗（不抽亂數；都沒有危急值）：入院、第二天、今天清晨 CBC／CRP／肌酸酐越來越差（抗生素反應不佳）；
+      // 快速反應小組評估後抽動脈血液氣體與肌酸酐（代謝性酸中毒、急性腎損傷）。時間還沒到的不放
+      {
+        const pt = patients.find((x) => x.id === sh.patientId)!
+        const procMap = new Map(codes.procedures.map((p) => [p.id, p]))
+        let k = 0
+        const lab = (procId: string, drawn: string, mins: number, input: Record<string, string>) => {
+          const at = addMinutes(drawn, mins)
+          if (at > nowStr) return
+          k++
+          const o: IpdOrder = { id: `IO-SHOCK-LAB${k}`, admissionId: id, type: 'stat', category: 'procedure', procId, content: procMap.get(procId)!.name, startAt: addMinutes(drawn, -10), stopAt: drawn, status: 'done', doctorId: 'DR03', createdAt: addMinutes(drawn, -10), ackAt: addMinutes(drawn, -5), ackBy: 'U201' }
+          ipdOrders.push(o)
+          labReports.push({ id: `LR-SHOCK-${k}`, no: `L${at.slice(0, 10).replace(/-/g, '')}${9900 + k}`, patientId: sh.patientId, procId, orderId: o.id, admissionId: id, doctorId: 'DR03', orderedAt: o.createdAt, values: buildLabValues(procMap.get(procId)!.labItems!, input, pt.gender).values, reportedBy: 'U601', reportedAt: at })
+        }
+        const d1 = addMinutes(sh.admittedAt!, 40)
+        const d2 = `${addDays(sh.admittedAt!.slice(0, 10), 2)} 06:00`
+        const d3 = `${T} 06:00`
+        lab('P003', d1, 50, { WBC: '14.2', Hb: '12.8', HCT: '38.4', PLT: '236' })
+        lab('P011', d1, 70, { CRP: '9.6' })
+        lab('P008', d1, 70, { CRE: '0.9' })
+        lab('P003', d2, 50, { WBC: '15.1', Hb: '12.4', HCT: '37.2', PLT: '221' })
+        lab('P011', d2, 70, { CRP: '11.8' })
+        lab('P003', d3, 50, { WBC: '17.6', Hb: '12.1', HCT: '36.5', PLT: '188' })
+        lab('P011', d3, 70, { CRP: '18.3' })
+        lab('P008', d3, 70, { CRE: '1.4' })
+        lab('P052', addMinutes(t1, 25), 15, { pH: '7.29', PaCO2: '31', PaO2: '62', HCO3: '16' })
+        lab('P008', addMinutes(t1, 25), 40, { CRE: '1.9' })
+      }
       // 護理紀錄：5 小時前發燒、痰多；剛剛休克（一般病人每班一筆的例行紀錄會跳過已經有紀錄的班）
       nursingNotes.push(
         { id: 'NN-SHOCK-1', admissionId: id, at: addMinutes(nowStr, -5 * 60 + 10), focus: '體溫過高', data: '體溫 38.2°C，痰量多、黃稠，血氧 94%（鼻導管 2 L）。', action: '抽痰、床頭抬高 30 度，冰枕，通知主治。', response: '抽痰後血氧 96%。', nurseId: 'U201' },

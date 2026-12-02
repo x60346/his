@@ -27,7 +27,7 @@ globalThis.Date = class extends RealDate {
   }
 }
 
-const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' })
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error' })
 const { buildSeed } = await server.ssrLoadModule('/src/mock/seed.ts')
 const codes = await server.ssrLoadModule('/src/mock/codes.ts')
 
@@ -45,6 +45,8 @@ function tagsOf(db, adm, now) {
   const add = (k, why) => !t.has(k) && t.set(k, why)
   const recent = (at, h) => at && hoursBetween(at, now) <= h && at <= now
   const ds = adm.dischargeSummary
+  // 病摘寫「體溫正常 48 小時」這類經過：一般住院不到 3 天就准出院說不通（日間手術、留觀不算）
+  if (ds?.signedAt && !adm.day && !adm.obs && adm.admittedAt && hoursBetween(adm.admittedAt, ds.signedAt) < 72) add('住院未滿 3 天', `${adm.admittedAt} 入院`)
   if (ds?.signedAt && ds.signedAt <= now) add('准出院', `病摘 ${ds.signedAt} 簽署（${ds.dischargeType}）`)
   else if (ds && /治癒|改善/.test(ds.dischargeType ?? '')) add('出院病摘草稿', `草稿 ${ds.writtenAt}「${ds.dischargeType}」`)
   if ((adm.deptTransfers ?? []).some((tr) => tr.status === 'pending')) add('轉科申請中', (adm.deptTransfers ?? []).find((tr) => tr.status === 'pending').id)
@@ -76,6 +78,7 @@ function tagsOf(db, adm, now) {
 // 互斥組合：[甲, 乙, 為什麼說不通]
 const CONFLICTS = [
   ['准出院', '病情不穩', '准出院卻正在惡化'],
+  ['准出院', '住院未滿 3 天', '住院不到 3 天就准出院（病摘寫了好幾天的經過）'],
   ['准出院', '住加護病房', '從加護病房直接准出院'],
   ['准出院', '約束中', '准出院卻還在約束'],
   ['准出院', '譫妄', '准出院卻譫妄'],
