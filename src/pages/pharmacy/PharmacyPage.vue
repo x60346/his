@@ -76,7 +76,10 @@ watch(
 
 // ---------- 核對、發藥 ----------
 const verify = useAction(pharmacyApi.verifyDispense, { success: (x) => `領藥號 ${x.pickupNo} 核對完成` })
-const give = useAction(pharmacyApi.dispense, { success: (x) => `領藥號 ${x.pickupNo} 已發藥給 ${x.patientName}` })
+// 沒有下一張時畫面會停在剛發完的這張，訊息裡講明，免得以為還沒跳過去
+const give = useAction(pharmacyApi.dispense, {
+  success: (x) => `領藥號 ${x.pickupNo} 已發藥給 ${x.patientName}${nextPending.value ? '' : '，待調劑的處方都處理完了'}`,
+})
 // 門診退藥（可部分、可分次；ReturnDispenseDialog）：全部退完櫃台才能整張作廢或退費，只退一部分櫃台退差額
 const returnOpen = ref(false)
 const returnsOf = computed(() => (d.value?.returns ?? []).map((r) => ({ ...r, text: r.lines.map((l) => `${d.value!.items[l.idx]?.drugName} ${l.qty}${l.scrap ? '（報廢）' : ''}`).join('、') })))
