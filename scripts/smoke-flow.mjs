@@ -19,7 +19,16 @@ function setClock(hh, mm) {
   realBase = RealDate.now()
 }
 setClock(14, 35)
-const fakeNow = () => clockBase + (RealDate.now() - realBase)
+// 停住時鐘：比對「現在」到分鐘的測試（例如空白＝現在、已滴入幾 ml）在平行跑、機器忙時可能跨過一分鐘而偶發失敗，
+// 這幾段先停住、比完再從停住的時刻繼續走（時間不倒退）
+let frozenAt = 0
+const freezeClock = () => (frozenAt = fakeNow())
+const thawClock = () => {
+  clockBase = frozenAt
+  realBase = RealDate.now()
+  frozenAt = 0
+}
+const fakeNow = () => frozenAt || clockBase + (RealDate.now() - realBase)
 globalThis.Date = class extends RealDate {
   constructor(...a) {
     if (a.length) super(...a)
@@ -1492,7 +1501,18 @@ try {
       await as('nurse01')
       const tasks = await api.nursingApi.listWardTasks(bed.ward)
       const rank = { overdue: 0, due: 1, todo: 2, upcoming: 3 }
-      ok(tasks.every((t, i) => i === 0 || rank[tasks[i - 1].urgency] <= rank[t.urgency]), `本班待辦依急迫程度排序：逾時 → 現在 → 待處理 → 稍後（${tasks.length} 項）`)
+      const rk = (t) => (t.waiting ? 2.5 : rank[t.urgency])
+      ok(tasks.every((t, i) => i === 0 || rk(tasks[i - 1]) <= rk(t)), `本班待辦依急迫程度排序：逾時 → 現在 → 待處理 → 等待 → 稍後（${tasks.length} 項）`)
+      // 到了時間但護理師還不能給的（事前審查、藥師審核、藥局還沒送到）標「等待」，不算「現在可做」：
+      // IVIG 事前審查還沒核准，給藥會被擋，本班待辦要標「待事前審查核准」
+      const ivig = dbm.db.mar.find((m) => m.orderId === 'IO-IVIG-1' && m.status === 'pending' && nr.marUrgency(m.scheduledAt, nowStr()) !== 'upcoming')
+      if (ivig) {
+        const ivAdm = dbm.db.admissions.find((a) => a.id === ivig.admissionId)
+        const ivTask = (await api.nursingApi.listWardTasks(dbm.db.beds.find((b) => b.id === ivAdm.bedId).ward)).find((t) => t.id === ivig.id)
+        ok(ivTask?.waiting === '待事前審查核准', `本班待辦：IVIG 事前審查沒核准 → 標「${ivTask?.waiting ?? '沒標'}」`)
+        await expectError(() => api.nursingApi.executeMar(ivig.id, 'given'), 'IVIG 事前審查沒核准就給藥')
+      }
+      ok(tasks.filter((t) => t.waiting).every((t) => t.kind === 'mar' && t.urgency !== 'upcoming'), '只有到了時間的給藥會標等待')
       ok(tasks.some((t) => t.kind === 'stat' && t.id === statLab.id) && tasks.some((t) => t.kind === 'ack' && t.admissionId === adm.id), '本班待辦包含剛開的臨時檢驗、待核對醫囑')
       const { end } = nr.shiftRange(nowStr())
       ok(tasks.filter((t) => t.kind === 'mar' && t.urgency === 'upcoming').every((t) => t.at < end), '還沒到時間的給藥只列到這一班結束')
@@ -8413,12 +8433,14 @@ try {
 
     // 3 小時前接上、1 小時前調慢 → 換瓶時間重算；今日輸入量
     await as('nurse01')
+    freezeClock()
     const r0 = db().infusions.find((r) => r.orderId === o.id && !r.endAt)
     r0.startAt = addMinutes(nowStr(), -180)
     f = await fieldsOf(() => V.adjustRate(o.id, { rateMlH: 50, reason: '' }))
     ok(f.reason, '調流速要原因')
     v = await V.adjustRate(o.id, { rateMlH: 50, reason: '病人心衰竭／水腫，減慢' })
     ok(v.running.rateMlH === 50 && v.running.changes.length === 1 && v.running.infused === 300, `調流速：已滴入 ${v.running.infused} ml、預計 ${v.running.endAt.slice(11)} 滴完`)
+    thawClock()
     const io = await api.nursingApi.ioToday(a.id)
     ok(io.ivMl >= (nowStr().slice(0, 10) === addMinutes(nowStr(), -180).slice(0, 10) ? 300 : 1) && io.intake >= io.ivMl, `今日輸入量含點滴 ${io.ivMl} ml`)
     // 換瓶：實際量可修正；新的一瓶沿用調過的流速
@@ -15951,6 +15973,7 @@ try {
     await as('dr03')
     msg = await errOf(() => A.addAnesEntry(sg.id, { type: 'vital', hr: 80 }))
     ok(msg.includes('麻醉開始'), '還沒開始不能記')
+    freezeClock()
     const t0 = dateUtil.now().slice(0, 16)
     let f = await fieldsOf(() => A.startAnes(sg.id, { at: dateUtil.addMinutes(t0, 5) }))
     ok(f.at?.includes('未來'), '開始時間不能在未來')
@@ -15961,6 +15984,7 @@ try {
     await expectError(() => A.startAnes(sg.id), '重複開始')
     ch = await A.addAnesEntry(sg.id, { type: 'vital', sbp: 128, dbp: 76, hr: 88, spo2: 99 })
     ok(ch.entries.length === 1 && ch.entries[0].at === t0 && ch.entries[0].text === 'BP 128/76・HR 88・SpO2 99%' && ch.canEdit && db().auditLogs[0].action !== '麻醉紀錄', '記生命徵象（不逐筆寫稽核）')
+    thawClock()
     f = await fieldsOf(() => A.addAnesEntry(sg.id, { type: 'drug', drug: 'propofol', dose: 0 }))
     ok(f.dose, '劑量要填')
     ch = await A.addAnesEntry(sg.id, { type: 'drug', drug: 'propofol', dose: 120 })
@@ -16207,6 +16231,7 @@ try {
     ok(msg.includes('刷手'), `沒有刷手不能做劃刀前暫停確認：「${msg}」`)
     msg = await errOf(() => S.setTeam(sg.id, { scrub: 'U206' }))
     ok(msg.includes('交班'), '麻醉前查核之後不能直接改團隊')
+    freezeClock()
     const t0 = nowStr().slice(0, 16)
     f = await fieldsOf(() => S.handoverTeam(sg.id, 'scrub', { userId: 'U205' }))
     ok(f.userId?.includes('同一個人'), '刷手不能和流動同一人')
@@ -16227,6 +16252,7 @@ try {
     ok(f.userId?.includes('一樣'), '交給同一個人')
     v = await S.handoverTeam(sg.id, 'anesthetist', { userId: dr02.id })
     ok(v.team.anesthetist.length === 2 && v.team.anesthetist[0].to === t0 && v.teamRows.find((r) => r.role === 'anesthetist').name === dr02.name && v.teamText.includes('→') && db().auditLogs[0].action === '手術團隊交班', `麻醉醫師交班：${v.teamText}`)
+    thawClock()
     await as('dr03')
     msg = await errOf(() => A.addAnesEntry(sg.id, { type: 'vital', hr: 80 }))
     ok(msg.includes(dr02.name), `交班後原麻醉醫師不能再寫：「${msg}」`)
@@ -19375,8 +19401,10 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     await as(doc)
     ok((await fieldsOf(() => R.addLateProgressNote({ admissionId: forgot.id, forDate: addDaysT(-12), ...soap }))).forDate, '只能補缺的那天')
     ok((await errOf(() => R.addLateProgressNote({ admissionId: forgot.id, forDate: addDaysT(-11), subjective: ' ', objective: '', assessment: '', plan: '' }))).includes('空白'), '不可空白')
+    freezeClock()
     const n = await R.addLateProgressNote({ admissionId: forgot.id, forDate: addDaysT(-11), ...soap })
     ok(n.lateFor === addDaysT(-11) && n.at === dateUtil.now() && db().auditLogs[0].action === '病程紀錄補寫', '補寫：記補的那天、實際時間、稽核')
+    thawClock()
     mine = await R.myIncompleteRecords()
     ok(!mine.some((x) => x.admissionId === forgot.id), '補寫後：不在待完成清單')
     await as('clerk01')

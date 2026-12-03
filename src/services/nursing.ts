@@ -37,10 +37,11 @@ import { activeVent, rassStateOf, ventTodosOf } from './vent-work'
 import { recentIcuOut } from './icu-move-work'
 import { autoCallRrt, newsStateOf, openRrt } from './news-work'
 import type { NewsLevel } from './news-rules'
-import { openPharmQuery } from './pharm-rules'
+import { openPharmQuery, pharmBlocksUd } from './pharm-rules'
 import { collectRecord, isLabOrder, newSpecimen, recordFasting, specimenOfOrder, tubeOfOrder } from './specimen-work'
 import { ppeOf } from './iso-rules'
-import { requireDrugPreAuth } from './preauth-work'
+import { drugPreAuthOf, requireDrugPreAuth } from './preauth-work'
+import { preAuthAllows } from './preauth-rules'
 
 export interface WardPatient extends AdmissionView {
   latestVitals?: VitalRecord
@@ -237,8 +238,24 @@ export interface WardTask {
   /** 預定時間（給藥）或開立時間（臨時醫囑） */
   at?: string
   text: string
+  /** 給藥到了時間但護理師還不能給、只能等別人（事前審查、藥師審核、藥局調劑）：畫面標「等待」，不算進「現在可做」 */
+  waiting?: string
+}
+/** 這一劑為什麼還不能給（和給藥前的檢查 giveChecks 同樣的條件；用語和給藥紀錄頁的標記一致） */
+function marWaiting(m: MarRecord, o: IpdOrder | undefined): string | undefined {
+  if (!o) return undefined
+  const d = o.drugId ? find.drug(o.drugId) : undefined
+  if (d?.preAuth) {
+    const p = drugPreAuthOf(o.admissionId, d.id)
+    if (!p || !preAuthAllows(p)) return '待事前審查核准'
+  }
+  if (pharmBlocksUd(o) && !m.udLineId) return '待藥師審核'
+  if (o.type === 'long' && udStage(m) !== 'verified') return udStage(m) === 'prepared' ? '藥局核對中' : '待藥局調劑'
+  return undefined
 }
 const URGENCY_RANK: Record<WardTaskUrgency, number> = { overdue: 0, due: 1, todo: 2, upcoming: 3 }
+// 等待中的給藥排在待處理之後、稍後之前：護理師現在做不了，但時間到了要看得到
+const rankOf = (x: WardTask) => (x.waiting ? 2.5 : URGENCY_RANK[x.urgency])
 
 export function listWardTasks(ward: string): Promise<WardTask[]> {
   return query(() => {
@@ -256,7 +273,8 @@ export function listWardTasks(ward: string): Promise<WardTask[]> {
         if (urgency === 'upcoming' && m.scheduledAt >= end) continue
         const o = db.ipdOrders.find((x) => x.id === m.orderId)
         const d = o?.drugId ? find.drug(o.drugId) : undefined
-        tasks.push({ ...base, id: m.id, kind: 'mar', urgency, at: m.scheduledAt, text: `${o?.content ?? ''}${o?.dose ? ` ${o.dose} ${d ? doseUnitOf(d) : ''}` : ''}${o?.route ? `・${o.route}` : ''}` })
+        const waiting = urgency === 'upcoming' ? undefined : marWaiting(m, o)
+        tasks.push({ ...base, id: m.id, kind: 'mar', urgency, at: m.scheduledAt, ...(waiting ? { waiting } : {}), text: `${o?.content ?? ''}${o?.dose ? ` ${o.dose} ${d ? doseUnitOf(d) : ''}` : ''}${o?.route ? `・${o.route}` : ''}` })
       }
       // 臨時醫囑（檢驗、處置）：開了就該做
       // 影像由檢查室完成，不列；檢驗要掃描採檢的，說要去哪裡做
@@ -336,7 +354,7 @@ export function listWardTasks(ward: string): Promise<WardTask[]> {
       }
     }
     if (changed) commitIfPossible()
-    return tasks.sort((x, y) => URGENCY_RANK[x.urgency] - URGENCY_RANK[y.urgency] || (x.at ?? '9').localeCompare(y.at ?? '9') || x.bedNo.localeCompare(y.bedNo))
+    return tasks.sort((x, y) => rankOf(x) - rankOf(y) || (x.at ?? '9').localeCompare(y.at ?? '9') || x.bedNo.localeCompare(y.bedNo))
   })
 }
 
