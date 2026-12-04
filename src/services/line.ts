@@ -4,7 +4,7 @@ import type { LineDevice, LineKind } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { INFECTION_KINDS, per1000 } from './infection-rules'
 import { checkDrainage, checkLineInput, LINE_KINDS, LINE_REMOVE_REASONS, lineDays, lineKind, lineState, type LineState } from './line-rules'
 import { intubationDnrProblem } from './vent-rules'
@@ -29,11 +29,6 @@ const lineView = (l: LineDevice, t: string): LineView => ({
   ...((c) => (c ? { consentNo: c.no } : {}))(l.consentId ? db.consents.find((x) => x.id === l.consentId) : undefined),
 })
 
-const admittedOf = (admissionId: string) => {
-  const a = must(find.admission(admissionId), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 
 /** 這位病人的管路：在身上的（放最久的在前）、已移除的（最近的在前） */
 export function listLines(admissionId: string): Promise<{ active: LineView[]; removed: LineView[]; consentReady: LineKind[] }> {

@@ -720,6 +720,9 @@ try {
     const rx = (id, date, deptId = 'D02') => ({ id, patientId: 'P1', deptId, date, refillTimes: 2 })
     const all = [rx('a', '2026-01-01'), rx('b', '2026-01-15'), rx('c', '2026-01-20', 'D06')]
     ok(R.supersededBy(all[0], all) === '2026-01-15' && !R.supersededBy(all[1], all) && !R.supersededBy(all[2], all), '規則：同科之後又開新慢箋，舊的被取代；別科的不受影響')
+    ok(R.isChronicCase('04') && R.isChronicCase('08') && !R.isChronicCase('01') && !R.isChronicCase(undefined), '規則：04、08 是慢性病案件，其他不是')
+    ok(R.defaultRxDays('04') === 28 && R.defaultRxDays('08') === 28 && R.defaultRxDays('01') === 3 && R.defaultRxDays(undefined) === 3, '規則：門診預設天數慢性病 28 天、一般 3 天')
+    ok(R.orderSetDays('04', 7) === 28 && R.orderSetDays('08', 14) === 28 && R.orderSetDays('01', 7) === 7 && R.orderSetDays(undefined, 5) === 5, '規則：套組套時慢性病一律 28 天，其餘照組套天數')
 
     await as('clerk01')
     const B = api.bookingApi

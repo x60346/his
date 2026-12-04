@@ -10,7 +10,7 @@ import type { CodeBlue, CodeEvent, CodeEventKind, DnrItem, IcuRequest, IpdOrder 
 import { db, newId } from '@/mock/db'
 import { addMinutes, now } from '@/utils/date'
 import { audit, fail, failFields, must, mutate, query, requireUser, sessionRole } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { activeDnr } from './flag-work'
 import { dnrText } from './flag-rules'
 import { inIcu } from './icu-work'
@@ -19,11 +19,6 @@ import { wardStockOut } from './stock-ledger'
 import { minutesBetween } from './news-work'
 import { checkCodeEnd, checkCodeEvent, CODE_NEEDS_LEADER, CODE_OUTCOME_LABEL, codeEventText, codeStats, dnrBlockText, epiState, lastRhythm, nextAmioDose, type CodeOutcome } from './code-rules'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 const activeCodeOf = (admissionId: string) => db.codeBlues.find((c) => c.admissionId === admissionId && c.status === 'active')
 const mustActive = (id: string) => {
   const c = must(db.codeBlues.find((x) => x.id === id), '急救紀錄')

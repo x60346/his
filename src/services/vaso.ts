@@ -9,7 +9,7 @@ import type { IpdOrder } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requirePermission, requireUser, sessionRole } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { requireCare } from './care-team'
 import { inIcu } from './icu-work'
 import { activeLines } from './line-work'
@@ -19,11 +19,6 @@ import { latestScreen } from './nutrition-work'
 import { checkVasoOrder, VASO_TARGET_DEFAULT, vasoRate, vasoStopNeedsReason } from './vaso-rules'
 import { activeVasoOrders, currentVaso, isVasoOrder } from './vaso-work'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 
 export interface VasoItem {
   order: IpdOrder & { doctorName: string }

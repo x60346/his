@@ -5,14 +5,13 @@ import type { Specimen } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, tubeOf } from './views'
 import { groupByTube, specimenStage, SPECIMEN_STAGE_LABEL, TUBE_LABEL } from './specimen-rules'
 import { chunksByVolume, nextBarcode, opdSpecimenOf } from './specimen-work'
 import { pendingLabWork } from './lab-work'
 import { erLabCounts } from './er-lab-work'
 import { isErDoctor } from './er-work'
 
-const tubeOf = (procId: string) => find.procedure(procId)?.tube ?? 'red'
 const erVisit = (visitId: string) => {
   const v = must(find.visit(visitId), '急診就醫')
   if (!v.er) fail('這不是急診就醫', 'BAD_REQUEST')

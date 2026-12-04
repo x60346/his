@@ -1,6 +1,6 @@
 // 服務層內部：查表與組合檢視資料（相當於後端的 JOIN + DTO）。
 // 頁面拿到的列表已經帶好姓名、科別等顯示欄位，不必自己再到處查。
-import type { Admission, DeptTransfer, RiskLevel, Bed, ClinicSession, Diagnosis, Drug, MedicationOrder, Patient, ProcedureOrder, Visit } from '@/types'
+import type { Admission, DeptTransfer, RiskLevel, Bed, ClinicSession, Diagnosis, Drug, MedicationOrder, Patient, ProcedureOrder, TubeKind, Visit } from '@/types'
 import { dayWard, obsWard } from '@/mock/codes'
 import { planUnreferred } from './discharge-plan-rules'
 import { db } from '@/mock/db'
@@ -148,6 +148,16 @@ export const stockLoc = {
     db.transfers.filter((x) => x.status === 'issued' && x.toLocationId === locationId).flatMap((x) => x.lines).filter((l) => l.drugId === drugId).reduce((n, l) => n + (l.issuedQty ?? 0), 0),
   /** 某藥在某地點的安全庫存（沒設定就用藥品主檔的值） */
   safety: (drug: Pick<Drug, 'id' | 'safetyStock'>, locationId: string) => db.safetyStocks.find((x) => x.locationId === locationId && x.drugId === drug.id)?.qty ?? drug.safetyStock,
+}
+
+/** 檢驗項目用哪種採血管（主檔沒設定當紅頭管）：門診、急診、補開檢驗共用 */
+export const tubeOf = (procId: string): TubeKind => find.procedure(procId)?.tube ?? 'red'
+
+/** 取住院紀錄且必須還在住院中：住院中才能做的動作共用同一個守門，訊息一致 */
+export function admittedOf(admissionId: string): Admission {
+  const a = must(find.admission(admissionId), '住院紀錄')
+  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+  return a
 }
 
 export const nameOf = {

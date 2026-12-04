@@ -11,7 +11,6 @@ export const AVPU_LEVELS: { value: Avpu; label: string }[] = [
   { value: 'P', label: 'P 對痛有反應' },
   { value: 'U', label: 'U 沒反應' },
 ]
-export const avpuLabel = (x?: Avpu) => AVPU_LEVELS.find((l) => l.value === x)?.label ?? ''
 /** 給氧 0–15 L/min（0＝室內空氣） */
 export const O2_RANGE: [number, number] = [0, 15]
 

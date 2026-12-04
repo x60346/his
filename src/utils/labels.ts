@@ -1,5 +1,5 @@
 // 狀態代碼 → 顯示文字與顏色。集中在這裡，所有頁面的「待批價」都長得一樣。
-import type { AdmissionStatus, BedStatus, DispenseStatus, MarRecord, PayMethod, Role, VisitStatus } from '@/types'
+import type { AdmissionStatus, BedStatus, DispenseStatus, PayMethod, Role, VisitStatus } from '@/types'
 
 export type Tone = 'gray' | 'blue' | 'green' | 'yellow' | 'red' | 'purple' | 'cyan'
 
@@ -33,13 +33,6 @@ export const bedStatus: LabelMap<BedStatus> = {
   occupied: { label: '使用中', tone: 'blue' },
   reserved: { label: '保留', tone: 'yellow' },
   cleaning: { label: '清潔中', tone: 'gray' },
-}
-
-export const marStatus: LabelMap<MarRecord['status']> = {
-  pending: { label: '待給藥', tone: 'yellow' },
-  given: { label: '已給藥', tone: 'green' },
-  held: { label: '暫停', tone: 'gray' },
-  refused: { label: '拒絕', tone: 'red' },
 }
 
 export const roleLabel: Record<Role, string> = {

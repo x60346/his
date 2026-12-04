@@ -10,7 +10,7 @@ import type { Admission, DeathRecord } from '@/types'
 import { db, nextCounter } from '@/mock/db'
 import { ageOf, now } from '@/utils/date'
 import { audit, fail, failFields, must, mutate, query, requireUser, sessionRole } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { careRoleOf } from './care-team'
 import { activeDnr } from './flag-work'
 import { closeOrders, releaseBed } from './bed-work'
@@ -21,11 +21,6 @@ import { openPca } from './pca-work'
 import { releaseAll, transfusionOpen } from './blood-work'
 import { BODY_CARE_ITEMS, CAUSE_LABELS, checkBodyCare, checkDeathInput, deathMannerLabel, isExpectedDeath, morgueProblem, needsProsecutor } from './death-rules'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 const deathOf = (a: Admission) => {
   if (!a.death) fail('病人還沒宣告死亡', 'CONFLICT')
   return a.death!
