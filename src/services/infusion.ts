@@ -5,7 +5,7 @@ import type { InfusionRun, IpdOrder } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { changeState, expectedEnd, hoursPerBag, infusedMl } from './infusion-rules'
 import { infusionOrders, runningRun } from './infusion-work'
 import { activeLines } from './line-work'
@@ -88,8 +88,7 @@ const activeInfusionOrder = (orderId: string) => {
   const o = must(db.ipdOrders.find((x) => x.id === orderId), '醫囑')
   if (!o.infusion) fail('這不是點滴醫囑')
   if (o.status !== 'active') fail('醫囑已停止：不能再接新的一瓶', 'CONFLICT')
-  const a = must(find.admission(o.admissionId), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+  admittedOf(o.admissionId)
   return o
 }
 

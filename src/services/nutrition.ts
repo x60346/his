@@ -4,10 +4,11 @@ import type { DietKind, NutritionAssessment, NutritionScreen, TubeFeedPlan } fro
 import { db, newId } from '@/mock/db'
 import { addDays, ageOf, now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { careRoleOf } from './care-team'
 import { bmiOf, checkNutritionScreen, checkTubePlan, tubePlanText, dietAt, dietLabel, MEALS, NUTRITION_RISK_FROM, nutritionScore, type MealKey } from './nutrition-rules'
 import { currentDiet, latestScreen, needsDietitian, screenable, screenStateOf } from './nutrition-work'
+import { obsOpen } from './bed-work'
 
 export interface NutritionScreenView extends NutritionScreen {
   byName: string
@@ -69,7 +70,7 @@ export function saveNutritionScreen(admissionId: string, input: ScreenInput): Pr
   return mutate(() => {
     const u = requireUser('nurse')
     const a = must(find.admission(admissionId), '住院紀錄')
-    if (!screenable(a)) fail(a.obs && !a.obs.endAt ? '急診留觀不做營養篩檢（收住院後再篩）' : '病人目前不在住院中', 'CONFLICT')
+    if (!screenable(a)) fail(obsOpen(a) ? '急診留觀不做營養篩檢（收住院後再篩）' : '病人目前不在住院中', 'CONFLICT')
     failFields(checkNutritionScreen(input))
     const t = now()
     const p = must(find.patient(a.patientId), '病人')
@@ -138,8 +139,7 @@ export interface AssessmentInput {
 export function saveNutritionAssessment(admissionId: string, input: AssessmentInput): Promise<NutritionAssessmentView> {
   return mutate(() => {
     const u = requireUser('diet')
-    const a = must(find.admission(admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(admissionId)
     const f: Record<string, string> = {}
     if (!input.assessment?.trim()) f.assessment = '請寫評估（飲食攝取、體重變化、生化值）'
     if (!input.recommendation?.trim()) f.recommendation = '請寫建議（飲食種類、熱量、蛋白質、補充品）'

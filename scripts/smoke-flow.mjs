@@ -20962,6 +20962,18 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     const tomorrow = dateUtil.addDays(T, 1)
     const un = (doctorId) => db().users.find((u) => u.doctorId === doctorId).username
     const adm = (id) => db().admissions.find((a) => a.id === id)
+    // 種子的住院號是流水號，換日期就會變：示範對象依條件找，不寫死號碼
+    const inWard = (pred) => db().admissions.find((a) => a.status === 'admitted' && !a.obs && !a.death && a.bedId && !a.bedId.startsWith('BICU') && pred(a))?.id
+    const pcaAid = db().pcas.find((p) => p.id === 'PCA-SEED-1').admissionId // 使用中 PCA 的病人
+    const icuAid = db().admissions.find((a) => a.status === 'admitted' && a.bedId?.startsWith('BICU')).id
+    const csAid = inWard((a) => a.doctorId === 'DR04') // 外科、DR04
+    const iAid = inWard((a) => a.deptId === 'D02' && a.doctorId === 'DR02' && a.id !== pcaAid && !db().pcas.some((p) => p.admissionId === a.id)) // 內科、DR02
+    const wardAid = inWard((a) => a.deptId === 'D02' && a.id !== iAid && !a.dischargeSummary?.signedAt) // 內科住院中
+    const resvIds = db().admissions.filter((a) => a.status === 'reserved').map((a) => a.id)
+    const resv2Id = resvIds[1] ?? resvIds[0] // 待報到（保留床用）
+    const tAid = inWard((a) => a.doctorId === 'DR01' && !a.deptTransfers?.some((x) => x.status === 'pending') && !a.dischargeSummary?.signedAt) // 家醫科、DR01
+    const dsAid = inWard((a) => a.deptId === 'D02' && !!a.dischargeSummary?.signedAt) // 內科、已准予出院
+    const sgAid = inWard((a) => a.doctorId === 'DR07') // 骨科、DR07
     const tryOf = async (fn) => {
       try {
         const r = await fn()
@@ -21004,7 +21016,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     await as('dr01')
     await deny(() => api.dayApi.cancelDaySurgery('A-DAY-3', '測試'), '主刀或本科醫師才能取消', '別科醫師取消日間手術')
     // 會診：開單（病人目前科別）、回覆（受會診科、指定醫師）、撤回、標已閱
-    const csA = adm('A00831') // 外科、DR04
+    const csA = adm(csAid) // 外科、DR04
     await deny(() => api.consultApi.requestConsult(csA.id, { toDeptId: 'D02', question: '測試' }), '可以為這位病人開會診單', '別科醫師開會診單')
     await as('dr04')
     const cs = await api.consultApi.requestConsult(csA.id, { toDeptId: 'D02', toDoctorId: 'DR03', question: '測試：血糖控制' })
@@ -21048,7 +21060,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     db().referrals = db().referrals.filter((r) => r.id !== 'RF-T2')
     // 死亡：宣告限本科（主治、值班代理）或帶領急救的醫師；死亡證明書限宣告的醫師或本科醫師
     await as('dr01')
-    await deny(() => api.deathApi.declareDeath('A00769', { causes: ['測試'], manner: 'natural', course: '測試' }), '可以宣告死亡', '別科醫師宣告死亡')
+    await deny(() => api.deathApi.declareDeath(wardAid, { causes: ['測試'], manner: 'natural', course: '測試' }), '可以宣告死亡', '別科醫師宣告死亡')
     const dA = adm('A-DEATH-1')
     const keepCert = dA.death.cert
     delete dA.death.cert
@@ -21086,9 +21098,9 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     ok(!(await canReview('nurse01')) && !(await canReview('dr01')) && !(await canReview('ph01')) && !(await canReview('clerk01')), '病安事件審查：一般護理師、醫師、藥師、櫃台不行')
 
     // ---------- 2. 加護病房轉入申請、PCA 取消：照護團隊 ----------
-    const iA = adm('A00898') // 內科、DR02、5A
+    const iA = adm(iAid) // 內科、DR02、5A
     await as('dr02')
-    await blocked(() => api.icuMoveApi.requestIcu('A00804', { category: 'other', reason: '測試' }), '病人已經在加護病房', '已在加護病房的病人申請轉入')
+    await blocked(() => api.icuMoveApi.requestIcu(icuAid, { category: 'other', reason: '測試' }), '病人已經在加護病房', '已在加護病房的病人申請轉入')
     const ir = await api.icuMoveApi.requestIcu(iA.id, { category: 'other', reason: '測試：血壓偏低' })
     await blocked(() => api.icuMoveApi.requestIcu(iA.id, { category: 'other', reason: '測試' }), '已經有一筆轉入申請', '同一位病人再申請轉入')
     await as('admin')
@@ -21109,7 +21121,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     const pca = await api.pcaApi.orderPca(iA.id, { drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0 })
     await as('dr04')
     await deny(() => api.pcaApi.cancelPca(pca.id, '測試'), '可以取消 PCA', '別科醫師取消 PCA')
-    await blocked(() => api.pcaApi.orderPca('A00831', { drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0 }), '已經有一筆 PCA', '使用中的病人再開 PCA')
+    await blocked(() => api.pcaApi.orderPca(pcaAid, { drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0 }), '已經有一筆 PCA', '使用中的病人再開 PCA')
     await blocked(() => api.pcaApi.cancelPca('PCA-SEED-1', '測試'), '已經架設了', '使用中的 PCA 不能取消')
     await as('dr01')
     await deny(() => api.pcaApi.cancelPca(pca.id, '測試'), '會診醫師不能取消 PCA', '會診醫師取消 PCA')
@@ -21127,31 +21139,31 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
 
     // ---------- 3. 住院預約、病床、出院、轉科 ----------
     await as('clerk01')
-    const resv = adm('A01346')
+    const resv = adm(resvIds[0])
     const reserveIn = (patientId) => ({ patientId, deptId: 'D02', doctorId: 'DR02', preferBedClass: '健保床', reason: '測試', diagnosis: '測試', expectedDate: T })
     await blocked(() => api.admissionApi.reserve(reserveIn(resv.patientId)), '已有住院預約或正在住院中', '已有住院預約的病人再預約')
-    await blocked(() => api.admissionApi.reserve(reserveIn(adm('A00769').patientId)), '已有住院預約或正在住院中', '住院中的病人再預約')
+    await blocked(() => api.admissionApi.reserve(reserveIn(adm(wardAid).patientId)), '已有住院預約或正在住院中', '住院中的病人再預約')
     await blocked(() => api.admissionApi.reserve(reserveIn(dA.patientId)), '死亡，不能預約住院', '已死亡的病人預約住院')
-    await blocked(() => api.admissionApi.cancelReservation('A00769'), '只有預約中的住院可以取消', '住院中的不能當預約取消')
-    await blocked(() => api.admissionApi.transferBed('A00769', adm('A00769').bedId), '與目前床位相同', '轉到同一張床')
+    await blocked(() => api.admissionApi.cancelReservation(wardAid), '只有預約中的住院可以取消', '住院中的不能當預約取消')
+    await blocked(() => api.admissionApi.transferBed(wardAid, adm(wardAid).bedId), '與目前床位相同', '轉到同一張床')
     // 病床狀態：使用中的不能改；保留只給空床、要指定待報到的病人
-    await blocked(() => api.admissionApi.setBedStatus(adm('A00769').bedId, 'cleaning'), '使用中的病床不可直接變更狀態', '使用中的病床改狀態')
+    await blocked(() => api.admissionApi.setBedStatus(adm(wardAid).bedId, 'cleaning'), '使用中的病床不可直接變更狀態', '使用中的病床改狀態')
     const cleanBed = db().beds.find((b) => b.status === 'cleaning')
-    await blocked(() => api.admissionApi.setBedStatus(cleanBed.id, 'reserved', 'A01347'), '只有空床可以保留', '清潔中的床保留')
+    await blocked(() => api.admissionApi.setBedStatus(cleanBed.id, 'reserved', resv2Id), '只有空床可以保留', '清潔中的床保留')
     await fieldBlocked(() => api.admissionApi.setBedStatus(wardBed.id, 'reserved'), 'reservedFor', '保留床沒指定病人')
-    await blocked(() => api.admissionApi.setBedStatus(wardBed.id, 'reserved', 'A00769'), '只能保留給待報到的病人', '保留給住院中的病人')
-    const blocks = await api.admissionApi.bedBlocks('A01347')
+    await blocked(() => api.admissionApi.setBedStatus(wardBed.id, 'reserved', wardAid), '只能保留給待報到的病人', '保留給住院中的病人')
+    const blocks = await api.admissionApi.bedBlocks(resv2Id)
     const okBed = db().beds.find((b) => b.status === 'empty' && !blocks[b.id] && !b.ward.startsWith('3I') && !b.ward.includes('急診'))
-    const rb = await api.admissionApi.setBedStatus(okBed.id, 'reserved', 'A01347')
-    ok(rb.status === 'reserved' && rb.reservedFor === 'A01347', `保留床：空床保留給待報到的病人（${rb.bedNo}）`)
+    const rb = await api.admissionApi.setBedStatus(okBed.id, 'reserved', resv2Id)
+    ok(rb.status === 'reserved' && rb.reservedFor === resv2Id, `保留床：空床保留給待報到的病人（${rb.bedNo}）`)
     const ub = await api.admissionApi.setBedStatus(okBed.id, 'empty')
     ok(ub.status === 'empty' && !ub.reservedFor, '取消保留：回到空床、拿掉保留對象')
     // 轉科：原科申請、撤回；新科（指定的醫師）接受、婉拒
-    const tA = adm('A01157') // 家醫科、DR01
+    const tA = adm(tAid) // 家醫科、DR01
     const tIn = { toDeptId: 'D02', toDoctorId: 'DR03', reason: '測試：轉內科', course: '測試經過', problems: '測試問題' }
     await as('dr02')
     await deny(() => api.admissionApi.requestDeptTransfer(tA.id, tIn), '可以申請或撤回這位病人的轉科', '別科醫師申請轉科')
-    await blocked(() => api.admissionApi.requestDeptTransfer('A01251', { ...tIn, toDeptId: 'D01', toDoctorId: undefined }), '已准予出院，不能申請轉科', '已准予出院的病人申請轉科')
+    await blocked(() => api.admissionApi.requestDeptTransfer(dsAid, { ...tIn, toDeptId: 'D01', toDoctorId: undefined }), '已准予出院，不能申請轉科', '已准予出院的病人申請轉科')
     await blocked(() => api.admissionApi.requestDeptTransfer(dA.id, tIn), '只有住院中的病人可以轉科', '已出院的病人申請轉科')
     await as('dr01')
     await blocked(() => api.admissionApi.cancelDeptTransfer(tA.id), '沒有申請中的轉科', '沒有申請中的轉科就撤回')
@@ -21185,7 +21197,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     // 出院：急診留觀中、血袋已發出、在手術室都不行（A01251 已准予出院）
     await as('clerk01')
     await blocked(() => api.admissionApi.discharge('A-ER-OBS'), '急診留觀中', '急診留觀中從住院辦出院')
-    const dsA = adm('A01251')
+    const dsA = adm(dsAid)
     const fakeBlood = (admissionId) => ({ id: `BR-T2-${admissionId}`, admissionId, patientId: adm(admissionId).patientId, crossmatch: [{ unitId: 'BU-T2' }], issues: [{ unitId: 'BU-T2', at: nowStr(), by: 'U601' }] })
     const fakeOr = (admissionId) => ({ id: `SG-T2-${admissionId}`, admissionId, patientId: adm(admissionId).patientId, status: 'sent', prep: {}, checks: {} })
     db().bloodRequests.push(fakeBlood(dsA.id))
@@ -21222,12 +21234,12 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     // ---------- 4. 手術、日間手術、特殊材料事前審查 ----------
     // 特殊材料事前審查：主刀申請（成功）→ 再申請、別人申請、已取消的手術、術式用不到的品項都擋
     await as('dr07')
-    const sgIn = { admissionId: 'A00872', procId: 'P037', side: 'left', anesthesia: 'general', requestedDate: tomorrow, estMinutes: 90, diagnosis: '左側橈骨遠端骨折' }
+    const sgIn = { admissionId: sgAid, procId: 'P037', side: 'left', anesthesia: 'general', requestedDate: tomorrow, estMinutes: 90, diagnosis: '左側橈骨遠端骨折' }
     await fieldBlocked(() => api.surgeryApi.requestSurgery({ ...sgIn, urgency: 'bogus' }), 'urgency', '急刀等級不對')
     const sgN = await api.surgeryApi.requestSurgery(sgIn)
     const pa = await api.preAuthApi.requestImplantPreAuth(sgN.id, 'P062')
     const paDb = db().preAuths.find((p) => p.id === pa.id)
-    ok(paDb && paDb.kind === 'implant' && paDb.itemId === 'P062' && paDb.surgeryId === sgN.id && paDb.doctorId === 'DR07' && paDb.admissionId === 'A00872' && pa.status === 'draft', `特殊材料事前審查：主刀申請成功（${pa.no}，${pa.status}）`)
+    ok(paDb && paDb.kind === 'implant' && paDb.itemId === 'P062' && paDb.surgeryId === sgN.id && paDb.doctorId === 'DR07' && paDb.admissionId === sgAid && pa.status === 'draft', `特殊材料事前審查：主刀申請成功（${pa.no}，${pa.status}）`)
     ok(db().auditLogs.some((l) => l.action === '事前審查申請' && l.detail?.includes(pa.no)), '事前審查申請：留稽核紀錄')
     await blocked(() => api.preAuthApi.requestImplantPreAuth(sgN.id, 'P062'), '已經申請過了', '同一台同一品項再申請')
     await blocked(() => api.preAuthApi.requestImplantPreAuth(sgN.id, 'P065'), '不用申請', '術式用不到的品項申請')
@@ -21274,7 +21286,7 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     ok((await api.surgeryApi.cancelSurgery(sgN.id, '測試完成')).status === 'cancelled', '手術：主刀可以取消還沒送的')
     // 日間手術：不是日間手術、已送手術室、已取消都擋；同一位病人不能重複申請；主刀可以取消（手術與住院預約一起）
     await as('dr04')
-    await blocked(() => api.dayApi.cancelDaySurgery('A00769', '測試'), '這不是日間手術', '一般住院當日間手術取消')
+    await blocked(() => api.dayApi.cancelDaySurgery(wardAid, '測試'), '這不是日間手術', '一般住院當日間手術取消')
     await blocked(() => api.dayApi.cancelDaySurgery('A-DAY-4', '測試'), '病人已經送手術室，不能取消', '送手術室後取消日間手術')
     await fieldBlocked(() => api.dayApi.cancelDaySurgery('A-DAY-3', ' '), 'reason', '取消日間手術要寫原因')
     await blocked(() => api.dayApi.convertDay('A-DAY-3', { reason: '測試', bedId: wardBed.id }), '還沒報到', '還沒報到就轉住院')

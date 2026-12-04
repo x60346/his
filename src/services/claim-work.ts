@@ -8,6 +8,7 @@ import { ipdDays } from './billing'
 import { find } from './views'
 import { preAuthUnapproved } from './preauth-work'
 import { drgExemptOf, drgOfAdmission } from './drg-work'
+import { isInpatientStay } from './bed-work'
 
 
 export interface ClaimRow extends ClaimItem {
@@ -78,7 +79,7 @@ function interimRows(m: string): ClaimRow[] {
   const end = monthEnd(m)
   const out: ClaimRow[] = []
   for (const a of db.admissions) {
-    if (a.status === 'cancelled' || a.status === 'reserved' || (a.day && !a.day.converted) || (a.obs && !a.obs.endAt)) continue
+    if (a.status === 'cancelled' || a.status === 'reserved' || (a.day && !a.day.converted) || !isInpatientStay(a)) continue
     const days = interimDaysOf(a, m)
     if (days === undefined || days < INTERIM_DAYS) continue
     // 期中：病房天數、藥、處置都切到月底（之後的算在下個月）

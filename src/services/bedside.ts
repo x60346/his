@@ -4,7 +4,7 @@ import type { BedsideKind, BedsideProcedure, IpdOrder, LineDevice } from '@/type
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { latestLabValue } from './blood-work'
 import { createOrderInternal } from './ipd'
 import { SERUM_PROC, type FluidRead } from './bedside-rules'
@@ -75,8 +75,7 @@ export function listBedside(admissionId: string): Promise<{ items: BedsideView[]
 export function recordBedside(input: BedsideInput & { admissionId: string; consentWaiver?: string }): Promise<BedsideView> {
   return mutate(() => {
     const u = requireUser('doctor')
-    const a = must(find.admission(input.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(input.admissionId)
     const t = now()
     const risks = risksOf(a.id, a.patientId)
     failFields(checkBedsideInput(input, t, risks))

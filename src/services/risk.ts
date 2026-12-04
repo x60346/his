@@ -7,7 +7,7 @@ import { audit, fail, failField, failFields, must, mutate, query, requireUser } 
 import { checkRiskSettings, RISK_ITEMS, RISK_LEVEL_LABEL, RISK_MEASURES, RISK_NOTE_FOCUS, RISK_SCALE_LABEL, RISK_SCALE_NAME, riskFactors, riskLevel, riskScore, type RiskDue } from './risk-rules'
 import { riskSettingsOf, riskStateOf } from './risk-work'
 import { shiftRange } from './nursing-rules'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 
 export interface RiskAssessmentView extends RiskAssessment {
   nurseName: string
@@ -61,8 +61,7 @@ export interface RiskInput {
 export function saveRiskAssessment(input: RiskInput): Promise<RiskAssessmentView> {
   return mutate(() => {
     const u = requireUser('nurse')
-    const a = must(find.admission(input.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(input.admissionId)
     if (!RISK_ITEMS[input.scale]) fail('量表不正確')
     const { score, missing } = riskScore(input.scale, input.answers)
     if (missing.length) failField('answers', `還有 ${missing.length} 題沒選：${missing.join('、')}`)

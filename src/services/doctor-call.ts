@@ -5,7 +5,7 @@ import type { DoctorCall, RrtCall } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, must, mutate, query, requireUser, sessionRole } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { dutyDateOf, isOffHours, onCallFor } from './duty-rules'
 import { inIcu } from './icu-work'
 import { openRrt, pushManualRrt } from './news-work'
@@ -73,8 +73,7 @@ export function listDoctorCalls(admissionId: string): Promise<{ calls: DoctorCal
 export function callDoctor(input: { admissionId: string; toUserId: string; urgency: DoctorCall['urgency']; reason: string }): Promise<DoctorCallView> {
   return mutate(() => {
     const u = requireUser('nurse')
-    const a = must(find.admission(input.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(input.admissionId)
     const to = db.users.find((x) => x.id === input.toUserId && x.active && x.doctorId)
     if (!to) failField('toUserId', '請選醫師')
     if (input.urgency !== 'urgent' && input.urgency !== 'routine') failField('urgency', '請選緊急或一般')
@@ -115,8 +114,7 @@ export function escalateCall(id: string): Promise<DoctorCallView> {
     if (c.urgency !== 'urgent') fail('一般呼叫不用升級（要緊急請重新記一筆緊急呼叫）', 'CONFLICT')
     const wait = minutesBetween(c.calledAt, t)
     if (wait < CALL_URGENT_MINUTES) fail(`才等 ${wait} 分鐘：緊急呼叫 ${CALL_URGENT_MINUTES} 分鐘沒回覆再改找主治`, 'CONFLICT')
-    const a = must(find.admission(c.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(c.admissionId)
     const att = attendingUser(a.doctorId)
     if (!att) fail('找不到主治的帳號，請直接聯絡科主任', 'CONFLICT')
     if (c.toUserId === att!.id) fail('找的已經是主治：請改呼叫快速反應小組（或聯絡科主任）', 'CONFLICT')
@@ -143,8 +141,7 @@ export function callRrtFromCall(id: string): Promise<DoctorCallView> {
     if (c.toRole !== 'attending') fail('先改找主治；主治也沒回覆再呼叫快速反應小組', 'CONFLICT')
     const wait = minutesBetween(c.calledAt, t)
     if (wait < CALL_URGENT_MINUTES) fail(`才等 ${wait} 分鐘：主治 ${CALL_URGENT_MINUTES} 分鐘沒回覆再呼叫快速反應小組`, 'CONFLICT')
-    const a = must(find.admission(c.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(c.admissionId)
     if (inIcu(a)) fail('病人在加護病房：直接找加護病房主治', 'CONFLICT')
     const open = openRrt(a.id)
     // 原因用最早那一筆（升級過的那筆原因前面有「升級：…」），一路上找過誰都寫出來

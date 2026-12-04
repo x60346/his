@@ -9,7 +9,7 @@ import { autoQty } from './billing'
 import { CONTROLLED_LEVEL_LABEL, licenseProblem, needsSpecialRx } from './controlled-rules'
 import { doseUnitOf } from './billing'
 import { effectiveTiming, marTimes, normalizeRxTiming, timingApplies, timingText, residualOf, doseStrengthText } from './drug-rules'
-import { find, nameOf, openDeptTransfer, usable } from './views'
+import { find, nameOf, openDeptTransfer, usable, admittedOf } from './views'
 import { checkAllergies } from './allergy'
 import { checkLabSchedule, labDrawAt, labScheduleText } from './lab-schedule-rules'
 import { homeMedPlanProblems } from './medrec-rules'
@@ -35,12 +35,10 @@ import { openPharmQuery, pharmBlocksUd } from './pharm-rules'
 import { newPharm, settlePharmOnChange } from './pharm-work'
 import { ensureDrugPreAuth } from './preauth-work'
 import { dxCode, SECONDARY_MAX } from './drg-rules'
+import { obsOpen } from './bed-work'
 
-function activeAdmission(admissionId: string) {
-  const a = must(find.admission(admissionId), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
+// 住院中守門：共用 views.admittedOf
+const activeAdmission = admittedOf
 
 /**
  * 長期檢驗醫囑：補齊某日到期的那一次（產生一筆臨時檢驗醫囑，parentOrderId 指回長期醫囑），回傳是否有新增。
@@ -641,7 +639,7 @@ export function saveDischargeSummary(admissionId: string, input: DischargeSummar
     const user = requireUser('doctor')
     const a = activeAdmission(admissionId)
     requireCare(user.doctorId, a, '寫出院病摘、准予出院', { consult: false })
-    if (a.obs && !a.obs.endAt) fail('急診留觀不寫出院病摘：在「急診」看板結束留觀（離院、收住院、轉院）', 'CONFLICT')
+    if (obsOpen(a)) fail('急診留觀不寫出院病摘：在「急診」看板結束留觀（離院、收住院、轉院）', 'CONFLICT')
     if (a.death) fail('已宣告死亡：出院病摘由死亡紀錄帶入', 'CONFLICT')
     if (input.dischargeType === '死亡') fail('出院類別「死亡」：請在「死亡」分頁宣告死亡（死因、死亡方式），病摘會自動帶入', 'CONFLICT')
     if (a.dischargeSummary?.signedAt) fail('已准予出院，要修改病摘請先取消准予出院', 'CONFLICT')
