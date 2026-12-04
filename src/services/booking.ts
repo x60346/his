@@ -47,8 +47,6 @@ export function listVisits(q: VisitQuery = {}): Promise<VisitView[]> {
   })
 }
 
-export const getVisit = (id: string): Promise<VisitView> => query(() => visitView(must(find.visit(id), '掛號紀錄')))
-
 export interface RegisterInput {
   patientId: string
   sessionId: string

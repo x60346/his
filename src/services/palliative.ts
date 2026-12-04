@@ -8,17 +8,12 @@ import type { IpdOrder, PalliativeCase, SymptomKey } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, now, today } from '@/utils/date'
 import { audit, fail, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser, sessionRole, sessionUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { careRoleOf, requireCare } from './care-team'
 import { activeDnr } from './flag-work'
 import { dnrText } from './flag-rules'
 import { checkFamilyMeeting, checkPalliativeDecision, checkPalliativeRequest, checkPalliativeVisit, SYMPTOMS, visitDueOf } from './palliative-rules'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 const openCaseOf = (admissionId: string) => db.palliativeCases.find((c) => c.admissionId === admissionId && (c.status === 'requested' || c.status === 'enrolled'))
 const canPalliative = () => {
   const u = sessionUser()

@@ -1,7 +1,7 @@
 // 細菌培養與藥物敏感性（純函式＋靜態主檔）：檢體、菌種與各自要測的抗生素（藥敏組合）、多重抗藥性的判斷、
 // 報告的輸入檢查、報告上的「培養結果」值（無菌生長／MRSA／CRE／VRE／其他細菌，解除隔離用）。
 // 檢驗登打、病歷檢驗、抗生素管理、隔離提醒、院內藥敏統計、測試都用這一份
-import type { CultureIsolate, CultureSpecimen, SirResult } from '@/types'
+import type { CultureIsolate, CultureSpecimen } from '@/types'
 
 export const SPECIMENS: { key: CultureSpecimen; label: string }[] = [
   { key: 'urine', label: '尿液' },
@@ -72,4 +72,3 @@ export function checkCulture(x: { specimen?: string; isolates?: { organism?: str
   })
   return e
 }
-export const SIR_LABEL: Record<SirResult, string> = { S: '敏感', I: '中等', R: '抗藥' }

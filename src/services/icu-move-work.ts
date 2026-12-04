@@ -58,9 +58,11 @@ export function staysOf(a: Admission) {
   return icuStays(hist.map((h) => ({ from: h.from, icu: isIcuBed(find.bed(h.bedId)) })), a.dischargedAt)
 }
 
+/** 交班帶出轉出摘要的時間窗（跟再轉回的 BOUNCE_HOURS 同為 48，但用途不同，各自可調） */
+const ICU_OUT_RECENT_HOURS = 48
 /** 剛從加護病房轉出（48 小時內）：交班帶出轉出摘要 */
 export function recentIcuOut(a: Admission, t: string): { at: string; note?: ProgressNote } | undefined {
-  const last = staysOf(a).filter((s) => s.to && s.to <= t && s.to >= addMinutes(t, -48 * 60) && (!a.dischargedAt || s.to < a.dischargedAt)).pop()
+  const last = staysOf(a).filter((s) => s.to && s.to <= t && s.to >= addMinutes(t, -ICU_OUT_RECENT_HOURS * 60) && (!a.dischargedAt || s.to < a.dischargedAt)).pop()
   if (!last) return undefined
   const note = db.progressNotes.filter((n) => n.admissionId === a.id && n.kind === 'icuOut' && n.at >= last.from && n.at <= last.to!).pop()
   return { at: last.to!, ...(note ? { note } : {}) }

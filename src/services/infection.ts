@@ -6,7 +6,7 @@ import { db, newId } from '@/mock/db'
 import { addDays, now } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser } from './http'
 import { find, nameOf } from './views'
-import { checkInfectionInput, INFECTION_KINDS, infectionLabel, lineDayAt, lineRelated } from './infection-rules'
+import { checkInfectionInput, INFECTION_KINDS, infectionLabel, LINE_RELATED_DAYS, lineDayAt, lineRelated } from './infection-rules'
 import { lineKind } from './line-rules'
 import { activeIsolations } from './flag-work'
 
@@ -83,7 +83,7 @@ export function reportInfection(admissionId: string, input: InfectionInput): Pro
     if (meta.line) {
       const l = input.lineId ? db.lines.find((x) => x.id === input.lineId && x.admissionId === a.id) : undefined
       if (!l || l.kind !== meta.line) failField('lineId', `請選這次住院的${lineKind(meta.line).label}`)
-      if (!lineRelated(l!.insertedAt, input.onsetAt, l!.removedAt)) failField('lineId', `發生時${lineKind(meta.line).label}放不到 ${2 + 1} 天（或已移除超過一天）：不算管路相關，請改選「其他院內感染」`)
+      if (!lineRelated(l!.insertedAt, input.onsetAt, l!.removedAt)) failField('lineId', `發生時${lineKind(meta.line).label}放不到 ${LINE_RELATED_DAYS + 1} 天（或已移除超過一天）：不算管路相關，請改選「其他院內感染」`)
     }
     if (input.kind === 'ssi' && !db.surgeries.some((s) => s.id === input.surgeryId && s.admissionId === a.id && s.status === 'done')) failField('surgeryId', '請選這次住院做完的手術')
     if (input.kind === 'other' && a.admittedAt && input.onsetAt < addDays(a.admittedAt.slice(0, 10), 2)) failField('onsetAt', '入院 48 小時內發生的通常不是院內感染（入院時已在潛伏期）')
