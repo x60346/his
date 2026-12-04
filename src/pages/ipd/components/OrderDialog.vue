@@ -7,7 +7,7 @@
 // 管制性抗生素：多一區填使用理由、感染部位（依培養結果要寫菌種）——先用後審，感染科 48 小時內審核。
 // 臨時檢驗：有同管別、已收件、還在時限內的檢體，可以選「用現有檢體加做」（不用再抽血；規則在 specimen-rules.addonCheck）。
 import { computed, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, USearchSelect, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, USearchSelect, USelect, UTextarea } from '@/components/ui'
 import { DIET_KINDS, hoursPerBag, tubeApi, tubeNutrients, tubePlanText, ABX_REASON_LABEL, ABX_REVIEW_HOURS, ABX_SITES, abxStewardApi, renalApi, LAB_EVERY_LABEL, type LabEvery, doseLevel, doseNote, doseStrengthText, doseUnitOf, residualOf, DRUG_TIMINGS, effectiveTiming, ipdApi, marTimes, masterApi, opdApi, specimenApi, timingApplies, TIMING_SHORT, type AdmissionView } from '@/services'
 import type { OrderInput } from '@/services/ipd'
 import RxAlertList from '@/components/RxAlertList.vue'
@@ -263,8 +263,8 @@ ${doseNote(drug, input.dose ?? 0)}。
           已選：<b>{{ form.drug.name }}</b><UBadge v-if="form.drug.highAlert" tone="purple">高警訊</UBadge><UBadge v-if="form.drug.restrictedAbx" tone="yellow">管制性抗生素</UBadge>
         </div>
         <RxAlertList :alerts="rxAlerts ?? []" />
-        <p v-if="renalHint" :class="['rounded border px-2 py-1 text-xs', renalHint.advice ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-700']" role="status">腎功能：{{ renalHint.text }}<template v-if="renalHint.advice">。{{ renalHint.advice }}</template></p>
-        <p v-if="abxHint" class="rounded border border-sky-200 bg-sky-50 px-2 py-1 text-xs text-sky-900" role="status">抗生素療程：{{ abxHint.text }}</p>
+        <UNotice v-if="renalHint" :tone="renalHint.advice ? 'amber' : 'slate'" role="status">腎功能：{{ renalHint.text }}<template v-if="renalHint.advice">。{{ renalHint.advice }}</template></UNotice>
+        <UNotice tone="sky" v-if="abxHint" role="status">抗生素療程：{{ abxHint.text }}</UNotice>
         <section v-if="canIv" class="space-y-2 rounded-md border border-sky-200 bg-sky-50/50 px-3 py-2 text-sm">
           <UCheckbox v-model="iv.on" label="點滴（連續輸注：護理師接上、換瓶，不排給藥時間）" />
           <template v-if="iv.on">

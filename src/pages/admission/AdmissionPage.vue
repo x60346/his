@@ -6,7 +6,7 @@
 //   transfer 轉床：從住院資訊進入，再點一張可用的空床
 import { computed, ref, watch } from 'vue'
 import { ArrowRightLeft, CalendarPlus, DoorOpen, LogOut, Sparkles, Tag, UserCog, X } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UDialog, UQueryState, USelect, UTabs } from '@/components/ui'
+import { UBadge, UButton, UCard, UDialog, UNotice, UQueryState, USelect, UTabs } from '@/components/ui'
 import BedCard from './components/BedCard.vue'
 import ReserveDialog from './components/ReserveDialog.vue'
 import DischargeDialog from './components/DischargeDialog.vue'
@@ -304,9 +304,9 @@ const reserveOpen = ref(false)
         <template v-if="mode === 'checkin'">{{ target?.patientName }} 報到入住 <b>{{ pendingBed?.bedNo }}</b>（{{ pendingBed?.bedClass }}）？</template>
         <template v-else>{{ target?.patientName }} 由 {{ target?.bed?.bedNo }} 轉至 <b>{{ pendingBed?.bedNo }}</b>？原床位將改為清潔中。</template>
       </p>
-      <p v-if="mode === 'checkin' && pendingBed && pendingBed.bedClass !== target?.preferBedClass" class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+      <UNotice tone="amber" v-if="mode === 'checkin' && pendingBed && pendingBed.bedClass !== target?.preferBedClass" class="mt-2">
         注意：與病人希望的 {{ target?.preferBedClass }} 不同。
-      </p>
+      </UNotice>
       <template #footer>
         <UButton variant="secondary" @click="confirmOpen = false">取消</UButton>
         <UButton :loading="checkIn.pending.value || transfer.pending.value" @click="confirmBed">確認</UButton>

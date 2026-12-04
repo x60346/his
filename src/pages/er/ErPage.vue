@@ -8,7 +8,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, Siren, Stethoscope } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UEmpty, UInput, UNotice, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
 import PatientFlags from '@/components/PatientFlags.vue'
 import WristbandDialog from '@/components/WristbandDialog.vue'
 import ErLabDialog from '@/components/ErLabDialog.vue'
@@ -169,11 +169,11 @@ async function submitEnd() {
           <span class="font-medium text-slate-700">急診留觀區</span>
           <span v-for="b in board.obsBeds" :key="b.id" :class="['inline-flex items-center gap-1 rounded border-2 px-2 py-0.5', OBS_BED_CLASS[b.status]]">
             <b>{{ b.bedNo }}</b>{{ b.patientName ?? b.statusLabel }}
-            <button v-if="b.status === 'cleaning' && board.canTriage" type="button" class="ml-1 text-brand-700 underline" :disabled="clean.pending.value" @click="clean.run(b.id)">清潔完成</button>
+            <button v-if="b.status === 'cleaning' && board.canTriage" type="button" class="link ml-1" :disabled="clean.pending.value" @click="clean.run(b.id)">清潔完成</button>
           </span>
           <span class="text-slate-500">留觀超過 {{ OBS_LONG_HOURS }} 小時標紅</span>
         </div>
-        <p v-if="!active.length" class="rounded-md border border-slate-200 bg-white px-3 py-6 text-center text-sm text-slate-400">急診目前沒有病人</p>
+        <UEmpty v-if="!active.length" compact title="急診目前沒有病人" class="bg-white" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white text-sm">
           <li v-for="i in active" :key="i.visitId" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
             <span :class="['tabular inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold', LEVEL_CLASS[i.level]]" :title="i.levelLabel">{{ i.level }}</span>
@@ -233,12 +233,12 @@ async function submitEnd() {
         <div v-else class="flex items-center gap-2 rounded bg-slate-50 px-3 py-2">
           <b>{{ patient.name }}</b><span class="text-slate-600">{{ patient.chartNo }}・{{ patient.gender === 'M' ? '男' : '女' }} {{ ageText(patient.birthDate) }}</span>
           <span v-if="patient.allergies.length" class="font-semibold text-red-700">過敏：{{ patient.allergies.join('、') }}</span>
-          <button type="button" class="ml-auto text-xs text-brand-700 underline" @click="patient = undefined">換人</button>
+          <button type="button" class="link ml-auto text-xs" @click="patient = undefined">換人</button>
         </div>
         <template v-if="patient">
           <UInput v-model="tri.complaint" label="主訴" required :error="register.fieldErrors.value.complaint" />
           <div class="flex flex-wrap gap-1.5">
-            <button v-for="c in ER_COMPLAINTS" :key="c.text" type="button" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100" @click="tri.complaint = c.text">{{ c.text }}</button>
+            <UButton v-for="c in ER_COMPLAINTS" :key="c.text" size="xs" variant="secondary" @click="tri.complaint = c.text">{{ c.text }}</UButton>
           </div>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <UInput v-for="f in VITAL_FIELDS" :key="f.key" :model-value="vitals[f.key]" type="number" :step="f.step" :label="f.label" :error="register.fieldErrors.value[f.key]" @update:model-value="(v) => setV(f.key, v)" />
@@ -280,7 +280,7 @@ async function submitEnd() {
 
     <UDialog v-model="bedOpen" :title="`排留觀床：${bedFor?.patientName ?? ''}`" size="sm" @submit="submitBed">
       <div class="space-y-2 text-sm">
-        <p v-if="!emptyObsBeds.length" class="rounded bg-amber-50 px-2 py-1 text-amber-800">留觀床都滿了（或在清潔中）：清潔完成後再排。</p>
+        <UNotice tone="amber" v-if="!emptyObsBeds.length">留觀床都滿了（或在清潔中）：清潔完成後再排。</UNotice>
         <div v-else class="flex flex-wrap gap-2">
           <label v-for="b in emptyObsBeds" :key="b.id" :class="['cursor-pointer rounded-md border-2 px-3 py-1.5', bedPick === b.id ? 'border-brand-500 bg-brand-50' : 'border-slate-200']">
             <input v-model="bedPick" type="radio" :value="b.id" class="sr-only" />{{ b.bedNo }}
@@ -314,13 +314,13 @@ async function submitEnd() {
         <template v-else>
           <template v-if="endForm.kind === 'transfer'">
             <UInput v-model="endForm.hospital" label="轉往醫院" required :error="endAct.fieldErrors.value.hospital" />
-            <div class="flex flex-wrap gap-1.5"><button v-for="h in ER_TRANSFER_HOSPITALS" :key="h" type="button" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100" @click="endForm.hospital = h">{{ h }}</button></div>
+            <div class="flex flex-wrap gap-1.5"><UButton v-for="h in ER_TRANSFER_HOSPITALS" :key="h" size="xs" variant="secondary" @click="endForm.hospital = h">{{ h }}</UButton></div>
           </template>
           <p class="text-xs text-slate-500">醫囑停止、留觀床改清潔中；急診與留觀期間的藥、檢驗處置一起到批價結帳。</p>
         </template>
         <UInput v-model="endForm.note" :label="endForm.kind === 'transfer' ? '轉院原因' : '備註（選填）'" :required="endForm.kind === 'transfer'" :error="endAct.fieldErrors.value.note" />
         <label v-if="endAct.fieldErrors.value.confirmUnfinished" class="flex items-start gap-2 rounded bg-amber-50 px-2 py-1.5 text-amber-900">
-          <input v-model="endForm.confirm" type="checkbox" class="mt-0.5 h-4 w-4" />{{ endAct.fieldErrors.value.confirmUnfinished }}（勾選後再按確定：逾時沒給的藥標「暫停」保留紀錄）
+          <input v-model="endForm.confirm" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />{{ endAct.fieldErrors.value.confirmUnfinished }}（勾選後再按確定：逾時沒給的藥標「暫停」保留紀錄）
         </label>
       </div>
       <template #footer>
@@ -354,7 +354,7 @@ async function submitEnd() {
         </template>
         <template v-if="disForm.kind === 'transfer'">
           <UInput v-model="disForm.hospital" label="轉往醫院" required :error="disAct.fieldErrors.value.hospital" />
-          <div class="flex flex-wrap gap-1.5"><button v-for="h in ER_TRANSFER_HOSPITALS" :key="h" type="button" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100" @click="disForm.hospital = h">{{ h }}</button></div>
+          <div class="flex flex-wrap gap-1.5"><UButton v-for="h in ER_TRANSFER_HOSPITALS" :key="h" size="xs" variant="secondary" @click="disForm.hospital = h">{{ h }}</UButton></div>
         </template>
         <UInput v-model="disForm.note" :label="disForm.kind === 'transfer' ? '轉院原因' : '備註（選填）'" :required="disForm.kind === 'transfer'" :error="disAct.fieldErrors.value.note" />
       </div>

@@ -108,7 +108,7 @@ async function run<T>(p: Promise<T | undefined>) {
         </section>
         <section>
           <div class="mb-1 font-semibold text-slate-700">我的申請</div>
-          <p v-if="!data.mine.length" class="text-xs text-slate-500">最近 30 天沒有申請。</p>
+          <p v-if="!data.mine.length" class="text-xs text-slate-400">最近 30 天沒有申請。</p>
           <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
             <li v-for="r in data.mine" :key="r.id" class="flex flex-wrap items-center gap-2 px-3 py-2">
               <UBadge :tone="statusView[r.status].tone">{{ statusView[r.status].text }}</UBadge>
@@ -140,7 +140,7 @@ async function run<T>(p: Promise<T | undefined>) {
           <UInput v-model="sw.date" type="date" label="換到哪一天的班" />
         </div>
         <div v-if="sw.shiftId && cands" class="max-h-56 space-y-1 overflow-y-auto rounded-md border border-slate-200 p-2">
-          <p v-if="!cands.length" class="text-xs text-slate-500">這天沒有別人的班。</p>
+          <p v-if="!cands.length" class="text-xs text-slate-400">這天沒有別人的班。</p>
           <label v-for="c in cands" :key="c.id" :class="['flex items-start gap-2 rounded px-2 py-1', c.block ? 'opacity-50' : 'cursor-pointer hover:bg-slate-50']">
             <input v-model="sw.targetShiftId" type="radio" :value="c.id" :disabled="!!c.block" class="mt-0.5 h-4 w-4" />
             <span><b>{{ c.nurseName }}</b> {{ c.text }}<span v-if="c.block" class="block text-xs text-red-700">{{ c.block }}</span><span v-for="w in c.warnings" :key="w" class="block text-xs text-amber-800">休息不足：{{ w }}</span></span>
