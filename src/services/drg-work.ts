@@ -8,8 +8,7 @@ import { linePoints } from './claim-rules'
 import { ipdDays } from './billing'
 import { secondaryFrom, drgProcsOf, drgAlert, drgExempt, groupDrg, historyFrom, mainDiagnosisFrom, type DrgResult } from './drg-rules'
 import { find } from './views'
-
-export const mainDiagnosisOf = (a: Admission) => mainDiagnosisFrom(a)
+import { isWardInpatient } from './bed-work'
 
 /** 分組；住院中（還沒出院）連排了還沒做的手術一起算（預估） */
 export function drgOfAdmission(a: Admission): DrgResult {
@@ -33,5 +32,5 @@ export function drgAlertCounts(doctorId: string): { near: number; over: number }
 /** 我主治、適用 DRG、點數到上限 80% 以上的住院（首頁數字與「帶到哪位病人」共用） */
 export function drgAlertsOf(doctorId: string): { a: Admission; level: string }[] {
   const t = now()
-  return db.admissions.filter((a) => a.status === 'admitted' && a.doctorId === doctorId && !a.obs && !drgExemptOf(a, t)).map((a) => ({ a, level: drgAlert(linePoints(ipdBillOf(a).lines).points, drgOfAdmission(a)).level as string })).filter((x) => x.level === 'near' || x.level === 'over')
+  return db.admissions.filter((a) => isWardInpatient(a) && a.doctorId === doctorId && !drgExemptOf(a, t)).map((a) => ({ a, level: drgAlert(linePoints(ipdBillOf(a).lines).points, drgOfAdmission(a)).level as string })).filter((x) => x.level === 'near' || x.level === 'over')
 }

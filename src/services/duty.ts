@@ -5,7 +5,7 @@ import { db, newId } from '@/mock/db'
 import { addDays, now, today } from '@/utils/date'
 import { audit, fail, failField, mutate, permissionsOf, query, requirePermission, requireUser, sessionRole } from './http'
 import { find, nameOf } from './views'
-import { DUTY_DEPTS, dutyDateOf as dutyDateOfNow, dutyHoursText, isOffHours, onCallFor } from './duty-rules'
+import { DUTY_DEPTS, dutyHoursText, isOffHours, onCallFor } from './duty-rules'
 import { careRoleOf } from './care-team'
 import { shiftCallStats, shiftDateOf } from './doctor-call-work'
 
@@ -89,14 +89,6 @@ export function addDutyNote(input: { admissionId: string; event: string; action:
   })
 }
 
-/** 這次住院還沒看過的值班紀錄（主治、同科醫師看） */
-export function unreadDutyNotes(admissionId: string): Promise<(ProgressNote & { doctorName: string })[]> {
-  return query(() => {
-    requireUser('doctor', 'nurse')
-    return db.progressNotes.filter((n) => n.admissionId === admissionId && n.kind === 'duty' && !n.dutyAck).sort((x, y) => x.at.localeCompare(y.at)).map((n) => ({ ...n, doctorName: nameOf.doctor(n.doctorId) }))
-  })
-}
-
 /** 看過值班紀錄（主治或同科醫師；一次這位病人全部） */
 export function ackDutyNotes(admissionId: string): Promise<{ count: number }> {
   return mutate(() => {
@@ -109,19 +101,6 @@ export function ackDutyNotes(admissionId: string): Promise<{ count: number }> {
     for (const n of list) n.dutyAck = { at: now(), by: u.id }
     audit('值班紀錄已看', `${a!.admitNo} ${nameOf.patient(a!.patientId)}：${list.length} 筆`)
     return { count: list.length }
-  })
-}
-
-/** 我今晚（這一班）值哪幾科、那幾科住院中幾位（首頁） */
-export function myDutyTonight(): Promise<{ date: string; depts: { deptId: string; name: string; inpatients: number }[] } | undefined> {
-  return query(() => {
-    const u = requireUser('doctor')
-    const t = now()
-    // 白天看今晚的班；下班時間看這一班
-    const date = isOffHours(t) ? dutyDateOfNow(t) : t.slice(0, 10)
-    const mine = db.dutyShifts.filter((s) => s.userId === u.id && s.date === date)
-    if (!mine.length) return undefined
-    return { date, depts: mine.map((s) => ({ deptId: s.deptId, name: nameOf.dept(s.deptId), inpatients: db.admissions.filter((a) => a.status === 'admitted' && a.deptId === s.deptId && !a.obs).length })) }
   })
 }
 

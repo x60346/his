@@ -7655,6 +7655,36 @@ try {
     ok(bill.lines.some((l) => l.name === '急診：急診診察費') && bill.lines.some((l) => l.name.startsWith('急診：掛號費')) && !bill.lines.some((l) => l.name.includes('急診部分負擔')) && bill.meta.from === o2b.obs.endAt.slice(0, 10), '住院帳單：急診一段（急診診察費、掛號費；不收急診部分負擔），住院從結束留觀那天起算')
     ok((await api.ipdChargeApi.listIpdBilling()).some((x) => x.admissionId === o2.id) && !(await api.ipdChargeApi.listIpdBilling()).some((x) => x.admissionId === o1.id), '住院結帳清單：留觀轉住院的列、留觀離院的不列')
 
+    // 留觀轉住院＝病房的住院病人（obs 還留著當紀錄）：居家用藥待建、藥事照護、DRG 提示都要算；留觀中、留觀離院的不算
+    await as('nurse01')
+    const rec0 = (await api.dashboardApi.getDashboard()).medRecToBuild
+    db().admissions.find((a) => a.id === o2.id).medRec = { items: [], builtBy: 'x', builtAt: nowStr() }
+    const rec1 = (await api.dashboardApi.getDashboard()).medRecToBuild
+    delete db().admissions.find((a) => a.id === o2.id).medRec
+    ok(rec0 === rec1 + 1, `護理師首頁「居家用藥待建清單」算留觀轉住院的（${rec0}，建好後 ${rec1}）`)
+    // 24 小時從結束留觀（到病房）起算：留觀了 30 小時才收住院，剛收時還沒逾時
+    const o2adm = db().admissions.find((a) => a.id === o2.id)
+    const adm0 = o2adm.admittedAt
+    const late0 = (await api.dashboardApi.getDashboard()).medRecToBuildLate
+    o2adm.admittedAt = dateUtil.addMinutes(o2adm.obs.endAt, -30 * 60)
+    const mr2 = await api.medrecApi.getMedRec(o2.id)
+    ok(mr2.dueAt === dateUtil.addMinutes(o2adm.obs.endAt, 24 * 60) && !mr2.overdue && (await api.dashboardApi.getDashboard()).medRecToBuildLate === late0, '用藥整合 24 小時從結束留觀起算（和營養篩檢、出院準備一樣），留觀那段不算逾時')
+    o2adm.admittedAt = adm0
+    await as('ph01')
+    const pcl = (await api.pharmCareApi.listPharmCare()).patients.map((p) => p.admissionId)
+    ok(pcl.includes(o2.id) && !pcl.includes(o1.id) && !pcl.includes('A-ER-OBS'), '藥事照護病人清單：列留觀轉住院的；留觀離院、還在留觀中的不列')
+    const medDocUser = db().users.find((u) => u.doctorId === medDoc.id).username
+    await as(medDocUser)
+    const dd0 = await api.dashboardApi.getDashboard()
+    // 測試輔助：補做完的含顯影劑電腦斷層（每筆 5200 點）直到超過 DRG 上限
+    let ctn = 0
+    while ((await api.drgApi.drgEstimate(o2.id)).alert.level !== 'over' && ctn < 60) {
+      for (let i = 0; i < 5; i++, ctn++) db().ipdOrders.push({ id: `IO-T-OBSCT${ctn}`, admissionId: o2.id, type: 'stat', category: 'procedure', procId: 'P061', content: '電腦斷層', startAt: nowStr().slice(0, 16), stopAt: nowStr().slice(0, 16), status: 'done', doctorId: medDoc.id, createdAt: nowStr().slice(0, 16) })
+    }
+    const dd1 = await api.dashboardApi.getDashboard()
+    ok(dd1.drgOver === (dd0.drgOver ?? 0) + 1 && (await api.doctorTodoApi.doctorTodoTargets('drg')).some((x) => x.admissionId === o2.id), '新主治首頁 DRG 超過上限算留觀轉住院的，點進去帶到這位病人')
+    db().ipdOrders = db().ipdOrders.filter((o) => !o.id.startsWith('IO-T-OBSCT'))
+
     // 直接收住院的急診也併入住院帳單
     await as('nurse01')
     const busy2 = new Set([...db().visits.filter((v) => v.date === T || v.er).map((v) => v.patientId), ...db().admissions.filter((a) => ['admitted', 'reserved'].includes(a.status)).map((a) => a.patientId)])
@@ -12125,6 +12155,17 @@ try {
     ok(dash.metforminAlerts === 0 && db().auditLogs[0].action.includes('Metformin'), '主治按已處理：首頁清掉、寫稽核')
     msg = await errOf(() => E.ackMetforminAlert(mx.id))
     ok(msg.includes('處理過'), '不能重複處理')
+    // 出院了還沒處理的：已處理按鈕只在住院分頁，首頁、清單、帶到病人都不算（不然數字一直掛著、點進去沒有人）
+    const mxRec = db().imagingExams.find((e) => e.id === mx.id)
+    const ack0 = { ackAt: mxRec.metforminAlert.ackAt, ackBy: mxRec.metforminAlert.ackBy }
+    delete mxRec.metforminAlert.ackAt
+    delete mxRec.metforminAlert.ackBy
+    const dmRec = db().admissions.find((a) => a.id === dm.id)
+    dmRec.status = 'discharged'
+    dash = await api.dashboardApi.getDashboard()
+    ok(!dash.metforminAlerts && !(await E.myMetforminAlerts()).some((e) => e.id === mx.id) && !(await api.doctorTodoApi.doctorTodoTargets('metforminAlerts')).length, '病人出院後沒處理的 Metformin 提醒：首頁、清單、帶到病人都不算')
+    dmRec.status = 'admitted'
+    Object.assign(mxRec.metforminAlert, ack0)
     // 沒用 Metformin 的做完不提醒
     await as('clerk01')
     await E.arriveExam(sepEx.id)

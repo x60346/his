@@ -21,6 +21,7 @@ import { mriRiskOf } from './implant-work'
 import { careAdmissionOf } from './lab-work'
 import { examStaffMissing, radUnstaffedExams } from './rad-roster-work'
 import { blockNow, RAD_BLOCKS, RAD_ROOMS, radBlockLabel, staffMissing } from './rad-roster-rules'
+import { openMetforminAlerts } from './metformin-work'
 
 export interface ExamView extends ImagingExam {
   stage: ExamStage
@@ -459,11 +460,11 @@ export function clearContrastAllergy(key: string, input: { reason: string; preme
   })
 }
 
-/** 主治：做完含顯影劑檢查、要暫停 Metformin 的提醒（還沒處理的） */
+/** 主治：做完含顯影劑檢查、要暫停 Metformin 的提醒（還沒處理、病人還在住院的；和首頁數字同一個範圍） */
 export function myMetforminAlerts(): Promise<ExamView[]> {
   return query(() => {
     const u = requireUser('doctor')
-    return db.imagingExams.filter((e) => e.metforminAlert && !e.metforminAlert.ackAt && e.metforminAlert.doctorId === u.doctorId).map(view)
+    return openMetforminAlerts(u.doctorId).map(view)
   })
 }
 

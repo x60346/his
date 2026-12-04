@@ -9,6 +9,7 @@ import { checkPharmCareInput, PHARMCARE_KIND_LABEL, PHARMCARE_STATUS_LABEL, phar
 import { renalOf } from './renal-work'
 import { requireCare } from './care-team'
 import { find, nameOf } from './views'
+import { isWardInpatient } from './bed-work'
 
 export interface PharmCareView extends PharmCareNote {
   kindLabel: string
@@ -47,7 +48,7 @@ export function listPharmCare(): Promise<{ patients: PharmCarePatient[]; notes: 
     const since = addDays(now().slice(0, 10), -29)
     const recent = db.pharmCareNotes.filter((x) => x.at.slice(0, 10) >= since)
     const patients = db.admissions
-      .filter((a) => a.status === 'admitted' && !a.obs)
+      .filter(isWardInpatient)
       .map((a): PharmCarePatient => ({
         admissionId: a.id, bedNo: find.bed(a.bedId ?? '')?.bedNo ?? '', patientName: nameOf.patient(a.patientId), diagnosis: a.diagnosis, attendingName: nameOf.doctor(a.doctorId),
         allergies: find.patient(a.patientId)?.allergies ?? [], renal: renalOf(a.id).text,
