@@ -27,6 +27,7 @@ import { openAdvice } from './abx-steward-work'
 import { pharmQueried } from './pharm-work'
 import { prophylaxisOverdue } from './prophylaxis-work'
 import { tdmAlerts } from './renal-work'
+import { openMetforminAlerts } from './metformin-work'
 
 /** 首頁住院待辦卡片的代號（HomePage 的 query.todo） */
 export const DOCTOR_TODO_KEYS = [
@@ -90,12 +91,7 @@ export function doctorTodoTargets(key: string): Promise<DoctorTodoTarget[]> {
       deliriumPositive: () => by(caring.filter((a) => { const l = latestDelirium(a.id); return !!l?.positive && !l.ackAt }), 'safety'),
       restraintOrder: () => by(caring.filter((a) => restraintTodosOf(a.id, t).some((x) => x.kind === 'order')), 'safety'),
       nutritionUnseen: () => db.nutritionAssessments.filter((x) => !x.seenAt && mine.has(x.admissionId)).map((x) => ({ admissionId: x.admissionId, tab: 'nutrition' })),
-      metforminAlerts: () =>
-        db.imagingExams
-          .filter((e) => e.metforminAlert && !e.metforminAlert.ackAt && e.metforminAlert.doctorId === dr)
-          .map((e) => admitted.find((a) => (e.admissionId ? a.id === e.admissionId : a.patientId === e.patientId)))
-          .filter((a): a is Admission => !!a)
-          .map((a) => ({ admissionId: a.id, tab: 'exams' })),
+      metforminAlerts: () => openMetforminAlerts(dr).map((e) => ({ admissionId: e.admissionId!, tab: 'exams' })),
       abxRejected: () => abxAttendingTodo(dr, t).rejected.map((o) => ({ admissionId: o.admissionId, tab: 'abx' })),
       abxExtend: () => abxAttendingTodo(dr, t).extend.map((o) => ({ admissionId: o.admissionId, tab: 'abx' })),
       abxAdvice: () => openAdvice(dr).map((x) => ({ admissionId: x.admissionId, tab: 'abx' })),

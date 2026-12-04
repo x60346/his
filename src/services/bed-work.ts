@@ -15,6 +15,16 @@ export const isObsBed = (b: Pick<Bed, 'ward'> | undefined) => !!b && b.ward === 
 export const isIcuBed = (b: Pick<Bed, 'ward'> | undefined) => !!b && b.ward === icuWard
 /** 留觀中（還沒結束）的留觀住院 */
 export const obsOpen = (a: Pick<Admission, 'obs'> | undefined) => !!a?.obs && !a.obs.endAt
+/**
+ * 現在是病房的住院病人（護理、藥事、值班、DRG 這些住院照護的範圍）：住院中、不在留觀中。
+ * 留觀收住院的算（同一筆住院已轉給病房團隊，obs 留著當紀錄）；留觀離院、轉院的已經是出院，status 就不是 admitted
+ */
+export const isWardInpatient = (a: Pick<Admission, 'obs' | 'status'>) => a.status === 'admitted' && !obsOpen(a)
+/**
+ * 這筆算住院（住院帳、編碼、病歷審查、經營統計；不看現在住不住院）：不是急診留觀，或留觀後收住院。
+ * 留觀中、留觀後離院或轉院的屬急診那次就醫
+ */
+export const isInpatientStay = (a: Pick<Admission, 'obs'>) => !a.obs || a.obs.outcome === 'admit'
 /** 這筆住院人在留觀床上（留觀中、或留觀轉住院還沒轉到病房） */
 export const inObsBed = (a: Pick<Admission, 'bedId' | 'status'>) => a.status === 'admitted' && isObsBed(find.bed(a.bedId ?? ''))
 

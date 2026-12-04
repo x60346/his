@@ -9,6 +9,7 @@ import { drgExemptOf, drgOfAdmission } from './drg-work'
 import { dxCode, mainDiagnosisFrom, type DrgResult } from './drg-rules'
 import { find, nameOf } from './views'
 import { CODING_DAYS } from './coding-work'
+import { isInpatientStay } from './bed-work'
 import { claimedState, ipdItemOf } from './claim-work'
 import { monthOf } from './claim-rules'
 import { checkPcs, PCS_FOR_PROC, pcsOf, searchPcsCodes, type PcsCode } from './pcs-rules'
@@ -83,7 +84,7 @@ export function codingQueue(): Promise<{ todo: CodingItem[]; done: CodingItem[];
   return query(() => {
     const u = requirePermission('coding')
     // 急診留觀後離院、轉院的沒有住院申報，不用編碼審查
-    const xs = db.admissions.filter((a) => a.status === 'discharged' && a.dischargedAt && !(a.obs && a.obs.outcome !== 'admit'))
+    const xs = db.admissions.filter((a) => a.status === 'discharged' && a.dischargedAt && isInpatientStay(a))
     const from = addDays(today(), -30)
     const dFrom = addDays(today(), -90)
     return {

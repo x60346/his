@@ -24,7 +24,7 @@ import { tdmAlerts } from './renal-work'
 import { pharmPending, pharmQueried } from './pharm-work'
 import { medRecState } from './medrec-rules'
 import { prophylaxisOverdue } from './prophylaxis-work'
-import { activeIpdChargeOf, dayToBill, deathToBill, dischargeRxPending, interimSuggestion, ipdBillOf } from './ipd-bill'
+import { activeIpdChargeOf, dayToBill, deathToBill, dischargeRxPending, interimSuggestion, ipdBillOf, wardFromOf } from './ipd-bill'
 import { pendingReplyVisits } from './referral-work'
 import { bloodLabCounts, reactionsToAck, transfusionTodoCount } from './blood-work'
 import { sterileCounts } from './sterile-work'
@@ -65,7 +65,8 @@ import { tatOpen } from './tat-work'
 import { downtimeClash, downtimeEnd, examDayOf, outOfHours } from './exam-rules'
 import { planOverdue } from './incident-rules'
 import { emergencyState } from './surgery-rules'
-import { isObsBed, obsOpen } from './bed-work'
+import { isObsBed, isWardInpatient } from './bed-work'
+import { openMetforminAlerts } from './metformin-work'
 import { lateFirstCases } from './or-metrics-rules'
 
 export interface DashboardStats {
@@ -426,7 +427,7 @@ export function getDashboard(): Promise<DashboardStats> {
           }
         : undefined,
       ipd: {
-        admitted: db.admissions.filter((a) => a.status === 'admitted' && !obsOpen(a)).length,
+        admitted: db.admissions.filter(isWardInpatient).length,
         reservedToday: db.admissions.filter((a) => a.status === 'reserved' && a.expectedDate <= t).length,
         // 急診留觀床不算病房床位
         emptyBeds: db.beds.filter((b) => b.status === 'empty' && !isObsBed(b)).length,
@@ -438,7 +439,7 @@ export function getDashboard(): Promise<DashboardStats> {
       // 門診藥局的可用量（不含過期品）低於該地點的安全庫存；和藥品庫存頁的「缺貨／偏低」同一個判斷
       // 盤點中的品項不算（和庫存頁一樣：盲盤期間不透露帳上數量）
       lowStockDrugs: db.drugs.filter((d) => d.active && !stockLoc.counting(d.id, stockLoc.opd()) && usableQty(stockLoc.lots(d.id, stockLoc.opd()), today()) <= stockLoc.safety(d, stockLoc.opd())).length,
-      ...((r) => (r === 'nurse' || r === 'pharmacist' ? (() => { const xs = db.admissions.filter((a) => a.status === 'admitted' && !a.obs && !(a.day && !a.day.converted) && !a.medRec); return { medRecToBuild: xs.length, medRecToBuildLate: xs.filter((a) => medRecState(undefined, a.admittedAt ?? now(), now()).overdue).length } })() : {}))(sessionRole()),
+      ...((r) => (r === 'nurse' || r === 'pharmacist' ? (() => { const xs = db.admissions.filter((a) => isWardInpatient(a) && !(a.day && !a.day.converted) && !a.medRec); return { medRecToBuild: xs.length, medRecToBuildLate: xs.filter((a) => medRecState(undefined, wardFromOf(a), now()).overdue).length } })() : {}))(sessionRole()),
       ...((r) => (r === 'lab' ? (() => { const xs = db.specimens.filter((x) => specimenStage(x) === 'collected'); const qs = QC_ANALYTES.map((a) => qcStatusToday(db.qcRuns, a.code, today())); const tat = tatOpen(); return { ...(({ pending, late }) => ({ calloutPending: pending, calloutLate: late }))(calloutCounts()), tatLate: tat.filter((x) => x.status.state === 'late').length, tatWarn: tat.filter((x) => x.status.state === 'warn').length, deskToCollect: deskToCollectCount(), analyzerHeld: analyzerHeldCount(), specimenToReceive: xs.length, specimenLate: xs.filter((x) => specimenLate(x, now())).length, qcPending: qs.filter((x) => x === 'missing' || x === 'reject').length, qcRejected: qs.filter((x) => x === 'reject').length } })() : r === 'nurse' ? { specimenRecollect: toRecollect().length, labToCollect: labToCollectToday(), erLabToCollect: new Set(pendingLabWork().filter((w) => w.er && w.awaitingCollection).map((w) => w.patientId)).size } : {}))(sessionRole()),
       ...((r) => (r === 'clerk' || (r === 'doctor' && isRadiologist(sessionUser()?.doctorId)) ? { examToSchedule: pendingImagingWork().filter((w) => w.awaitingExam && !examOfKey(w.key)).length, examToday: db.imagingExams.filter((e) => e.start.slice(0, 10) === today() && !e.doneAt && !e.cancelled).length, examNeedsReschedule: db.imagingExams.filter((e) => !e.cancelled && !e.arrivedAt && (downtimeClash(db.roomDowntimes.filter((d) => downtimeEnd(d) > d.from), e) || outOfHours(e.start, e.minutes, examDayOf(db.examHours, db.examClosures, e.room, e.start.slice(0, 10))))).length } : {}))(sessionRole()),
       ...(sessionRole() === 'radtech' ? ((xs) => ({ examArrived: xs.filter((e) => e.arrivedAt).length, examWaiting: xs.filter((e) => !e.arrivedAt).length }))(db.imagingExams.filter((e) => e.start.slice(0, 10) === today() && !e.doneAt && !e.cancelled)) : {}),
@@ -494,14 +495,14 @@ export function getDashboard(): Promise<DashboardStats> {
           ...(permissionsOf({ ...me, role: 'doctor' }).includes('anesthesia') ? ((c) => ({ preAnesDue: c.due, preAnesBrief: c.brief }))(preAnesCounts(now())) : {}),
           imagingWork: imagingWorkCount(me.doctorId),
           imagingAcks: imagingAckCount(me.doctorId),
-          metforminAlerts: db.imagingExams.filter((e) => e.metforminAlert && !e.metforminAlert.ackAt && e.metforminAlert.doctorId === me.doctorId).length,
+          metforminAlerts: openMetforminAlerts(me.doctorId).length,
           ...((xs) => ({ examNoShow: xs.length, examNoShowText: xs.map((e) => `${db.patients.find((p) => p.id === e.patientId)?.name} ${db.procedures.find((p) => p.id === e.procId)?.name}（${e.start.slice(5).replace('-', '/')}）`).join('、') }))(noShowOf(me.doctorId)),
           ...(isInfectious(me.doctorId) ? (({ pending, overdue }) => ({ abxPending: pending, abxOverdue: overdue, abxSteward: stewardTodoCount(now()) }))(abxPendingCounts(now())) : {}),
           ...(({ rejected, extend }) => ({ abxRejected: rejected.length, abxExtend: extend.length }))(abxAttendingTodo(me.doctorId, now())),
           abxAdvice: openAdvice(me.doctorId).length,
           tdmAlerts: tdmAlerts(me.doctorId).length,
           pharmCareToReply: db.pharmCareNotes.filter((x) => x.status === 'sent' && db.admissions.some((a) => a.id === x.admissionId && a.status === 'admitted' && a.doctorId === me.doctorId)).length,
-          ...(() => { const xs = db.admissions.filter((a) => a.status === 'admitted' && a.doctorId === me.doctorId && a.medRec && !a.medRec.completedAt); return { medRecToDecide: xs.length, medRecLate: xs.filter((a) => medRecState(a.medRec, a.admittedAt ?? now(), now()).overdue).length } })(),
+          ...(() => { const xs = db.admissions.filter((a) => a.status === 'admitted' && a.doctorId === me.doctorId && a.medRec && !a.medRec.completedAt); return { medRecToDecide: xs.length, medRecLate: xs.filter((a) => medRecState(a.medRec, wardFromOf(a), now()).overdue).length } })(),
           pharmQueries: pharmQueried(me.doctorId).length,
           prophylaxisDue: prophylaxisOverdue(now(), me.doctorId).length,
           consultOrdersUnseen: new Set(db.ipdOrders.filter((o) => mine.has(o.admissionId) && o.consultId && !o.consultSeenAt).map((o) => o.admissionId)).size,
@@ -554,7 +555,7 @@ export function getDashboard(): Promise<DashboardStats> {
           ...(sessionRole() === 'doctor' && me?.doctorId ? { mdroAlerts: db.admissions.filter((a) => a.status === 'admitted' && (careRoleOf(me.doctorId, a)?.kind ?? 'consult') !== 'consult' && mdroAlertsOf(a.patientId, t).length > 0).length } : {}),
           ...(sessionRole() === 'doctor' && me?.doctorId ? { notifiablePending: db.admissions.filter((a) => a.status === 'admitted' && (careRoleOf(me.doctorId, a)?.kind ?? 'consult') !== 'consult').flatMap(pendingNotifiable).length } : {}),
           ...(sessionRole() === 'doctor' && me?.doctorId ? {
-            ...((mine) => (mine.length ? { dutyTonight: { depts: mine.map((s) => nameOf.dept(s.deptId)).join('、'), inpatients: db.admissions.filter((a) => a.status === 'admitted' && !a.obs && mine.some((s) => s.deptId === a.deptId)).length } } : {}))(db.dutyShifts.filter((s) => s.userId === me.id && s.date === (isOffHours(t) ? dutyDateOf(t) : t.slice(0, 10)))),
+            ...((mine) => (mine.length ? { dutyTonight: { depts: mine.map((s) => nameOf.dept(s.deptId)).join('、'), inpatients: db.admissions.filter((a) => isWardInpatient(a) && mine.some((s) => s.deptId === a.deptId)).length } } : {}))(db.dutyShifts.filter((s) => s.userId === me.id && s.date === (isOffHours(t) ? dutyDateOf(t) : t.slice(0, 10)))),
             callsWithoutNote: callsWithoutNote(me.id, t).length,
             dutyNotesUnread: db.admissions.filter((a) => a.status === 'admitted' && a.doctorId === me.doctorId && db.progressNotes.some((n) => n.admissionId === a.id && n.kind === 'duty' && !n.dutyAck)).length,
             bedsideAlerts: db.bedsideProcedures.filter((p) => db.admissions.some((a) => a.id === p.admissionId && a.status === 'admitted' && a.doctorId === me.doctorId) && readingAlertPending(p)).length,
