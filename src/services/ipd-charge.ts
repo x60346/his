@@ -10,6 +10,7 @@ import { checkCash, IPD_COPAY_DEFAULT, outstandingOf } from './billing'
 import { nextReceiptNo } from './money'
 import { activeIpdChargeOf, billEndOf, dayToBill, deathToBill, dischargeRxPending, interimAvailable, interimHeld, interimSettings, interimSuggestion, ipdBillOf, refundInterim, type IpdBill } from './ipd-bill'
 import { admissionView, find, nameOf, type AdmissionView } from './views'
+import { isInpatientStay } from './bed-work'
 import type { PayInput } from './charge'
 
 export interface IpdBillingItem {
@@ -42,7 +43,7 @@ export function listIpdBilling(): Promise<IpdBillingItem[]> {
     requireUser('clerk', 'admin')
     const t = today()
     return db.admissions
-      .filter((a) => (!a.obs || a.obs.outcome === 'admit') && (a.status === 'admitted' || (a.status === 'discharged' && a.dischargedAt?.startsWith(t)) || deathToBill(a) || dayToBill(a)))
+      .filter((a) => isInpatientStay(a) && (a.status === 'admitted' || (a.status === 'discharged' && a.dischargedAt?.startsWith(t)) || deathToBill(a) || dayToBill(a)))
       .map((a) => {
         const v = admissionView(a)
         const c = activeIpdChargeOf(a.id)

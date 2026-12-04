@@ -12,6 +12,7 @@ import { drugRefs } from './rx-alert-work'
 import { timingText } from './drug-rules'
 import { requireCare } from './care-team'
 import { find, nameOf } from './views'
+import { wardFromOf } from './ipd-bill'
 
 export interface HomeMedView extends HomeMed {
   drugName: string
@@ -65,7 +66,8 @@ export function getMedRec(admissionId: string): Promise<MedRecView> {
     requireUser('doctor', 'nurse', 'pharmacist')
     const a = must(find.admission(admissionId), '住院紀錄')
     const m = a.medRec
-    const st = medRecState(m, a.admittedAt ?? now(), now())
+    // 24 小時從到病房起算（留觀收住院從結束留觀起），和營養篩檢、出院準備、住院帳同一個起點
+    const st = medRecState(m, wardFromOf(a), now())
     const role = sessionRole()
     return {
       admissionId: a.id, ...st,
@@ -115,7 +117,7 @@ export function buildMedRec(admissionId: string, items: HomeMedInput[]): Promise
 
 const getMedRecSync = (admissionId: string): MedRecView => {
   const a = find.admission(admissionId)!
-  return { admissionId, ...medRecState(a.medRec, a.admittedAt ?? now(), now()), items: (a.medRec?.items ?? []).map((x) => itemView(a.id, x)), draft: [], canBuild: false, canDecide: !a.medRec?.completedAt }
+  return { admissionId, ...medRecState(a.medRec, wardFromOf(a), now()), items: (a.medRec?.items ?? []).map((x) => itemView(a.id, x)), draft: [], canBuild: false, canDecide: !a.medRec?.completedAt }
 }
 
 /**
