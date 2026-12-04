@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Tone } from '@/utils/labels'
 
-withDefaults(defineProps<{ tone?: Tone; label?: string }>(), { tone: 'gray' })
+// wrap：長句（例：不能作廢的原因）允許換行；一般標籤不換行
+withDefaults(defineProps<{ tone?: Tone; label?: string; wrap?: boolean }>(), { tone: 'gray' })
 
 const tones: Record<Tone, string> = {
   gray: 'bg-slate-100 text-slate-700 ring-slate-500/20',
@@ -15,7 +16,7 @@ const tones: Record<Tone, string> = {
 </script>
 
 <template>
-  <span :class="['inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset', tones[tone]]">
+  <span :class="['inline-flex items-center gap-1 rounded', wrap ? 'whitespace-normal' : 'whitespace-nowrap', 'px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset', tones[tone]]">
     <slot>{{ label }}</slot>
   </span>
 </template>

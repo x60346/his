@@ -4,8 +4,10 @@ import { Loader2 } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'
-    size?: 'sm' | 'md'
+    variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'ghost' | 'danger-ghost'
+    size?: 'xs' | 'sm' | 'md'
+    /** 切換鈕目前是「開」的狀態（例：護理站的「本班待辦」）：藍框藍字 */
+    active?: boolean
     type?: 'button' | 'submit'
     icon?: Component
     loading?: boolean
@@ -21,8 +23,12 @@ const variants = {
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
   success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
   ghost: 'text-slate-600 hover:bg-slate-100',
+  // 刪除、作廢這類不可逆的次要操作
+  'danger-ghost': 'text-red-700 hover:bg-red-50',
 }
-const sizes = { sm: 'h-7 px-2.5 text-xs gap-1', md: 'h-9 px-3.5 text-sm gap-1.5' }
+const ACTIVE = 'bg-white text-brand-700 border border-brand-500 ring-1 ring-brand-500 shadow-sm'
+// xs：表單旁的快速帶入小鈕（例：「現在」「同上次」）
+const sizes = { xs: 'h-6 px-1.5 text-xs gap-1', sm: 'h-7 px-2.5 text-xs gap-1', md: 'h-9 px-3.5 text-sm gap-1.5' }
 </script>
 
 <template>
@@ -33,13 +39,13 @@ const sizes = { sm: 'h-7 px-2.5 text-xs gap-1', md: 'h-9 px-3.5 text-sm gap-1.5'
     :disabled="disabled || loading"
     :class="[
       'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-      variants[variant],
+      active ? ACTIVE : variants[variant],
       sizes[size],
       block && 'w-full',
     ]"
   >
-    <Loader2 v-if="loading" :class="size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'" class="animate-spin" />
-    <component :is="icon" v-else-if="icon" :class="size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'" />
+    <Loader2 v-if="loading" :class="size === 'md' ? 'h-4 w-4' : 'h-3.5 w-3.5'" class="animate-spin" />
+    <component :is="icon" v-else-if="icon" :class="size === 'md' ? 'h-4 w-4' : 'h-3.5 w-3.5'" />
     <slot />
   </button>
 </template>
