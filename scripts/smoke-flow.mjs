@@ -20526,6 +20526,383 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
     await as('clerk01')
     ok((await errOf(() => api.masterApi.resetDemoData())) !== '', '資料沒過期：櫃台不能重置展示資料')
   }
+  // ======== 補測 T1：輸血與用藥安全（開始）========
+  // 補上從沒被觸發過的拒絕路徑：床邊輸血的過期、血型不相容、核對逾時；釋出配血；給藥太早、PRN、殘餘量見證逾時；
+  // 醫囑輸入檢查、會診醫師只能動自己開的、出院帶藥總量整數；UD／門診退藥超量、覆核逾時；第二人確認的各種對象不對
+  // 注意：服務層失敗會把整個資料庫換回執行前的快照（replaceDatabase），之前拿到的物件參考就舊了——一律用 id 重新找
+  console.log('\n[補測 T1：輸血與用藥安全]')
+  {
+    resetDb('small')
+    const db = () => dbm.db
+    const B = api.bloodApi
+    const N = api.nursingApi
+    const I = api.ipdApi
+    const WT = api.witnessApi
+    const { addMinutes } = dateUtil
+    const errAt = async (fn) => {
+      try {
+        await fn()
+        return { message: '', code: '', field: '', fields: {} }
+      } catch (e) {
+        return e.name === 'ServiceError' ? { message: e.message, code: e.code, field: e.field ?? '', fields: e.fields ?? (e.field ? { [e.field]: e.message } : {}) } : { message: `（非預期的錯誤）${e.message}`, code: '', field: '', fields: {} }
+      }
+    }
+    const errOf = async (fn) => (await errAt(fn)).message
+    const userOf = (doctorId) => db().users.find((u) => u.doctorId === doctorId).username
+    const V = { temp: 36.8, pulse: 88, sbp: 120, dbp: 70 }
+    const wardOf = (a) => db().beds.find((b) => b.id === a.bedId)?.ward ?? ''
+    const plainAdm = (skip = []) => db().admissions.find((a) => a.status === 'admitted' && !a.obs && !a.death && wardOf(a).startsWith('5A') && !a.deptTransfers?.some((x) => x.status === 'pending') && !skip.includes(a.id))
+    const later = async (min, fn) => {
+      clockBase += min * 60_000
+      try {
+        return await fn()
+      } finally {
+        clockBase -= min * 60_000
+      }
+    }
+
+    // ---------- 輸血：釋出配血 ----------
+    const adm = db().admissions.find((a) => a.status === 'admitted' && !a.obs && !a.death && !a.deptTransfers?.some((x) => x.status === 'pending') && !db().bloodRequests.some((r) => r.admissionId === a.id) && !db().patients.find((p) => p.id === a.patientId).bloodTypings?.length)
+    const attending = userOf(adm.doctorId)
+    const req = () => db().bloodRequests.find((r) => r.id === rq.id)
+    const unit = (id) => db().bloodUnits.find((u) => u.id === id)
+    await as(attending)
+    const rq = await B.orderBlood({ admissionId: adm.id, product: 'rbc', units: 4, indication: '貧血', overReason: '測試' })
+    await as('lab01')
+    await B.recordBloodTyping(rq.id, { abo: 'A', rh: '+' })
+    let e = await errAt(() => B.crossmatchBlood(rq.id, []))
+    ok(!!e.fields.units, `配血沒選血袋 → 標在血袋欄（${e.message}）`)
+    const ffpUnit = db().bloodUnits.find((u) => u.product === 'ffp' && u.status === 'available')
+    e = await errAt(() => B.crossmatchBlood(rq.id, [ffpUnit.id]))
+    ok(e.message.includes('這張單要的是'), `血品不同不能配 → 「${e.message}」`)
+    const cands = await B.bloodCandidates(rq.id)
+    const [c0, c1, c2, c3, c4] = cands.map((u) => u.id)
+    await B.crossmatchBlood(rq.id, [c0, c1, c2, c3])
+    e = await errAt(() => B.crossmatchBlood(rq.id, [c0]))
+    ok(e.code === 'CONFLICT' || !!e.fields.units, `已配滿或已配出的血袋不能再配（${e.message}）`)
+    await as('nurse01')
+    await expectError(() => B.releaseBloodUnit(rq.id, c3, '不需要'), '護理師不能釋出配血')
+    await as('lab01')
+    e = await errAt(() => B.releaseBloodUnit(rq.id, c4, '不需要'))
+    ok(e.code === 'CONFLICT' && e.message.includes('沒有配給這張單'), `釋出沒配給這張單的血袋 → 「${e.message}」`)
+    e = await errAt(() => B.releaseBloodUnit(rq.id, c3, ' '))
+    ok(!!e.fields.reason && unit(c3).status === 'reserved', `釋出沒寫原因 → 標在原因欄，血袋仍是已配血（${e.message}）`)
+    let rv = await B.releaseBloodUnit(rq.id, c3, '交叉試驗不合')
+    ok(unit(c3).status === 'available' && !unit(c3).requestId && rv.released.length === 1 && req().crossmatch.find((c) => c.unitId === c3).released?.reason === '交叉試驗不合' && db().auditLogs[0].action === '釋出配血', '釋出配血：血袋回到可用、配血紀錄留下釋出原因、寫稽核')
+    e = await errAt(() => B.releaseBloodUnit(rq.id, c3, '再釋出一次'))
+    ok(e.message.includes('沒有配給這張單'), '已釋出的不能再釋出一次')
+    await B.issueBlood(rq.id, c2)
+    e = await errAt(() => B.releaseBloodUnit(rq.id, c2, '不需要'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經發出') && unit(c2).status === 'issued', `已發血的不能釋出 → 「${e.message}」`)
+    await B.returnBlood(rq.id, c2, '病人外出檢查')
+    rv = await B.releaseBloodUnit(rq.id, c2, '病人不需要了')
+    ok(unit(c2).status === 'available' && rv.released.length === 2, '退回血庫後（30 分鐘內）可以釋出：血袋回到可用')
+    e = await errAt(() => B.returnBlood(rq.id, c2, '再退一次'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已發血、待輸血'), `沒在「已發血」的不能退回 → 「${e.message}」`)
+    // 釋出的血袋（現在是可用的）可以重新配給這張單
+    await B.crossmatchBlood(rq.id, [c3])
+
+    // ---------- 輸血：床邊開始時的最後一關 ----------
+    for (const id of [c0, c1, c3]) await B.issueBlood(rq.id, id)
+    await as('nurse01')
+    const W = (unitId, username = 'nurse02') => WT.approveWitness({ purpose: 'transfusion', requestId: rq.id, unitId, username, password: '1234' })
+    // 血袋過期（發血後才過期：例如半夜放到隔天）
+    let w0 = await W(c0)
+    unit(c0).expiresOn = addDaysT(-1)
+    e = await errAt(() => B.startTransfusion(rq.id, c0, { witness: w0.token, vitals: V }))
+    ok(e.code === 'CONFLICT' && e.message.includes('血袋已過期') && e.message.includes('送回血庫'), `開始輸血時血袋已過期 → 「${e.message}」`)
+    // 血型不相容（單上的血型和血袋不合）、單上沒有血型
+    unit(c0).expiresOn = addDaysT(10)
+    req().typing = { ...req().typing, abo: 'O', rh: '-' }
+    e = await errAt(() => B.startTransfusion(rq.id, c0, { witness: w0.token, vitals: V }))
+    ok(e.code === 'CONFLICT' && e.message.includes('血型不相容'), `開始輸血時血型不相容（O Rh- 病人、${unit(c0).abo} Rh${unit(c0).rh} 血袋）→ 「${e.message}」`)
+    delete req().typing
+    e = await errAt(() => B.startTransfusion(rq.id, c0, { witness: w0.token, vitals: V }))
+    ok(e.message.includes('血型不相容') && e.message.includes('還沒有血型'), `單上沒有血型不能輸 → 「${e.message}」`)
+    req().typing = { abo: 'A', rh: '+', by: 'U601', at: nowStr() }
+    // 核對超過 10 分鐘
+    e = await later(11, () => errAt(() => B.startTransfusion(rq.id, c0, { witness: w0.token, vitals: V })))
+    ok(e.code === 'CONFLICT' && e.field === 'witness' && e.message.includes('超過 10 分鐘'), `核對超過 10 分鐘才開始輸 → 「${e.message}」`)
+    // 邊界：效期就是今天的還能輸；失敗沒用掉核對，同一張再送就成功
+    unit(c0).expiresOn = T
+    let sv = await B.startTransfusion(rq.id, c0, { witness: w0.token, vitals: V })
+    ok(sv.rows.find((x) => x.unit.id === c0).state === 'transfusing', '效期是今天的血袋可以輸；之前被擋的那幾次沒有用掉核對')
+    // 開始後的其他檢查
+    e = await errAt(() => B.recordTransfusionCheck(rq.id, c1, V))
+    ok(e.code === 'CONFLICT' && e.message.includes('不在輸血中'), `還沒開始輸的那袋記 15 分鐘生命徵象 → 「${e.message}」`)
+    await as('lab01')
+    e = await errAt(() => B.scrapBloodUnit(c0, '破損'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經開始輸了'), `輸血中的血袋不能報廢 → 「${e.message}」`)
+    e = await errAt(() => B.scrapBloodUnit(c1, ' '))
+    ok(!!e.fields.reason, `報廢沒寫原因 → 標在原因欄（${e.message}）`)
+    await as('nurse01')
+    e = await errAt(() => B.reportTransfusionReaction(rq.id, c0, { symptoms: ['其他'] }))
+    ok(!!e.fields.note, `輸血反應勾「其他」沒寫說明 → 標在說明欄（${e.message}）`)
+    // 掃描設定開著：略過要選清單裡的原因
+    db().securitySettings = { ...db().securitySettings, requireScan: true }
+    const w1 = await W(c1)
+    e = await errAt(() => B.startTransfusion(rq.id, c1, { witness: w1.token, vitals: V, scan: { skip: '亂寫' } }))
+    ok(!!e.fields.scan, `略過掃描的原因不在清單 → 標在掃描欄（${e.message}）`)
+    db().securitySettings = { ...db().securitySettings, requireScan: false }
+    e = await errAt(() => B.startTransfusion(rq.id, c1, { witness: w1.token, vitals: { ...V, sbp: 80, dbp: 90 } }))
+    ok(!!e.fields.dbp, `輸血前舒張壓不小於收縮壓 → 標在舒張壓（${e.message}）`)
+    await B.startTransfusion(rq.id, c1, { witness: w1.token, vitals: V })
+    req().issues.filter((i) => i.unitId === c0).at(-1).transfusion.startAt = addMinutes(nowStr(), -16)
+    await B.recordTransfusionCheck(rq.id, c0, V)
+    e = await errAt(() => B.endTransfusion(rq.id, c0, { volume: unit(c0).volume + 51, vitals: V }))
+    ok(!!e.fields.volume, `輸入量超過血袋容量 50 ml 以上 → 標在輸入量（${e.message}）`)
+    await B.endTransfusion(rq.id, c0, { volume: unit(c0).volume, vitals: V })
+    // 醫師確認輸血反應：沒有反應的不用確認；確認過的不能再確認
+    await as(attending)
+    e = await errAt(() => B.ackTransfusionReaction(rq.id, c0, '已處理'))
+    ok(e.code === 'CONFLICT' && e.message.includes('沒有輸血反應'), `沒有輸血反應的那袋按確認 → 「${e.message}」`)
+    await as('nurse01')
+    await B.reportTransfusionReaction(rq.id, c1, { symptoms: ['其他'], note: '皮膚癢' })
+    await as(attending)
+    await B.ackTransfusionReaction(rq.id, c1, '給抗組織胺')
+    e = await errAt(() => B.ackTransfusionReaction(rq.id, c1, '再確認一次'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經確認過'), `輸血反應確認過再確認 → 「${e.message}」`)
+    // 取消備血單：輸完的不能取消；取消過的不能再取消、血庫也不能再驗
+    await as('lab01')
+    await B.returnBlood(rq.id, c3, '不輸了')
+    await B.releaseBloodUnit(rq.id, c3, '不輸了')
+    // 剩下配著的兩袋都輸完了：把單位數當成 2（醫師開 2 單位的情況）就是「輸完」
+    req().units = 2
+    await as(attending)
+    e = await errAt(() => B.cancelBloodRequest(rq.id, '不需要了'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經輸完'), `已經輸完的備血單不能取消 → 「${e.message}」`)
+    req().units = 4
+    const rq2 = await B.orderBlood({ admissionId: adm.id, product: 'rbc', units: 1, indication: '貧血', overReason: '測試' })
+    await B.cancelBloodRequest(rq2.id, '開錯')
+    e = await errAt(() => B.cancelBloodRequest(rq2.id, '開錯'))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經取消'), `取消過的再取消 → 「${e.message}」`)
+    await as('lab01')
+    e = await errAt(() => B.recordBloodTyping(rq2.id, { abo: 'A', rh: '+' }))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經取消'), `取消的備血單血庫不能再驗血型 → 「${e.message}」`)
+    // 入庫欄位
+    e = await errAt(() => B.receiveBloodUnits({ product: 'rbc', abo: 'A', rh: '+', count: 51, expiresOn: addDaysT(10), volume: 700 }))
+    ok(e.fields.count && e.fields.volume, `入庫袋數超過 50、容量超過 600 ml → 一次標出（${e.fields.count}；${e.fields.volume}）`)
+    const okRecv = await B.receiveBloodUnits({ product: 'rbc', abo: 'A', rh: '+', count: 1, expiresOn: T, volume: 600 })
+    ok(okRecv.length === 1 && okRecv[0].volume === 600, '邊界：效期今天、容量 600 ml 可以入庫')
+    // 病人不在院：血庫不能再發
+    const rq3 = await (async () => {
+      await as(attending)
+      const r = await B.orderBlood({ admissionId: adm.id, product: 'rbc', units: 1, indication: '貧血', overReason: '測試' })
+      await as('lab01')
+      await B.recordBloodTyping(r.id, { abo: 'A', rh: '+' })
+      await B.crossmatchBlood(r.id, [c4])
+      return r
+    })()
+    db().admissions.find((a) => a.id === adm.id).status = 'discharged'
+    e = await errAt(() => B.issueBlood(rq3.id, c4))
+    ok(e.code === 'CONFLICT' && e.message.includes('不在院'), `病人已出院不能發血 → 「${e.message}」`)
+    db().admissions.find((a) => a.id === adm.id).status = 'admitted'
+    await B.releaseBloodUnit(rq3.id, c4, '測試結束')
+
+    // ---------- 給藥：太早不能給（給藥、更正兩處） ----------
+    const a1 = plainAdm()
+    const doc1 = userOf(a1.doctorId)
+    await as(doc1)
+    const statIn = { admissionId: a1.id, type: 'stat', category: 'medication', drugId: 'M001', content: '', dose: 1, freq: 'STAT', route: 'PO', allowDuplicate: true }
+    const s1 = await I.addOrder(await withRxOk(statIn))
+    const s2 = await I.addOrder(await withRxOk(statIn))
+    const marOf = (orderId) => db().mar.find((m) => m.orderId === orderId)
+    await as('nurse01')
+    freezeClock()
+    try {
+      const n0 = nowStr()
+      marOf(s1.id).scheduledAt = addMinutes(n0, 61)
+      e = await errAt(() => N.executeMar(marOf(s1.id).id, 'given'))
+      ok(e.message.includes('尚未到給藥時間') && e.message.includes('60 分鐘') && marOf(s1.id).status === 'pending', `預定 61 分鐘後的藥現在給 → 「${e.message}」`)
+      await N.executeMar(marOf(s1.id).id, 'held', '病人外出檢查')
+      ok(marOf(s1.id).status === 'held', '暫停可以提前決定')
+      e = await errAt(() => N.correctMar(marOf(s1.id).id, { to: 'given', reason: '病人回來了' }))
+      ok(e.message.includes('尚未到給藥時間') && marOf(s1.id).status === 'held', `暫停後更正成已給藥也擋太早 → 「${e.message}」`)
+      marOf(s1.id).scheduledAt = addMinutes(n0, 60)
+      const cm = await N.correctMar(marOf(s1.id).id, { to: 'given', reason: '病人回來了' })
+      ok(cm.status === 'given' && cm.corrections?.length === 1, '邊界：預定時間前 60 分鐘整可以更正成已給藥')
+      marOf(s2.id).scheduledAt = addMinutes(n0, 60)
+      const gm = await N.executeMar(marOf(s2.id).id, 'given')
+      ok(gm.status === 'given' && gm.executedAt === n0, '邊界：預定時間前 60 分鐘整可以給藥')
+    } finally {
+      thawClock()
+    }
+
+    // ---------- PRN：不是有效的 PRN 不能給 ----------
+    await as(doc1)
+    const prnIn = { admissionId: a1.id, type: 'long', category: 'medication', drugId: 'M001', content: '', dose: 1, freq: 'PRN', route: 'PO', allowDuplicate: true }
+    const p1 = await I.addOrder(await withRxOk(prnIn))
+    const s3 = await I.addOrder(await withRxOk(statIn))
+    await as('nurse01')
+    e = await errAt(() => N.givePrn(s3.id, '發燒'))
+    ok(e.message.includes('不是有效的 PRN'), `臨時醫囑用 PRN 給 → 「${e.message}」`)
+    e = await errAt(() => N.givePrn(p1.id, ' '))
+    ok(!!e.fields.note, `PRN 沒寫給藥原因 → 標在原因欄（${e.message}）`)
+    await as(doc1)
+    await I.stopOrder(p1.id)
+    await as('nurse01')
+    e = await errAt(() => N.givePrn(p1.id, '發燒'))
+    ok(e.message.includes('不是有效的 PRN'), `停止的 PRN 醫囑不能給 → 「${e.message}」`)
+
+    // ---------- 管制藥殘餘量：見證逾時、見證對象不對 ----------
+    await as(doc1)
+    const mo = await I.addOrder({ admissionId: a1.id, type: 'long', category: 'medication', drugId: 'M039', content: '', dose: 0.5, freq: 'PRN', route: 'IM', allowDuplicate: true })
+    await as('nurse01')
+    const tok = await witnessOf({ purpose: 'residual', orderId: mo.id }, 'nurse02')
+    e = await later(11, () => errAt(() => N.givePrn(mo.id, '疼痛 8 分', undefined, tok)))
+    ok(e.field === 'witness' && e.message.includes('超過 10 分鐘'), `殘餘量見證超過 10 分鐘才給 → 「${e.message}」`)
+    const mm = await N.givePrn(mo.id, '疼痛 8 分', undefined, tok)
+    ok(mm.residual?.qty === 0.5 && mm.residual.witnessBy === 'U202', '10 分鐘內：同一張見證可以給（被擋的那次沒有用掉）')
+    e = await errAt(() => WT.approveWitness({ purpose: 'residual', orderId: s3.id, username: 'nurse02', password: '1234' }))
+    ok(e.message.includes('沒有殘餘量'), `不是管制藥的醫囑要殘餘量見證 → 「${e.message}」`)
+    await as(doc1)
+    await I.stopOrder(mo.id)
+    await as('nurse01')
+    e = await errAt(() => WT.approveWitness({ purpose: 'residual', orderId: mo.id, username: 'nurse02', password: '1234' }))
+    ok(e.code === 'CONFLICT' && e.message.includes('已停止或完成'), `停止的管制藥醫囑要殘餘量見證 → 「${e.message}」`)
+
+    // ---------- 第二人確認：其他對象不對、欄位 ----------
+    e = await errAt(() => WT.approveWitness({ purpose: 'transfusion', requestId: rq.id, unitId: c0, username: 'nurse02', password: '1234' }))
+    ok(e.code === 'CONFLICT' && e.message.includes('不用核對'), `輸完的血袋要輸血核對 → 「${e.message}」`)
+    const pca = db().pcas.find((p) => p.status === 'running')
+    e = await errAt(() => WT.approveWitness({ purpose: 'pca', pcaId: pca.id, stage: 'setup', username: 'nurse02', password: '1234' }))
+    ok(e.code === 'CONFLICT' && e.message.includes('已經架設'), `使用中的 PCA 要架設核對 → 「${e.message}」`)
+    ok((await WT.approveWitness({ purpose: 'pca', pcaId: pca.id, stage: 'end', username: 'nurse02', password: '1234' })).ok, '使用中的 PCA 可以做結束見證')
+    db().pcas.find((p) => p.id === pca.id).status = 'ordered'
+    e = await errAt(() => WT.approveWitness({ purpose: 'pca', pcaId: pca.id, stage: 'end', username: 'nurse02', password: '1234' }))
+    ok(e.code === 'CONFLICT' && e.message.includes('沒有在使用中'), `還沒架設的 PCA 要結束見證 → 「${e.message}」`)
+    db().pcas.find((p) => p.id === pca.id).status = 'running'
+    e = await errAt(() => WT.approveWitness({ purpose: 'wardCount', ward: wardOf(a1), username: '', password: '' }))
+    ok(e.fields.username?.includes('帳號') && e.fields.password?.includes('密碼'), `第二人帳號密碼沒填 → 一次標出（${e.fields.username}；${e.fields.password}）`)
+    await as('ph01')
+    const phLots = (drugId) => db().drugLots.filter((l) => l.drugId === drugId && l.locationId === 'LOC-PH' && l.qty > 0)
+    const fresh = db().drugs.find((d) => phLots(d.id).length && phLots(d.id).every((l) => l.expiry >= T))
+    e = await errAt(() => WT.approveWitness({ purpose: 'scrapExpired', drugId: fresh.id, locationId: 'LOC-PH', username: 'ph02', password: '1234' }))
+    ok(e.message.includes('沒有已過期的批號'), `沒有過期批號要報廢覆核（${fresh.name}）→ 「${e.message}」`)
+    e = await errAt(() => WT.approveWitness({ purpose: 'scrapQuarantine', lotId: phLots(fresh.id)[0].id, username: 'ph02', password: '1234' }))
+    ok(e.message.includes('不在待報廢區'), `不在待報廢區的批號要報廢覆核 → 「${e.message}」`)
+    const pend = db().dispenses.find((d) => d.status === 'pending')
+    if (pend) {
+      e = await errAt(() => WT.approveWitness({ purpose: 'scrapReturn', dispenseId: pend.id, items: 'x', username: 'ph02', password: '1234' }))
+      ok(e.code === 'CONFLICT' && e.message.includes('沒有可以退的藥'), `還沒發藥的調劑單要退藥報廢覆核 → 「${e.message}」`)
+    }
+    e = await errAt(() => WT.approveWitness({ purpose: '亂寫', username: 'ph02', password: '1234' }))
+    ok(e.message.includes('不支援的確認類型'), `不認得的確認類型 → 「${e.message}」`)
+
+    // ---------- 門診退藥：超過發出的批號、報廢覆核逾時 ----------
+    const encOf = (d) => db().encounters.find((x) => x.id === d.encounterId)
+    const dsp = db().dispenses.filter((d) => d.status === 'dispensed' && d.txnIds?.length && !d.returns?.length && encOf(d)?.medications.length && encOf(d).medications.every((m) => m.qty >= 2))
+    const [dA, dB] = dsp
+    // 處方上的數量比當初扣帳的多（資料不一致）：照處方數量退會超過發出的批號，要擋
+    encOf(dA).medications[0].qty += 1
+    const full = encOf(dA).medications[0].qty
+    e = await errAt(() => api.pharmacyApi.returnDispense(dA.id, { reason: '測試', lines: [{ idx: 0, qty: full }] }))
+    ok(e.code === 'CONFLICT' && e.message.includes('超過發出的批號'), `退藥數量超過發出的批號 → 「${e.message}」`)
+    encOf(db().dispenses.find((d) => d.id === dA.id)).medications[0].qty -= 1
+    const dv = await api.pharmacyApi.returnDispense(dA.id, { reason: '測試', lines: [{ idx: 0, qty: full - 1 }] })
+    const retLine = db().dispenses.find((d) => d.id === dA.id).returns.at(-1).lines[0]
+    ok(retLine.qty === full - 1 && retLine.lots.reduce((n, x) => n + x.qty, 0) === full - 1 && !!dv, `邊界：剛好退完發出的 ${full - 1}，退回的批號數量相符`)
+    const wTok = await witnessOf({ purpose: 'scrapReturn', dispenseId: dB.id, items: '測試 1' }, 'ph02')
+    e = await later(11, () => errAt(() => api.pharmacyApi.returnDispense(dB.id, { reason: '已拆封', lines: [{ idx: 0, qty: 1, scrap: true }], witness: wTok })))
+    ok(e.field === 'witness' && e.message.includes('超過 10 分鐘'), `退藥報廢覆核超過 10 分鐘 → 「${e.message}」`)
+    await api.pharmacyApi.returnDispense(dB.id, { reason: '已拆封', lines: [{ idx: 0, qty: 1, scrap: true }], witness: wTok })
+    ok(db().dispenses.find((d) => d.id === dB.id).returns.at(-1).witnessBy === 'U302', '10 分鐘內：同一張覆核可以退藥報廢（被擋的那次沒有用掉）')
+    ok(ledgerBroken(db()).length === 0, '門診退藥被擋的幾次都沒動帳：帳本對得起來')
+
+    // ---------- 住院 UD 退藥：超過當初發出的量 ----------
+    await as(doc1)
+    const ud = await I.addOrder(await withRxOk({ admissionId: a1.id, type: 'long', category: 'medication', drugId: 'M010', content: '', dose: 1, freq: 'QID', route: 'PO', allowDuplicate: true }))
+    await as('ph01')
+    await pharmOk(db().mar.filter((m) => m.orderId === ud.id).map((m) => m.id))
+    const daily = (await api.udApi.getUdWork()).daily.flatMap((g) => g.lines).find((l) => l.orderId === ud.id)
+    await udSupply('daily', daily.marIds)
+    await as(doc1)
+    await I.stopOrder(ud.id)
+    await as('nurse01')
+    const lineIdOf = () => db().udDispenses.flatMap((x) => x.lines).find((l) => l.orderId === ud.id).id
+    await api.udApi.sendBackUd([lineIdOf()])
+    await as('ph01')
+    const udLine = () => db().udDispenses.flatMap((x) => x.lines).find((l) => l.id === lineIdOf())
+    const per = udLine().perDose
+    const expected = per * daily.marIds.length
+    // 應退量比當初發出的多（資料不一致）：實收照應退也不能超過發出的批號
+    udLine().perDose = per * 2
+    e = await errAt(() => api.udApi.receiveUdReturn(lineIdOf(), { qty: expected * 2 }))
+    ok(e.code === 'CONFLICT' && e.message.includes('超過當初發出的量'), `UD 退藥超過當初發出的量 → 「${e.message}」`)
+    udLine().perDose = per
+    const ur = await api.udApi.receiveUdReturn(lineIdOf(), { qty: expected })
+    ok(ur.qty === expected && ur.txnIds.length > 0 && ledgerBroken(db()).length === 0, `邊界：實收剛好等於發出的 ${expected}，可以點收、帳本對得起來`)
+
+    // ---------- 開醫囑的輸入檢查 ----------
+    await as(doc1)
+    const acet = db().drugs.find((d) => d.id === 'M001')
+    const med = { admissionId: a1.id, type: 'long', category: 'medication', drugId: 'M001', content: '', dose: 1, freq: 'TID', route: 'PO', allowDuplicate: true }
+    e = await errAt(() => I.addOrder({ ...med, dose: 0 }))
+    ok(e.message.includes('請輸入劑量'), `劑量 0 → 「${e.message}」`)
+    e = await errAt(() => I.addOrder({ ...med, dose: acet.defaultDose * 21 }))
+    ok(e.field === 'dose' && e.message.includes('打錯'), `劑量是常用的 21 倍 → 標在劑量欄「${e.message}」`)
+    e = await errAt(() => I.addOrder({ ...med, dose: acet.defaultDose * 4 }))
+    ok(e.code === 'CONFLICT' && e.message.includes('劑量偏高'), `劑量是常用的 4 倍沒確認 → 「${e.message}」`)
+    const hi = await I.addOrder(await withRxOk({ ...med, dose: acet.defaultDose * 4, confirmHighDose: true }))
+    ok(hi.dose === acet.defaultDose * 4, '劑量偏高、醫師確認後可以開')
+    e = await errAt(() => I.addOrder({ ...med, freq: 'XYZ' }))
+    ok(e.message.includes('請選擇頻率'), `不存在的頻率 → 「${e.message}」`)
+    e = await errAt(() => I.addOrder({ ...med, freq: 'STAT' }))
+    ok(e.message.includes('STAT 請改用臨時醫囑'), `長期醫囑選 STAT → 「${e.message}」`)
+    const medOk = await withRxOk(med)
+    e = await errAt(() => I.addOrder({ ...medOk, timing: 'XX' }))
+    ok(e.field === 'timing', `服用時機亂寫 → 標在服用時機（${e.message}）`)
+    e = await errAt(() => I.addOrder({ ...med, type: 'stat', freq: 'STAT', infusion: { volumeMl: 500, rateMlH: 80 } }))
+    ok(e.field === 'infusion' && e.message.includes('長期'), `點滴開成臨時醫囑 → 「${e.message}」`)
+    e = await errAt(() => I.addOrder({ ...med, freq: 'QD', infusion: { volumeMl: 500, rateMlH: 80 } }))
+    ok(e.field === 'drugId' && e.message.includes('注射'), `點滴選口服藥 → 「${e.message}」`)
+    const nonLab = db().procedures.find((p) => p.id === 'P020')
+    e = await errAt(() => I.addOrder({ admissionId: a1.id, type: 'long', category: 'procedure', procId: nonLab.id, content: '' }))
+    ok(e.message.includes('長期的處置只能開檢驗'), `長期處置選非檢驗（${nonLab.name}）→ 「${e.message}」`)
+    e = await errAt(() => I.addOrder({ admissionId: a1.id, type: 'long', category: 'diet', content: ' ' }))
+    ok(e.message.includes('請選飲食種類'), `飲食醫囑沒選種類 → 「${e.message}」`)
+    e = await errAt(() => I.addOrder({ admissionId: a1.id, type: 'long', category: 'diet', content: '', diet: { kind: '亂寫' } }))
+    ok(e.field === 'diet', `飲食種類不在清單 → 標在飲食欄（${e.message}）`)
+    e = await errAt(() => I.addOrder({ admissionId: a1.id, type: 'stat', category: 'nursing', content: '  ' }))
+    ok(e.message.includes('請輸入醫囑內容'), `護理醫囑沒寫內容 → 「${e.message}」`)
+
+    // ---------- 會診醫師只能修改、回覆自己開的醫囑 ----------
+    const cs = db().consults.find((c) => c.id === 'CS-SEED-1')
+    const ca = db().admissions.find((a) => a.id === cs.admissionId)
+    const consultDoc = db().doctors.find((d) => d.deptId === cs.toDeptId && d.active && db().users.some((u) => u.doctorId === d.id) && (!cs.toDoctorId || d.id === cs.toDoctorId))
+    await as(userOf(ca.doctorId))
+    const mine = await I.addOrder(await withRxOk({ ...med, admissionId: ca.id, freq: 'BID' }))
+    await as('nurse01')
+    await N.queryOrder(mine.id, '頻率確認')
+    await as(userOf(consultDoc.id))
+    e = await errAt(() => I.reviseOrder(mine.id, { dose: 1, freq: 'TID', route: 'PO', reason: '調整' }))
+    ok(e.code === 'FORBIDDEN' && e.message.includes('只能修改自己開的'), `會診醫師修改主治開的醫囑 → 「${e.message}」`)
+    e = await errAt(() => I.replyOrderQuery(mine.id, '無誤'))
+    ok(e.code === 'FORBIDDEN' && e.message.includes('只能回覆自己開的'), `會診醫師回覆主治醫囑的疑問 → 「${e.message}」`)
+    const co = await I.addOrder(await withRxOk({ ...med, admissionId: ca.id, drugId: 'M010', freq: 'BID' }))
+    await as('nurse01')
+    await N.queryOrder(co.id, '劑量確認')
+    await as(userOf(consultDoc.id))
+    const coR = await I.replyOrderQuery(co.id, '劑量無誤')
+    ok(!!coR && db().ipdOrders.find((o) => o.id === co.id).queries.at(-1).resolution === 'confirmed', '會診醫師可以回覆自己開的醫囑的疑問')
+    const coV = await I.reviseOrder(co.id, { dose: 1, freq: 'TID', route: 'PO', reason: '依病況調整' })
+    ok(coV.freq === 'TID' && coV.consultId === cs.id, '會診醫師可以修改自己開的醫囑（新醫囑仍標會診）')
+
+    // ---------- 出院帶藥總量要是整數 ----------
+    await as(doc1)
+    const dsIn = { diagnosis: '測試', course: '測試', condition: '穩定', followUp: '門診追蹤', dischargeType: '改善出院' }
+    e = await errAt(() => I.saveDischargeSummary(a1.id, { ...dsIn, meds: [{ drugId: 'M001', dose: 1, freq: 'TID', route: 'PO', days: 3, qty: 8.5 }] }, false))
+    ok(e.message.includes('總量要是整數'), `出院帶藥總量 8.5 → 「${e.message}」`)
+    const ds = await I.saveDischargeSummary(a1.id, { ...dsIn, meds: [{ drugId: 'M001', dose: 1, freq: 'TID', route: 'PO', days: 3, qty: 9 }] }, false)
+    ok(ds.meds?.[0].qty === 9 && !ds.signedAt, '總量是整數的出院帶藥可以存（草稿）')
+
+    // ---------- 劑量規則：不合理的輸入 ----------
+    const DR = await load('/src/services/dose-rules.ts')
+    ok(DR.doseLevel(acet, 0) === 'ok' && DR.doseLevel(acet, -5) === 'ok' && DR.doseLevel(acet, NaN) === 'ok' && DR.doseLevel({ defaultDose: 0 }, 100) === 'ok' && DR.doseLevel({ defaultDose: undefined }, 100) === 'ok',
+      '劑量規則：0、負數、非數字的劑量或主檔沒有常用劑量，不判偏高（交給「必須大於 0」的檢查）')
+    await as('clerk01')
+  }
+  // ======== 補測 T1（結束）========
 } catch (e) {
   failed++
   console.error('\n未預期的錯誤：', e)
