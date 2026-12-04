@@ -111,16 +111,17 @@ export function checkAnesEntry(x: AnesEntryInput, ctx: { startAt: string; endAt?
     if (!any) e.sbp = '至少記一項'
     if (!e.sbp && !e.dbp && x.sbp !== undefined && x.dbp !== undefined && Number(x.dbp) >= Number(x.sbp)) e.dbp = '舒張壓要小於收縮壓'
   } else if (x.type === 'drug') {
-    const d = ANES_DRUGS[x.drug as AnesDrugKey]
+    // 用 Object.hasOwn 查表：x.drug 是 'toString' 這類物件內建名稱時，ANES_DRUGS[x.drug] 也會有值
+    const d = x.drug && Object.hasOwn(ANES_DRUGS, x.drug) ? ANES_DRUGS[x.drug as AnesDrugKey] : undefined
     if (!d) e.drug = '請選藥品'
     else if (!(Number(x.dose) > 0)) e.dose = '請填劑量'
     else if (Number(x.dose) > d.max) e.dose = `${d.label} 一次最多 ${d.max} ${d.unit}`
   } else if (x.type === 'fluid' || x.type === 'output') {
-    if (x.type === 'fluid' && !(x.fluid! in FLUID_LABEL)) e.fluid = '請選種類'
-    if (x.type === 'output' && !(x.output! in OUTPUT_LABEL)) e.output = '請選種類'
+    if (x.type === 'fluid' && !(x.fluid && Object.hasOwn(FLUID_LABEL, x.fluid))) e.fluid = '請選種類'
+    if (x.type === 'output' && !(x.output && Object.hasOwn(OUTPUT_LABEL, x.output))) e.output = '請選種類'
     if (!(Number(x.ml) > 0) || Number(x.ml) > 5000) e.ml = '請填 1–5000 mL'
   } else if (x.type === 'event') {
-    if (!(x.event! in ANES_EVENT_LABEL)) e.event = '請選事件'
+    if (!(x.event && Object.hasOwn(ANES_EVENT_LABEL, x.event))) e.event = '請選事件'
     else if (x.event === 'other' && !x.note?.trim()) e.note = '其他事件要寫內容'
   } else e.type = '請選紀錄類別'
   return e

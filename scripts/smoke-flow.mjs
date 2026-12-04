@@ -20928,9 +20928,8 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
         '麻醉用藥：劑量要大於 0、不超過每種藥的單次上限（Propofol 500 mg、Atropine 3 mg）')
       ok(!Object.keys(ak({ type: 'fluid', fluid: 'crystalloid', ml: 5000 })).length && ak({ type: 'fluid', fluid: 'crystalloid', ml: 5001 }).ml && ak({ type: 'fluid', fluid: 'crystalloid', ml: 0 }).ml && ak({ type: 'fluid', ml: 100 }).fluid === '請選種類' && !Object.keys(ak({ type: 'output', output: 'urine', ml: 1 })).length && ak({ type: 'output', output: 'sweat', ml: 1 }).output && ak({ type: 'event', event: 'other' }).note === '其他事件要寫內容' && !Object.keys(ak({ type: 'event', event: 'intubation' })).length && ak({}).type === '請選紀錄類別',
         '麻醉輸液、輸出 1–5000 mL 要選種類；「其他」事件要寫內容；沒選類別擋下')
-      // 已知問題：藥品、輸液、輸出、事件的種類用 `in` 或物件取值檢查，物件原型上的名字（toString、constructor）也會通過，
-      // 例如藥品送 'toString' 時 ANES_DRUGS['toString'] 是函式、上限 undefined，劑量怎麼填都過，會存成一筆不存在的藥
-      // ok(ak({ type: 'drug', drug: 'toString', dose: 1 }).drug && ak({ type: 'fluid', fluid: 'toString', ml: 100 }).fluid && ak({ type: 'event', event: 'constructor' }).event, '麻醉紀錄種類不認物件原型上的名字')
+      // 種類用 Object.hasOwn 查表：物件原型上的名字（toString、constructor）不能當成藥品、輸液、事件
+      ok(ak({ type: 'drug', drug: 'toString', dose: 1 }).drug && ak({ type: 'fluid', fluid: 'toString', ml: 100 }).fluid && ak({ type: 'event', event: 'constructor' }).event, '麻醉紀錄種類不認物件原型上的名字')
 
       const BS = await load('/src/services/bedside-rules.ts')
       const now = `${T} 12:00`
@@ -20948,8 +20947,8 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
       const ct = { kind: 'chestTube', side: 'right', appearance: '氣體（無液體）', volumeMl: 0, tubeSize: '28Fr' }
       ok(!bk(ct).length && bk({ ...ct, tubeSize: '' }).join() === 'tubeSize' && bk({ ...ct, labs: ['P072'] }).join() === 'labs' && !bk({ ...ct, volumeMl: 100, labs: ['P072', 'P059'] }).length && bk({ labs: ['P999'] }).join() === 'labs' && bk({}, ['血小板 30']).join() === 'bleedingNote' && !bk({ bleedingNote: '已輸血小板 12U' }, ['血小板 30']).length,
         '胸管要選尺寸；沒有引流液不能送檢、送檢項目要對；有出血風險要寫評估')
-      // 已知問題：引流量送 null 時 Number(null)＝0，會當成 0 mL 通過（只擋空字串與 undefined），胸腔穿刺可以沒填引流量就存
-      // ok(bk({ volumeMl: null }).join() === 'volumeMl', '胸腔穿刺引流量 null 也算沒填')
+      // 引流量送 null 也算沒填（Number(null) 是 0，不能當成 0 mL）
+      ok(bk({ volumeMl: null }).join() === 'volumeMl', '胸腔穿刺引流量 null 也算沒填')
     }
     await as('clerk01')
   }
