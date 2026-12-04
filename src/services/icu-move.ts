@@ -9,7 +9,7 @@ import type { IcuCategory, IcuRequest } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, addMinutes, diffDays, now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser, sessionRole, sessionUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { careRoleOf, requireCare } from './care-team'
 import { isIcuBed, releaseBed, takeBed } from './bed-work'
 import { icuSince, inIcu } from './icu-work'
@@ -19,11 +19,6 @@ import { apacheScore, bounceBacks, checkIcuRequest, checkIcuSummary, ICU_SUMMARY
 import { APACHE_CATEGORIES, apacheMortality } from './mortality-rules'
 import { afterIcuMove, apacheInputOf, icuMoveProblem, icuSummaryOf, openRequest, sofaInputOf, staysOf } from './icu-move-work'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 const canIcuAttend = () => {
   const u = sessionUser()
   const role = sessionRole()

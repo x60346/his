@@ -18,7 +18,6 @@ export const expiresOnOf = (sterilizedAt: string): string => addDays(sterilizedA
 export const biDueAt = (b: Pick<SterileBatch, 'at'>): string => addMinutes(b.at, BI_HOURS * 60)
 
 export type PackState = 'available' | 'used' | 'expired' | 'recalled' | 'withdrawn'
-export const PACK_STATE_LABEL: Record<PackState, string> = { available: '可用', used: '已使用', expired: '過期', recalled: '召回待收回', withdrawn: '已收回' }
 
 /** 包的狀態：收回、用過、召回（BI 陽性、還沒用）、過期、可用 */
 export function packState(p: Pick<InstrumentPack, 'used' | 'withdrawn' | 'expiresOn'>, b: Pick<SterileBatch, 'bi'> | undefined, today: string): PackState {

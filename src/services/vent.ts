@@ -9,7 +9,7 @@ import type { IpdOrder, VentSetting, WeanResult, WeanTrial } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { requireCare } from './care-team'
 import { checkRassTarget, checkVentSetting, cleanVentSetting, checkWean, rassLabel, ventDnrProblem, ventText, WEAN_LABEL } from './vent-rules'
 import { activeVent, intubation, rassStateOf, ventCheckState, ventOrders, weanDue, weanToday } from './vent-work'
@@ -18,11 +18,6 @@ import { activeDnr } from './flag-work'
 import { lineDayAt } from './infection-rules'
 import { stopOrderRecord } from './order-ops'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 
 export interface VentOrderView { id: string; text: string; setting: VentSetting; startAt: string; stopAt?: string; doctorName: string; acked: boolean; changeReason?: string }
 const orderOf = (o: IpdOrder): VentOrderView => ({

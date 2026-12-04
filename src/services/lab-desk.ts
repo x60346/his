@@ -8,7 +8,7 @@ import { audit, fail, must, mutate, query, requireUser, type Actor } from './htt
 import { fastingText, groupByTube, SELF_COLLECT_TUBES, specimenStage, SPECIMEN_STAGE_LABEL, TUBE_LABEL } from './specimen-rules'
 import { chunksByVolume, needsFasting, nextBarcode, opdSpecimenOf, recordFasting } from './specimen-work'
 import { pendingLabWork } from './lab-work'
-import { find, nameOf } from './views'
+import { find, nameOf, tubeOf } from './views'
 import { ageOf } from '@/utils/date'
 import { firstFreeWindow, LAB_WINDOWS, windowHolder, windowOfUser, LAB_DROP_WINDOW, LAB_WINDOW_LABEL, laneOf, laneOrders, pickNextFor, QUEUE_LANE_LABEL } from './lab-queue-rules'
 import { maskName, priorityOf, QUEUE_PRIORITY_AGE, QUEUE_PRIORITY_LABEL } from './lab-queue-rules'
@@ -16,7 +16,6 @@ import { avgWait, callsSinceReturn, queueOrder, queueStage, returnOrder, waiting
 
 /** 這位病人還沒採檢的門診檢驗（沒有檢體、或檢體被退件的） */
 const toCollect = (patientId: string) => pendingLabWork().filter((w) => w.source === 'opd' && !w.er && w.patientId === patientId && !opdSpecimenOf(w.key))
-const tubeOf = (procId: string) => find.procedure(procId)?.tube ?? 'red'
 const todayOf = () => now().slice(0, 10)
 
 export interface DeskSpecimen {

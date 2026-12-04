@@ -32,7 +32,7 @@ import ImagingReportList from '@/components/ImagingReportList.vue'
 import RequestConsultDialog from '@/pages/ipd/components/RequestConsultDialog.vue'
 import PhraseHint from '@/components/PhraseHint.vue'
 import { usePhrases } from '@/composables/usePhrases'
-import { autoQty, bookingApi, referralApi, imagingApi, labApi, CONTROLLED_LEVEL_LABEL, needsSpecialRx, consultApi, doseLevel, doseNote, masterApi, nextInQueue, opdApi, type IncomingOpdConsult, patientApi, preventApi, ServiceError, type ExpandedOrders, type ExpandedOrderSet } from '@/services'
+import { autoQty, bookingApi, referralApi, imagingApi, labApi, CONTROLLED_LEVEL_LABEL, needsSpecialRx, consultApi, defaultRxDays, doseLevel, doseNote, masterApi, orderSetDays, nextInQueue, opdApi, type IncomingOpdConsult, patientApi, preventApi, ServiceError, type ExpandedOrders, type ExpandedOrderSet } from '@/services'
 import type { EncounterDraft, HistoryItem, QueueItem } from '@/services/opd'
 import { Cancelled, useAction, useQuery } from '@/composables/useService'
 import { useToday } from '@/composables/useClock'
@@ -51,10 +51,17 @@ const isAdmin = auth.user?.role === 'admin'
 const { data: pendingReplies } = useQuery(async () => (auth.user?.role === 'doctor' ? referralApi.listPendingReferralReplies() : []))
 const replyVisitId = ref<string>()
 const replyOpen = ref(false)
-const doctorId = ref<string | number | undefined>(auth.user?.doctorId ?? 'DR01')
+const doctorId = ref<string | number | undefined>(auth.user?.doctorId)
 const { data: doctors } = useQuery(async () => (isAdmin ? masterApi.listDoctors() : []))
+// 管理員沒有自己的醫師代號：預設看清單上第一位醫師（不寫死種子代號，主檔改了也不會指到不存在的人）
+watch(doctors, (list) => {
+  if (doctorId.value === undefined && list?.length) doctorId.value = list[0].id
+})
 const todayStr = useToday() // 跨日時候診清單換成新的一天
-const { data: queue, loading: queueLoading } = useQuery(() => opdApi.listQueue({ date: todayStr.value, doctorId: String(doctorId.value) }), [doctorId, todayStr])
+const { data: queue, loading: queueLoading } = useQuery(
+  () => (doctorId.value === undefined ? Promise.resolve<QueueItem[]>([]) : opdApi.listQueue({ date: todayStr.value, doctorId: String(doctorId.value) })),
+  [doctorId, todayStr],
+)
 const counts = computed(() => {
   const q = queue.value ?? []
   return {
@@ -392,9 +399,9 @@ async function copyFrom(h: HistoryItem, only?: 'medications') {
   mergeIntoDraft(x, (only ? '已帶入處方' : '已帶入前次') + from, only)
 }
 
-// 套用組套：慢性病案件（04／08）天數用預設的 28 天，其餘照組套
+// 套用組套：天數規則在 orderSetDays（慢性病案件用 28 天，其餘照組套）
 function applySet(x: ExpandedOrderSet) {
-  const medications = x.medications.map((m) => ({ ...m, days: defaultDays.value === 28 ? 28 : m.days }))
+  const medications = x.medications.map((m) => ({ ...m, days: orderSetDays(visit.value?.caseType, m.days) }))
   mergeIntoDraft({ ...x, medications }, `已套用「${x.name}」`)
 }
 
@@ -403,7 +410,7 @@ const phrase = usePhrases()
 type TextField = 'subjective' | 'objective' | 'assessment' | 'plan'
 const onPhraseKey = (e: KeyboardEvent, field: TextField) => phrase.onKey(e, (v) => (draft.value[field] = v))
 
-const defaultDays = computed(() => (visit.value && ['04', '08'].includes(visit.value.caseType) ? 28 : 3))
+const defaultDays = computed(() => defaultRxDays(visit.value?.caseType))
 const { data: preventItems } = useQuery(() => preventApi.listPreventItems())
 
 // ---------- 預防保健：在看診頁直接登錄（以前要換到預防保健頁重找病人，血壓身高體重還要再打一次）----------

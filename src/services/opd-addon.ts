@@ -5,13 +5,12 @@ import type { Charge, PayMethod, Specimen } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, must, mutate, query, requirePermission, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, tubeOf } from './views'
 import { addonCheck, TUBE_LABEL } from './specimen-rules'
 import { checkCash, procPriceOn } from './billing'
 import { activeChargeOf, nextReceiptNo } from './money'
 
 const isLab = (procId: string) => !!find.procedure(procId)?.labItems?.length
-const tubeOf = (procId: string) => find.procedure(procId)?.tube ?? 'red'
 
 /** 這次門診可以補開檢驗嗎（今天、完成看診、已批價） */
 function addonEncounter(encounterId: string) {
