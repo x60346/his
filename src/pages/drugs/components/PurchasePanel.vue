@@ -25,7 +25,7 @@ const money = (n: number) => n.toLocaleString()
       <UEmpty v-if="!loading && !orders?.length" :icon="ShoppingCart" title="還沒有採購單" description="開單時會列出待處理的補貨申請與低於安全庫存的藥" />
       <ul v-else class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="p in orders" :key="p.id">
-          <button type="button" :class="['flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-slate-50', p.id === selectedId && '!bg-brand-50']" @click="selectedId = p.id">
+          <button type="button" :class="['list-row flex items-start gap-3', p.id === selectedId && 'list-row-active']" @click="selectedId = p.id">
             <span class="min-w-0 flex-1">
               <span class="tabular block font-medium text-slate-800">{{ p.no }}</span>
               <span class="block truncate text-xs text-slate-500">{{ p.supplier }}・{{ p.lines.length }} 項・{{ money(p.total) }} 元</span>

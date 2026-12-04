@@ -5,7 +5,7 @@
 // 住很久的可以先收期中繳款（出院結帳時扣抵，多繳的退還）；費用明細表可以印給家屬
 import { computed, ref, watch } from 'vue'
 import { BedDouble, CreditCard, Printer, Smartphone, Wallet } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState } from '@/components/ui'
 import { checkCash, chargeApi, ipdChargeApi, type IpdInterimView, type IpdStatement } from '@/services'
 import type { ChargeLine, PayMethod } from '@/types'
 import { groupIpdLines, sumLines as sumOf } from '@/utils/ipd-bill-groups'
@@ -107,7 +107,7 @@ async function openStatement() {
       <UQueryState :loading="loading && !list" :ready="!!list?.length" empty-title="沒有住院中的病人">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="x in list" :key="x.admissionId">
-            <button :class="['flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50', x.admissionId === selId && '!bg-brand-50']" @click="selId = x.admissionId">
+            <button :class="['list-row flex items-start gap-3', x.admissionId === selId && 'list-row-active']" @click="selId = x.admissionId">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ x.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ x.chartNo }}</span></span>
                 <span class="block text-xs text-slate-500">{{ x.bedNo }}・{{ x.deptName }}・住院第 {{ x.days }} 天<template v-if="x.interimPaid && !x.receiptNo">・期中已繳 {{ x.interimPaid.toLocaleString() }}</template></span>
@@ -183,7 +183,7 @@ async function openStatement() {
           <h3 class="text-sm font-semibold text-slate-700">期中繳款<span v-if="view.interim.held" class="tabular ml-2 font-normal text-slate-500">已繳 {{ money(view.interim.held) }}</span></h3>
           <UButton v-if="view.bill" size="sm" variant="secondary" :icon="Printer" :loading="loadStatement.pending.value" @click="openStatement">費用明細（給家屬）</UButton>
         </div>
-        <p v-if="view.interim.suggest" class="mt-2 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900" role="status">{{ view.interim.suggest }}（提醒條件：{{ view.interim.settings.days ? `滿 ${view.interim.settings.days} 天` : '' }}{{ view.interim.settings.days && view.interim.settings.amount ? '或' : '' }}{{ view.interim.settings.amount ? `還沒繳的達 ${view.interim.settings.amount.toLocaleString()} 元` : '' }}）</p>
+        <UNotice v-if="view.interim.suggest" tone="sky" class="mt-2" role="status">{{ view.interim.suggest }}（提醒條件：{{ view.interim.settings.days ? `滿 ${view.interim.settings.days} 天` : '' }}{{ view.interim.settings.days && view.interim.settings.amount ? '或' : '' }}{{ view.interim.settings.amount ? `還沒繳的達 ${view.interim.settings.amount.toLocaleString()} 元` : '' }}）</UNotice>
         <ul v-if="view.interim.payments.length" class="tabular mt-2 divide-y divide-slate-100 text-sm">
           <li v-for="p in view.interim.payments" :key="p.id" :class="['flex flex-wrap items-center gap-x-3 py-1.5', p.voided && 'text-slate-400 line-through']">
             <span>{{ p.at?.slice(5).replace('-', '/') }}</span><span>{{ p.receiptNo }}</span><span>{{ payMethodLabel[p.payMethod] }}</span>
@@ -208,7 +208,7 @@ async function openStatement() {
 
       <!-- 收款 -->
       <UCard v-if="view.bill" class="no-print">
-        <p v-if="view.blocked" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{{ view.blocked }}</p>
+        <UNotice v-if="view.blocked" role="status">{{ view.blocked }}</UNotice>
         <div v-else class="space-y-3">
           <p v-if="applied" class="text-sm text-slate-600">出院結帳：本次應收 <b class="tabular">{{ money(payDue) }}</b>（已扣抵期中繳款 {{ money(applied) }}）</p>
           <div class="grid grid-cols-3 gap-2">

@@ -4,7 +4,7 @@
 // 規則在服務層 discharge-rx.ts；調好才能住院結帳（ipd-charge）。
 import { computed, ref } from 'vue'
 import { AlertTriangle, CheckCheck, Printer, Undo2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UDialog } from '@/components/ui'
+import { UBadge, UButton, UCard, UDialog, UNotice } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import DrugBagLabels from '@/pages/pharmacy/components/DrugBagLabels.vue'
 import { dischargeRxApi, type DischargeRxView } from '@/services'
@@ -48,7 +48,7 @@ const print = () => window.print()
             </template>
           </span>
         </div>
-        <div v-if="r.allergyWarnings.length" class="flex items-start gap-1.5 rounded bg-red-50 px-2 py-1 text-xs text-red-800"><AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />過敏警示：{{ r.allergyWarnings.map((w) => `${w.drugName}（病人對 ${w.allergen} 過敏）`).join('、') }}</div>
+        <UNotice v-if="r.allergyWarnings.length" tone="red" class="flex items-start gap-1.5"><AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />過敏警示：{{ r.allergyWarnings.map((w) => `${w.drugName}（病人對 ${w.allergen} 過敏）`).join('、') }}</UNotice>
         <table class="tabular w-full text-sm">
           <tbody>
             <tr v-for="i in r.items" :key="i.drugId" :class="['border-t border-slate-100', i.shortage && 'bg-red-50']">

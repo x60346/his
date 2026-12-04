@@ -6,7 +6,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Pencil } from 'lucide-vue-next'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { adminApi, chargeApi, discountSummary, drugCopay, IPD_COPAY_DEFAULT, IPD_INTERIM_DEFAULT, ipdChargeApi, masterApi, pickCopay, type DiscountInput, type IdentityView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import type { CopayValues, DiscountRule, Identity } from '@/types'
@@ -140,7 +140,7 @@ const saveIpd = useAction(ipdChargeApi.saveIpdCopay, { success: (r) => `已儲�
           <UInput v-for="f in fields" :key="f.key" v-model="form[f.key]" :label="f.label" type="number" min="0" :hint="f.hint" :error="save.fieldErrors.value[f.key]" />
           <UInput v-model="from" label="生效日（空白＝今天）" type="date" :min="today()" hint="健保公告的調整通常事先公布：填生效日，當天起看診的才用新設定" :error="save.fieldErrors.value.from" />
         </div>
-        <p v-if="settings?.next" class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">已排定 {{ settings.next.from }} 起：{{ nextDiff }}（上面顯示的是今天的設定；要取消，把那天的設定改回今天的值）</p>
+        <UNotice v-if="settings?.next" class="mt-2">已排定 {{ settings.next.from }} 起：{{ nextDiff }}（上面顯示的是今天的設定；要取消，把那天的設定改回今天的值）</UNotice>
         <p class="mt-2 text-xs text-slate-500">
           已收費的收據不受影響（收據保存當時的明細）；批價依看診日——生效日前看診、之後才批價的照舊設定。
           <template v-if="settings?.updatedAt">上次修改：{{ settings.updatedAt }}</template>

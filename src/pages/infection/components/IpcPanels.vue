@@ -2,7 +2,7 @@
 // 感染管制頁的三個分頁：指標（各病房感染密度、CAUTI／CLABSI／VAP）、群聚（確認或排除）、法定傳染病（待通報、通報過的）
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { UBadge, UButton, UCard, UDialog, UQueryState, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UDialog, UEmpty, UQueryState, UTextarea } from '@/components/ui'
 import { ipcApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -55,7 +55,7 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
     <UQueryState v-else-if="mode === 'clusters'" :loading="l2 && !cl" :ready="!!cl" >
       <div v-if="cl" class="space-y-3">
         <p class="text-xs text-slate-500">同病房 14 天內兩例以上同菌種（從培養結果認得出的）或同感染部位；被判定不成立的個案不算。</p>
-        <p v-if="!cl.clusters.length" class="rounded-md border border-slate-200 bg-white px-3 py-6 text-center text-slate-400">最近 60 天沒有疑似群聚</p>
+        <UEmpty v-if="!cl.clusters.length" compact class="bg-white" title="最近 60 天沒有疑似群聚" />
         <UCard v-for="c in cl.clusters" :key="c.key">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge :tone="c.decision ? (c.decision.status === 'confirmed' ? 'red' : 'gray') : 'yellow'">{{ c.decision ? (c.decision.status === 'confirmed' ? '已確認群聚' : '已排除') : '疑似群聚・待判定' }}</UBadge>
@@ -79,7 +79,7 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
         <UCard :padded="false">
           <div class="border-b border-slate-100 px-3 py-2 font-semibold text-slate-700">待通報 {{ nf.pending.length }}</div>
           <p v-if="!nf.pending.length" class="px-3 py-4 text-center text-slate-400">沒有待通報</p>
-          <button v-for="p in nf.pending" :key="`${p.patientId}-${p.disease}`" type="button" class="block w-full border-b border-slate-100 px-3 py-2 text-left last:border-b-0 hover:bg-slate-50" @click="router.push({ name: 'ipd', query: { admission: p.admissionId } })">
+          <button v-for="p in nf.pending" :key="`${p.patientId}-${p.disease}`" type="button" class="list-row border-b border-slate-100 last:border-b-0" @click="router.push({ name: 'ipd', query: { admission: p.admissionId } })">
             <div class="flex flex-wrap items-center gap-2"><UBadge :tone="stateTone[p.state]">{{ stateText[p.state] }}</UBadge><b>{{ p.patientName }}</b><span class="text-xs text-slate-500">{{ p.ward }} {{ p.bedNo }}</span><b class="text-red-700">{{ p.label }}</b></div>
             <div class="text-xs text-slate-600">{{ p.basis }}・時限 {{ hm(p.dueAt) }}</div>
           </button>

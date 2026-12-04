@@ -59,7 +59,7 @@ const STEP: Record<string, string> = { request: '開立', approve: '核准', rej
         <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的管制性抗生素' : '最近 7 天沒有審核紀錄'">
           <ul class="divide-y divide-slate-100">
             <li v-for="x in list" :key="x.order.id">
-              <button type="button" :class="['w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50', x.order.id === selId && '!bg-brand-50']" @click="selId = x.order.id">
+              <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">
                 <div class="flex items-center gap-2">
                   <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ x.bedNo }}</span>
                   <span class="font-medium text-slate-800">{{ x.patientName }}</span>

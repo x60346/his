@@ -164,8 +164,8 @@ const dataText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) =
                 :key="e.itemCode"
                 :class="[
                   'flex flex-col rounded-lg border p-3',
-                  e.eligible ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50',
-                  planned(e.itemCode) && '!border-brand-500 ring-1 ring-brand-500',
+                  planned(e.itemCode) ? 'border-brand-500 ring-1 ring-brand-500' : e.eligible ? 'border-emerald-300' : 'border-slate-200',
+                  e.eligible ? 'bg-emerald-50/50' : 'bg-slate-50',
                 ]"
               >
                 <header class="flex items-start gap-2">

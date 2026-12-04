@@ -72,7 +72,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
           <span>等候 <b class="tabular text-base text-slate-900">{{ data.queue.waiting.length }}</b> 位</span>
           <span v-for="l in data.queue.lanes.filter((x) => x.called)" :key="l.lane" class="text-xs text-slate-500">{{ l.label }}：叫了 {{ l.called }} 位・平均等 {{ l.avgWait ?? '—' }} 分</span>
           <span>今天平均等候 <b class="tabular text-base text-slate-900">{{ data.queue.avgWait ?? '—' }}</b> 分鐘</span>
-          <a :href="screenUrl" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1 text-blue-700 hover:underline"><ExternalLink class="h-3.5 w-3.5" />候診螢幕</a>
+          <a :href="screenUrl" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1 link"><ExternalLink class="h-3.5 w-3.5" />候診螢幕</a>
         </div>
         <div class="flex flex-wrap gap-2">
           <UButton :icon="BellRing" :loading="callNext.pending.value" :disabled="!!data.queue.current || !data.queue.waiting.length" @click="callNext.run()">叫下一位</UButton>
@@ -102,7 +102,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
             <span class="min-w-0 flex-1"><b>{{ p.patientName }}</b> <span class="text-xs text-slate-500">{{ p.chartNo }}</span>
               <span class="block text-xs text-slate-600">{{ p.toPrint.flatMap((g) => g.tests).join('、') }}</span></span>
             <UBadge v-if="p.autoPriority" tone="purple">75 歲以上・優先</UBadge>
-            <select v-else v-model="prio[p.patientId]" class="form-control w-24 py-1 text-xs" aria-label="優先">
+            <select v-else v-model="prio[p.patientId]" class="form-control form-control-sm w-24" aria-label="優先">
               <option value="">一般</option><option value="disabled">身心障礙</option><option value="mobility">行動不便</option>
             </select>
             <UButton size="sm" :loading="checkIn.pending.value" @click="onCheckIn(p)">報到</UButton>
@@ -126,7 +126,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
                 <UBadge v-if="p.queue" :tone="QTONE[p.queue]">{{ p.queueLabel }}</UBadge>
                 <UBadge v-if="p.laneLabel" tone="yellow">{{ p.laneLabel }}</UBadge>
                 <UBadge v-if="p.priorityLabel" tone="purple">優先・{{ p.priorityLabel }}</UBadge>
-                <select v-else-if="p.queue && p.queue !== 'served'" class="form-control w-28 py-0.5 text-xs" aria-label="改為優先" @change="(ev) => { const v = (ev.target as HTMLSelectElement).value; if (v) setPrio.run(p.patientId, v as 'disabled' | 'mobility') }">
+                <select v-else-if="p.queue && p.queue !== 'served'" class="form-control form-control-sm w-28" aria-label="改為優先" @change="(ev) => { const v = (ev.target as HTMLSelectElement).value; if (v) setPrio.run(p.patientId, v as 'disabled' | 'mobility') }">
                   <option value="">設為優先…</option><option value="disabled">身心障礙</option><option value="mobility">行動不便</option>
                 </select>
                 <UButton v-if="p.priorityLabel && p.checkin?.priority !== 'elderly' && p.queue !== 'served'" size="sm" variant="ghost" :loading="setPrio.pending.value" @click="setPrio.run(p.patientId, null)">取消優先</UButton>

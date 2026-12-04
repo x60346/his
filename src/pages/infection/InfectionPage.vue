@@ -2,7 +2,7 @@
 // 感染管制（權限「感染管制」，示範 dr11）：全院待判定的院內感染個案（舊的在前）、最近 30 天判定過的；點一筆在右邊判定（和病人分頁同一個元件）
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { UBadge, UCard, UPageHeader, UQueryState, UTabs } from '@/components/ui'
+import { UBadge, UCard, UEmpty, UPageHeader, UQueryState, UTabs } from '@/components/ui'
 import IpcPanels from './components/IpcPanels.vue'
 import InfectionPanel from '@/components/InfectionPanel.vue'
 import { infectionApi } from '@/services'
@@ -37,7 +37,7 @@ const sel = computed(() => [...(data.value?.pending ?? []), ...(data.value?.deci
           <div v-if="data" class="text-sm">
             <div class="border-b border-slate-100 px-3 py-2 font-semibold text-slate-700">待判定 {{ data.pending.length }}</div>
             <p v-if="!data.pending.length" class="px-3 py-4 text-center text-slate-400">沒有待判定的個案</p>
-            <button v-for="c in data.pending" :key="c.id" :class="['w-full border-b border-slate-100 px-3 py-2 text-left hover:bg-slate-50', c.admissionId === picked && '!bg-brand-50']" @click="picked = c.admissionId">
+            <button v-for="c in data.pending" :key="c.id" :class="['list-row border-b border-slate-100', c.admissionId === picked && 'list-row-active']" @click="picked = c.admissionId">
               <div class="flex flex-wrap items-center gap-1.5"><UBadge tone="yellow">{{ c.label }}</UBadge><b>{{ c.patientName }}</b><span class="text-xs text-slate-500">{{ c.ward }} {{ c.bedNo }}</span></div>
               <div class="text-xs text-slate-600">發生 {{ c.onsetAt.slice(5).replace('-', '/') }}・{{ c.culture }}</div>
             </button>
@@ -53,7 +53,7 @@ const sel = computed(() => [...(data.value?.pending ?? []), ...(data.value?.deci
       <UCard v-if="sel" :title="`${sel.patientName}（${sel.ward} ${sel.bedNo}）`" :padded="false">
         <InfectionPanel :admission-id="sel.admissionId" @changed="reload" />
       </UCard>
-      <p v-else class="self-start rounded-md border border-slate-200 bg-white px-3 py-6 text-center text-sm text-slate-400">從左邊選一筆個案</p>
+      <UEmpty v-else compact class="self-start bg-white" title="從左邊選一筆個案" />
     </div>
   </div>
 </template>

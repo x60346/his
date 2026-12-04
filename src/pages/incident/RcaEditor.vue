@@ -40,8 +40,8 @@ const t = today()
     <div>
       <div class="mb-1 font-semibold text-slate-600">時間序列</div>
       <div v-for="(r, i) in form.timeline" :key="i" class="mb-1 flex flex-wrap items-center gap-1">
-        <input v-model="r.at" class="form-control w-36 px-1 py-0.5 text-xs" :disabled="ro()" placeholder="YYYY-MM-DD HH:mm" :aria-label="`第 ${i + 1} 列時間`" />
-        <input v-model="r.event" class="form-control min-w-[12rem] flex-1 px-1 py-0.5 text-xs" :disabled="ro()" placeholder="發生的事" :aria-label="`第 ${i + 1} 列事件`" />
+        <input v-model="r.at" class="form-control form-control-sm w-36" :disabled="ro()" placeholder="YYYY-MM-DD HH:mm" :aria-label="`第 ${i + 1} 列時間`" />
+        <input v-model="r.event" class="form-control form-control-sm min-w-[12rem] flex-1" :disabled="ro()" placeholder="發生的事" :aria-label="`第 ${i + 1} 列事件`" />
         <UButton v-if="!ro() && form.timeline.length > 1" size="sm" variant="ghost" :icon="Trash2" @click="form.timeline.splice(i, 1)" />
       </div>
       <UButton v-if="!ro()" size="sm" variant="ghost" :icon="Plus" @click="form.timeline.push({ at: now(), event: '' })">加一列</UButton>
@@ -49,16 +49,16 @@ const t = today()
     </div>
     <div>
       <div class="mb-1 font-semibold text-slate-600">原因分類</div>
-      <label v-for="(label, k) in RCA_CAUSE_LABEL" :key="k" class="mr-3 inline-flex items-center gap-1"><input type="checkbox" :checked="form.causes.includes(k)" :disabled="ro()" @change="toggle(k)" />{{ label }}</label>
+      <label v-for="(label, k) in RCA_CAUSE_LABEL" :key="k" class="mr-3 inline-flex items-center gap-1"><input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" :checked="form.causes.includes(k)" :disabled="ro()" @change="toggle(k)" />{{ label }}</label>
       <p v-if="save.fieldErrors.value.causes" class="text-red-600">{{ save.fieldErrors.value.causes }}</p>
     </div>
     <UTextarea v-model="form.rootCause" label="根本原因（為什麼會發生，不只是誰做錯）" :rows="2" :disabled="ro()" :error="save.fieldErrors.value.rootCause" />
     <div>
       <div class="mb-1 font-semibold text-slate-600">行動計畫</div>
       <div v-for="(p, i) in form.plans" :key="p.id ?? `n${i}`" class="mb-1 flex flex-wrap items-center gap-1">
-        <input v-model="p.action" class="form-control min-w-[12rem] flex-1 px-1 py-0.5 text-xs" :disabled="ro() || p.status === 'done'" placeholder="改善行動" :aria-label="`計畫 ${i + 1}`" />
-        <input v-model="p.owner" class="form-control w-28 px-1 py-0.5 text-xs" :disabled="ro() || p.status === 'done'" placeholder="負責人" :aria-label="`計畫 ${i + 1} 負責人`" />
-        <input v-model="p.due" type="date" class="form-control w-36 px-1 py-0.5 text-xs" :disabled="ro() || p.status === 'done'" :aria-label="`計畫 ${i + 1} 期限`" />
+        <input v-model="p.action" class="form-control form-control-sm min-w-[12rem] flex-1" :disabled="ro() || p.status === 'done'" placeholder="改善行動" :aria-label="`計畫 ${i + 1}`" />
+        <input v-model="p.owner" class="form-control form-control-sm w-28" :disabled="ro() || p.status === 'done'" placeholder="負責人" :aria-label="`計畫 ${i + 1} 負責人`" />
+        <input v-model="p.due" type="date" class="form-control form-control-sm w-36" :disabled="ro() || p.status === 'done'" :aria-label="`計畫 ${i + 1} 期限`" />
         <UBadge v-if="p.status === 'done'" tone="green">已完成 {{ p.doneAt?.slice(5, 10).replace('-', '/') }}</UBadge>
         <UBadge v-else-if="p.id && p.due < t" tone="red">過期</UBadge>
         <UButton v-if="!ro() && p.id && p.status !== 'done'" size="sm" variant="secondary" :loading="done.pending.value" @click="done.run(x.id, p.id)">完成</UButton>

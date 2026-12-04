@@ -2,7 +2,7 @@
 // 主治的事前審查：填寫（或補件）病情摘要與理由、病人同意改自費、緊急先用（寫理由）。
 // 誰能做、什麼狀態能做由服務層判斷（preauth.ts）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, UTextarea } from '@/components/ui'
 import { preAuthApi, type PreAuthView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -50,7 +50,7 @@ const errs = computed(() => (mode.value === 'fill' ? fillAct : mode.value === 's
           <div v-if="!['approved', 'rejected'].includes(p.status)" class="mt-1 flex flex-wrap justify-end gap-2">
             <UButton v-if="['draft', 'more', 'ready'].includes(p.status)" size="sm" :variant="p.status === 'ready' ? 'secondary' : 'primary'" @click="openAs(p, 'fill')">{{ p.status === 'more' ? '補件' : p.status === 'ready' ? '修改' : '填寫' }}</UButton>
             <UButton v-if="!p.selfPay && !p.opd" size="sm" variant="secondary" @click="openAs(p, 'self')">病人同意自費</UButton>
-            <UButton v-if="!p.emergency && !p.opd" size="sm" variant="ghost" class="text-red-700" @click="openAs(p, 'emergency')">緊急先用</UButton>
+            <UButton v-if="!p.emergency && !p.opd" size="sm" variant="danger-ghost" @click="openAs(p, 'emergency')">緊急先用</UButton>
           </div>
         </li>
       </ul>
@@ -58,7 +58,7 @@ const errs = computed(() => (mode.value === 'fill' ? fillAct : mode.value === 's
     <UDialog v-model="open" :title="`${mode === 'fill' ? (cur?.status === 'more' ? '補件' : '填寫送審資料') : mode === 'self' ? '病人同意自費' : '緊急先用'}：${cur?.itemName ?? ''}`" size="md" @submit="submit">
       <div class="space-y-3 text-sm">
         <template v-if="mode === 'fill'">
-          <p v-if="cur?.status === 'more'" class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">{{ cur.resultText }}</p>
+          <UNotice v-if="cur?.status === 'more'">{{ cur.resultText }}</UNotice>
           <UTextarea v-model="f.summary" label="病情摘要（診斷、相關檢查結果）" :error="errs.summary" />
           <UTextarea v-model="f.reason" label="使用理由" :error="errs.reason" />
           <UInput v-if="cur?.status === 'more'" v-model="f.note" label="補了哪些資料" :error="errs.note" />

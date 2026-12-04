@@ -4,7 +4,7 @@ import { useCan } from '@/composables/useCan'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { CreditCard, List as ListIcon, PhoneCall, Printer, Ticket, UserPlus, X, CalendarX, CalendarPlus } from 'lucide-vue-next'
 import {
-  UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, USearchSelect, USelect, UStatusBadge, UTable, UTabs, type Column,
+  UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, USearchSelect, USelect, UStatusBadge, UTable, UTabs, type Column,
 } from '@/components/ui'
 import PatientEditDialog from '@/components/PatientEditDialog.vue'
 import RegistrationSlip from '@/components/RegistrationSlip.vue'
@@ -324,24 +324,24 @@ function openIdentity(v: VisitView) {
 <template>
   <div class="space-y-4">
     <!-- 停診待通知：有人還沒通知時才出現；名單與系統管理用同一個元件 -->
-    <div v-if="pendingNotices.length" class="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+    <UNotice v-if="pendingNotices.length" class="flex items-center gap-3">
       <PhoneCall class="h-4 w-4 shrink-0" />
       <span class="min-w-0 flex-1">
         停診待通知 <b class="tabular">{{ pendingNotices.length }}</b> 位
         <span class="text-xs text-amber-800">（{{ noticeSessions }}）</span>
       </span>
       <UButton size="sm" variant="secondary" @click="noticesOpen = true">開啟名單</UButton>
-    </div>
+    </UNotice>
     <UDialog v-model="noticesOpen" title="停診通知" size="lg"><SuspendNotices /></UDialog>
     <!-- 預約未到：要追的還沒結案時出現 -->
-    <div v-if="noShowsToFollow.length" class="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+    <UNotice v-if="noShowsToFollow.length" class="flex items-center gap-3">
       <PhoneCall class="h-4 w-4 shrink-0" />
       <span class="min-w-0 flex-1">
         預約未到待追蹤 <b class="tabular">{{ noShowsToFollow.length }}</b> 位
         <span class="text-xs text-amber-800">（{{ [...new Set(noShowsToFollow.map((x) => x.kindLabel))].join('、') }}）</span>
       </span>
       <UButton size="sm" variant="secondary" @click="noShowOpen = true">開啟名單</UButton>
-    </div>
+    </UNotice>
     <div v-else-if="canNotify && noShows?.length" class="flex justify-end">
       <UButton size="sm" variant="ghost" :icon="PhoneCall" @click="noShowOpen = true">預約未到（{{ noShows.length }}）</UButton>
     </div>
@@ -403,12 +403,12 @@ function openIdentity(v: VisitView) {
                 </div>
               </div>
             </div>
-            <div v-if="debtTotal" class="tabular mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900" role="status">
+            <UNotice v-if="debtTotal" class="tabular mt-2" role="status">
               尚欠 {{ debtTotal.toLocaleString() }} 元（{{ debts!.length }} 筆，最早 {{ debts![0].date.slice(5).replace('-', '/') }}）。可照常掛號，批價時一併收回。
-            </div>
-            <div v-if="admittedNow && admittedNow.patientId === patient.id" class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900" role="status">
+            </UNotice>
+            <UNotice v-if="admittedNow && admittedNow.patientId === patient.id" class="mt-2" role="status">
               目前住院中：{{ admittedNow.bed?.ward }} {{ admittedNow.bed?.bedNo }}（第 {{ admittedNow.days }} 天，{{ admittedNow.doctorName }}）。如需掛門診請確認。
-            </div>
+            </UNotice>
             <div v-if="upcoming?.length" class="mt-2 border-t border-brand-100 pt-2 text-xs text-slate-600">
               <div class="mb-0.5 font-medium">已有預約：</div>
               <!-- 病人來電取消或換時間：直接在這裡處理，不必到下方清單換日期再找人 -->
@@ -416,7 +416,7 @@ function openIdentity(v: VisitView) {
                 <span class="min-w-0 flex-1">{{ u.date.slice(5).replace('-', '/') }}（{{ weekdayLabel(u.date) }}）{{ periodLabel[u.period] }} {{ u.deptName }} {{ u.doctorName }} 第 {{ u.seqNo }} 號</span>
                 <span v-if="u.checkedInAt && u.date === today()" class="shrink-0 text-emerald-700">已報到</span>
                 <button v-else-if="u.canCheckIn" type="button" class="shrink-0 font-medium text-emerald-700 hover:underline" :disabled="checkIn.pending.value" @click="checkIn.run(u.id)">報到</button>
-                <button type="button" class="shrink-0 text-brand-600 hover:underline" @click="startReschedule(u)">改期</button>
+                <button type="button" class="shrink-0 link" @click="startReschedule(u)">改期</button>
                 <button type="button" class="shrink-0 text-red-600 hover:underline" @click="onCancel(u)">退掛</button>
               </div>
             </div>
@@ -478,10 +478,10 @@ function openIdentity(v: VisitView) {
 
         <UCard :title="rescheduling ? '3. 確認改期' : '3. 確認掛號'" class="xl:col-start-1 xl:row-start-2">
           <div class="space-y-3">
-            <div v-if="rescheduling" class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <UNotice v-if="rescheduling" class="flex items-start gap-2">
               <span class="min-w-0 flex-1">改期中：原 {{ rescheduling.date.slice(5).replace('-', '/') }} {{ periodLabel[rescheduling.period] }} {{ rescheduling.doctorName }} 第 {{ rescheduling.seqNo }} 號<br /><span class="text-xs">請在步驟 2 選新的診次</span></span>
               <button type="button" class="shrink-0 text-amber-700 hover:text-amber-900" aria-label="取消改期" @click="rescheduling = undefined"><X class="h-4 w-4" /></button>
-            </div>
+            </UNotice>
             <div class="rounded-md bg-slate-50 px-3 py-2 text-sm">
               <template v-if="selectedSession">
                 {{ selectedSession.date }}（{{ weekdayLabel(selectedSession.date) }}）{{ periodLabel[selectedSession.period] }}<br />
@@ -495,7 +495,7 @@ function openIdentity(v: VisitView) {
             </div>
             <p v-if="lastCaseHint" class="-mt-1 flex items-center gap-2 text-xs text-amber-700">
               {{ lastCaseHint }}
-              <button type="button" class="text-brand-600 underline-offset-2 hover:underline" @click="caseType = lastCase!.caseType">改用 {{ lastCase!.caseType }}</button>
+              <button type="button" class="link" @click="caseType = lastCase!.caseType">改用 {{ lastCase!.caseType }}</button>
             </p>
             <div v-if="eligibleItems.length">
               <div class="mb-1 text-xs font-medium text-slate-600">可加做預防保健（資格由系統判斷）</div>
@@ -538,7 +538,7 @@ function openIdentity(v: VisitView) {
               <UCheckbox v-model="checkInNow">病人已在櫃台（掛號同時報到）</UCheckbox>
               <p v-if="!checkInNow" class="mt-0.5 text-xs text-amber-700">電話或網路預約：病人到院時，在下方清單或病人卡上按「報到」，醫師才會叫到他。</p>
             </div>
-            <p v-if="!can('visit.register')" class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">本院的掛號由掛號批價人員辦理（系統管理 → 權限）。</p>
+            <UNotice v-if="!can('visit.register')">本院的掛號由掛號批價人員辦理（系統管理 → 權限）。</UNotice>
             <UButton v-else block :icon="Ticket" :disabled="!canRegister || (!!rescheduling && sessionId === rescheduling.sessionId)" :loading="register.pending.value || reschedule.pending.value" @click="submit">{{ rescheduling ? '改期到此診' : '掛號' }}</UButton>
           </div>
         </UCard>

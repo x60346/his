@@ -4,7 +4,7 @@
 // 長期排程的藥通過才會出現在調劑清單；臨時、需要時先給後審。規則都在服務層 pharm.ts
 import { computed, ref, watch } from 'vue'
 import { Check, MessageCircleQuestion } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UEmpty, UQueryState, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UEmpty, UNotice, UQueryState, UTabs, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { pharmApi, type PharmItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -49,7 +49,7 @@ const RES = { kept: '維持原醫囑', modified: '已修改', stopped: '已停�
       <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的醫囑' : tab === 'queried' ? '沒有等醫師回覆的疑義' : '最近 24 小時沒有通過的'">
         <ul class="divide-y divide-slate-100">
           <li v-for="x in list" :key="x.order.id">
-            <button type="button" :class="['w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50', x.order.id === selId && '!bg-brand-50']" @click="selId = x.order.id">
+            <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">
               <div class="flex items-center gap-2">
                 <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ x.bedNo }}</span>
                 <span class="font-medium text-slate-800">{{ x.patientName }}</span>
@@ -78,7 +78,7 @@ const RES = { kept: '維持原醫囑', modified: '已修改', stopped: '已停�
         <div class="mt-1 text-xs text-slate-600">{{ item.renal }}</div>
       </UCard>
       <UCard :title="`${item.order.content}　每次 ${item.order.dose} ${item.order.unit} ${item.order.freq} ${item.order.route}`" :subtitle="`${typeLabel(item)}醫囑・${item.order.doctorName} ${item.order.startAt.slice(5).replace('-', '/')} 開立${item.order.replacesText ? `・修改自 ${item.order.replacesText}` : ''}`">
-        <p v-if="item.givenBeforeReview" class="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">先給後審：已給 {{ item.givenBeforeReview }} 劑</p>
+        <UNotice v-if="item.givenBeforeReview" class="mb-2">先給後審：已給 {{ item.givenBeforeReview }} 劑</UNotice>
         <p v-if="!item.issues.length" class="text-sm text-emerald-700">系統沒有找到問題（過敏、交互作用、重複、劑量、腎功能）。</p>
         <ul v-else class="space-y-1.5">
           <li v-for="(i, k) in item.issues" :key="k" :class="['rounded border px-2 py-1 text-sm', i.level === 'severe' ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900']">

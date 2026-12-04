@@ -2,7 +2,7 @@
 // 主治：我主治的出院病人，病歷還沒完成的（出院後 14 天內要完成：出院病摘簽署、手術紀錄、死亡證明書、會診回覆、每天的病程紀錄）。
 // 缺什麼、期限、逾期由服務層判斷（record-audit.ts）；病程紀錄缺的日期在這裡直接補寫，其他到各自的頁面補
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { recordAuditApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -54,7 +54,7 @@ async function submitLate() {
     </UQueryState>
     <UDialog v-model="lateOpen" :title="`補寫病程紀錄：${late?.patientName ?? ''}`" size="md" @submit="submitLate">
       <div class="space-y-3 text-sm">
-        <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">補寫的紀錄會標「補寫」，時間記現在（不是補的那天）；請依當天的病況與檢查結果寫。</p>
+        <UNotice>補寫的紀錄會標「補寫」，時間記現在（不是補的那天）；請依當天的病況與檢查結果寫。</UNotice>
         <USelect v-model="f.forDate" label="補哪一天" :options="(late?.dates ?? []).map((d) => ({ label: d, value: d }))" :error="act.fieldErrors.value.forDate" />
         <UTextarea v-model="f.subjective" label="S 主觀" :rows="2" />
         <UTextarea v-model="f.objective" label="O 客觀" :rows="2" />
