@@ -36,7 +36,7 @@ const dot = (z: number) => (Math.abs(z) > 3 ? 'fill-red-600' : Math.abs(z) > 2 ?
       <UCard :padded="false" class="self-start" title="今日品管">
         <ul class="divide-y divide-slate-100">
           <li v-for="x in data.analytes" :key="x.code">
-            <button type="button" :class="['flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-slate-50', x.code === sel && '!bg-brand-50']" @click="sel = x.code">
+            <button type="button" :class="['list-row flex items-center gap-2 text-sm', x.code === sel && 'list-row-active']" @click="sel = x.code">
               <span class="font-medium">{{ x.name }}</span>
               <UBadge :tone="ST[x.status].tone" class="ml-auto">{{ ST[x.status].t }}</UBadge>
             </button>

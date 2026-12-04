@@ -75,7 +75,7 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
                 <tr v-for="day in r.days" :key="day.date" class="border-t border-slate-100">
                   <td class="tabular whitespace-nowrap px-3 py-1.5 font-medium text-slate-700" :title="day.hoursText">{{ day.date.slice(5).replace('-', '/') }}（{{ wd(day.date) }}）</td>
                   <td v-for="c in day.cells" :key="c.deptId" class="px-2 py-1">
-                    <select v-if="r.canEdit && day.date >= today()" class="form-control min-w-[5.5rem] py-0.5 text-xs" :value="c.userId ?? ''" :aria-label="`${day.date} ${r.depts.find((d) => d.id === c.deptId)?.name}`" @change="set.run({ date: day.date, deptId: c.deptId, userId: ($event.target as HTMLSelectElement).value })">
+                    <select v-if="r.canEdit && day.date >= today()" class="form-control form-control-sm min-w-[5.5rem]" :value="c.userId ?? ''" :aria-label="`${day.date} ${r.depts.find((d) => d.id === c.deptId)?.name}`" @change="set.run({ date: day.date, deptId: c.deptId, userId: ($event.target as HTMLSelectElement).value })">
                       <option value="">（沒排）</option>
                       <option v-for="doc in r.depts.find((d) => d.id === c.deptId)?.doctors ?? []" :key="doc.id" :value="doc.id">{{ doc.name }}</option>
                     </select>

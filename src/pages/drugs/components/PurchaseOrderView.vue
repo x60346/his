@@ -8,7 +8,7 @@
 import { useCan } from '@/composables/useCan'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, PackageCheck, Plus, Send, Trash2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import ReceiveStockDialog from '@/components/ReceiveStockDialog.vue'
 import { masterApi, purchaseApi, purchaseTotal, type PurchaseLineView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -146,7 +146,7 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
         <UButton v-if="po?.status === 'ordered' && anyReceived" size="sm" variant="ghost" @click="openReason('close')">短交結案</UButton>
         <UButton v-if="po && ['draft', 'pending', 'ordered'].includes(po.status) && !anyReceived" size="sm" variant="ghost" @click="openReason('cancel')">取消採購單</UButton>
       </header>
-      <p v-if="po?.status === 'pending' && role !== 'admin'" class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">待管理員核准；核准後才算正式訂購，貨到了在這裡對品項入庫。</p>
+      <UNotice v-if="po?.status === 'pending' && role !== 'admin'">待管理員核准；核准後才算正式訂購，貨到了在這裡對品項入庫。</UNotice>
 
       <!-- 草稿：可編輯 -->
       <template v-if="editable">

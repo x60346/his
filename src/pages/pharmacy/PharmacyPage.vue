@@ -5,7 +5,7 @@ import RxAlertList from '@/components/RxAlertList.vue'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 import { computed, ref, watch } from 'vue'
 import { AlertTriangle, CheckCheck, ClipboardCheck, PackagePlus, Printer, Undo2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UQueryState, UStatusBadge, UTabs } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState, UStatusBadge, UTabs } from '@/components/ui'
 import PatientBanner from '@/components/PatientBanner.vue'
 import DrugBagLabels from './components/DrugBagLabels.vue'
 import RestockRequestDialog from '@/components/RestockRequestDialog.vue'
@@ -158,7 +158,7 @@ const print = () => window.print()
       <ul class="max-h-[calc(100vh-15rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="(x, i) in list" :key="x.id">
           <div v-if="isCarried(x) && (i === 0 || !isCarried(list[i - 1]))" class="bg-slate-50 px-3 py-1 text-xs font-medium text-slate-500">前幾日未領</div>
-          <button :class="['flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50', x.id === selectedId && '!bg-brand-50']" @click="selectedId = x.id">
+          <button :class="['list-row flex items-center gap-3', x.id === selectedId && 'list-row-active']" @click="selectedId = x.id">
             <span class="tabular w-10 text-center leading-tight">
               <span v-if="createdDay(x) !== date" class="block text-[11px] font-medium text-slate-500">{{ createdDay(x).slice(5).replace('-', '/') }}</span>
               <span class="text-2xl font-bold text-brand-600">{{ x.pickupNo }}</span>
@@ -189,27 +189,27 @@ const print = () => window.print()
       </PatientBanner>
 
       <!-- 處方箋逾有效期：只提醒、不擋（規則 rx-rules）；發藥時稽核會記下 -->
-      <div v-if="d.rxExpired" class="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+      <UNotice v-if="d.rxExpired" class="flex items-start gap-2" role="status">
         <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <div class="font-semibold">處方箋已逾有效期（{{ d.date.slice(5).replace('-', '/') }} 開立，有效至 {{ d.rxValidUntil.slice(5).replace('-', '/') }}）</div>
           <div>請確認病人目前狀況，必要時請醫師重新開立；系統不擋發藥，發藥紀錄會註明逾期。</div>
         </div>
-      </div>
+      </UNotice>
       <!-- 多重把關：醫師開藥時已提醒過，藥師這一關再顯示一次 -->
-      <div v-if="d.allergyWarnings.length" class="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <UNotice v-if="d.allergyWarnings.length" tone="red" class="flex items-start gap-2">
         <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <div class="font-semibold">過敏警示：請確認醫師已評估後再調劑</div>
           <div v-for="w in d.allergyWarnings" :key="w.drugId">{{ w.drugName }}：病人對 {{ w.allergen }} 過敏</div>
         </div>
-      </div>
+      </UNotice>
 
       <RxAlertList :alerts="d.rxAlerts" title="用藥提醒（醫師開立時已確認）" />
 
       <UCard :padded="false">
         <template #title>
-          <div class="text-sm font-semibold text-slate-800">處方內容<span v-if="d.refillSeq" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">慢箋第 {{ d.refillSeq }} 次</span><span v-if="d.specialRx" class="ml-2 rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-800">管制藥專用處方箋</span></div>
+          <div class="text-sm font-semibold text-slate-800">處方內容<span v-if="d.refillSeq" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">慢箋第 {{ d.refillSeq }} 次</span><span v-if="d.specialRx" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">管制藥專用處方箋</span></div>
           <div class="text-xs text-slate-500">{{ d.deptName }}・{{ d.doctorName }}｜診斷：{{ d.diagnoses.join('、') }}</div>
         </template>
         <table class="tabular w-full text-sm">
@@ -258,11 +258,11 @@ const print = () => window.print()
       </UCard>
 
       <!-- 錯誤訊息不只說「錯了」，也告訴使用者下一步 -->
-      <div v-if="shortages.length && dispenseOpen(d)" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+      <UNotice v-if="shortages.length && dispenseOpen(d)">
 {{ shortages.map((s) => s.drugName).join('、') }} 庫存不足，無法{{ d.status === 'pending' ? '核對' : '發藥' }}。
         <template v-if="shortages.every((s) => s.restock?.includesThis)">已申請補貨，{{ arrive }}即可{{ d.status === 'pending' ? '核對' : '發藥' }}；也可以請醫師改開替代藥。</template>
         <template v-else>請按該列的「申請補貨」，或聯絡醫師更換藥品。</template>
-      </div>
+      </UNotice>
 
       <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3">
         <span class="text-xs text-slate-500">
@@ -296,7 +296,7 @@ const print = () => window.print()
         <ul v-if="scanStat.mismatches.length" class="space-y-0.5 text-xs text-red-800">
           <li v-for="m in scanStat.mismatches" :key="m.id">{{ m.at.slice(11) }} 領藥號 {{ m.pickupNo }} {{ m.patientName }}：{{ m.message }}（{{ m.pharmacistName }}）
             <span v-if="m.reported" class="text-slate-500">已通報</span>
-            <RouterLink v-else :to="{ name: 'incidents', query: { fromScan: m.id } }" class="text-blue-700 underline">通報病安事件</RouterLink></li>
+            <RouterLink v-else :to="{ name: 'incidents', query: { fromScan: m.id } }" class="link">通報病安事件</RouterLink></li>
         </ul>
       </div>
     </UDialog>

@@ -72,8 +72,8 @@ async function submit() {
           <tr v-for="i in OPD_REVIEW_ITEMS" :key="i.key" class="border-b border-slate-100">
             <td class="py-1">{{ i.label }}</td>
             <td class="w-40 text-right">
-              <label class="mr-3"><input v-model="f.items[i.key]" type="radio" :name="i.key" :value="true" /> 符合</label>
-              <label><input v-model="f.items[i.key]" type="radio" :name="i.key" :value="false" /> 不符合</label>
+              <label class="mr-3"><input v-model="f.items[i.key]" type="radio" :name="i.key" :value="true" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" /> 符合</label>
+              <label><input v-model="f.items[i.key]" type="radio" :name="i.key" :value="false" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" /> 不符合</label>
             </td>
           </tr>
         </table>

@@ -52,7 +52,7 @@ const canCreate = computed(() => auth.user?.role === 'pharmacist')
       <UEmpty v-if="!loading && !sheets?.length" :icon="ClipboardList" title="還沒有盤點單" description="建立後列印清點表，照架上實物填數量（看不到帳上數量）" />
       <ul v-else class="divide-y divide-slate-100">
         <li v-for="s in sheets" :key="s.id">
-          <button type="button" :class="['flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-slate-50', s.id === selectedId && '!bg-brand-50']" @click="selectedId = s.id">
+          <button type="button" :class="['list-row flex items-start gap-3', s.id === selectedId && 'list-row-active']" @click="selectedId = s.id">
             <span class="min-w-0 flex-1">
               <span class="tabular block font-medium text-slate-800">{{ s.no }}</span>
               <span class="block text-xs text-slate-500">{{ s.scopeText }}・{{ s.total }} 批・{{ s.createdByName }} {{ s.createdAt.slice(5, 16).replace('-', '/') }}</span>

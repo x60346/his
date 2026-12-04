@@ -3,7 +3,7 @@
 // 右邊逐項登打 → 即時標示偏高偏低、危急（同一個 lab-rules.judgeLab）→ 發報告。已發出的只能「更正」：寫原因、留舊值，醫師要重新確認。
 import { computed, ref, watch } from 'vue'
 import { FlaskConical, Pencil, Send } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UEmpty, UInput, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UEmpty, UInput, UNotice, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
 import { judgeLab, LAB_FLAG_TEXT, labApi } from '@/services'
 import type { Gender, LabFlag, LabItemDef } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -129,7 +129,7 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
       <UQueryState v-if="tab === 'work'" :loading="loading && !work" :ready="!!work?.length" empty-title="沒有待檢驗的項目" empty-description="門診批價後、住院採檢後會出現在這裡">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="w in work" :key="w.key">
-            <button :class="['flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50', w.key === selKey && '!bg-brand-50', blocked(w) && 'opacity-60']" @click="selKey = w.key">
+            <button :class="['list-row flex items-start gap-3', w.key === selKey && 'list-row-active', blocked(w) && 'opacity-60']" @click="selKey = w.key">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ w.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ w.chartNo }}</span></span>
                 <span class="block text-sm text-slate-700">{{ w.procName }}</span>
@@ -148,7 +148,7 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
       <UQueryState v-else :loading="doneLoading && !done" :ready="!!done?.length" empty-title="這天沒有發出或更正的報告">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="r in done" :key="r.id">
-            <button :class="['flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50', r.id === selId && '!bg-brand-50']" @click="selId = r.id">
+            <button :class="['list-row flex items-start gap-3', r.id === selId && 'list-row-active']" @click="selId = r.id">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ r.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ r.chartNo }}</span></span>
                 <span class="block text-sm text-slate-700">{{ r.procName }}</span>
@@ -177,10 +177,10 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
         </div>
       </template>
       <div v-if="item?.awaitingCollection" class="mx-4 mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600" role="status">{{ item.source === 'opd' ? '病人還沒在抽血櫃台採檢（或還沒交回檢體）' : '護理師還沒採檢（臨時醫囑還沒執行）' }}，採檢、收件後才能登打。</div>
-      <div v-else-if="item && item.awaitingReceipt !== undefined" class="mx-4 mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">檢體已採檢（條碼 {{ item.awaitingReceipt }}），請先在「檢體待收件」收件後才能登打。</div>
-      <div v-else-if="item?.awaitingPayment" class="mx-4 mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">門診加做（自費，條碼 {{ item.addon }}）：病人還沒到批價補繳，繳完才能發報告。</div>
-      <div v-else-if="item?.analyzerHeld" class="mx-4 mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" role="status">儀器結果沒通過自動審核，請到上方「儀器」分頁確認發出或重測。</div>
-      <div v-if="report?.needsAck" class="mx-4 mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">醫師還沒確認（{{ report.hasCritical ? '危急值' : '更正過' }}）：已出現在醫師首頁。</div>
+      <UNotice v-else-if="item && item.awaitingReceipt !== undefined" class="mx-4 mt-3" role="status">檢體已採檢（條碼 {{ item.awaitingReceipt }}），請先在「檢體待收件」收件後才能登打。</UNotice>
+      <UNotice v-else-if="item?.awaitingPayment" class="mx-4 mt-3" role="status">門診加做（自費，條碼 {{ item.addon }}）：病人還沒到批價補繳，繳完才能發報告。</UNotice>
+      <UNotice v-else-if="item?.analyzerHeld" tone="red" class="mx-4 mt-3" role="status">儀器結果沒通過自動審核，請到上方「儀器」分頁確認發出或重測。</UNotice>
+      <UNotice v-if="report?.needsAck" class="mx-4 mt-3" role="status">醫師還沒確認（{{ report.hasCritical ? '危急值' : '更正過' }}）：已出現在醫師首頁。</UNotice>
       <div v-else-if="report?.ackAt" class="mx-4 mt-3 text-xs text-slate-500">醫師 {{ report.ackByName }} 已於 {{ whenText(report.ackAt) }} 確認</div>
 
       <!-- 細菌培養：結構化登打（檢體、菌種、藥敏）與報告 -->
@@ -225,9 +225,9 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
       </div>
 
       <div class="space-y-2 border-t border-slate-100 px-4 py-3">
-        <p v-if="editable && criticalNow.length" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-800" role="alert">
+        <UNotice v-if="editable && criticalNow.length" tone="red" class="font-medium" role="alert">
           危急值：{{ criticalNow.map((d) => d.name).join('、') }}。發出後會立即出現在醫師首頁，請同時電話通知開立醫師。
-        </p>
+        </UNotice>
         <UTextarea v-if="correcting" v-model="reason" label="更正原因" :rows="2" placeholder="例：檢體溶血重驗、登打錯誤" required :error="errors.reason" />
         <div v-if="!isCulture" class="flex justify-end gap-2">
           <UButton v-if="item && !blocked(item)" :icon="Send" :loading="submit.pending.value" @click="onSubmit">發報告</UButton>

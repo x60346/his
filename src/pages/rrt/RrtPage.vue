@@ -49,7 +49,7 @@ const toIpd = (id: string) => router.push({ name: 'ipd', query: { admission: id 
           <div v-for="c in data.pending" :key="c.id" class="border-b border-slate-100 px-4 py-3 text-sm last:border-b-0">
             <div class="flex flex-wrap items-center gap-2">
               <UBadge tone="red">{{ c.trigger === 'auto' ? `NEWS2 ${c.score}` : '手動呼叫' }}</UBadge>
-              <button type="button" class="font-semibold text-brand-700 hover:underline" @click="toIpd(c.admissionId)">{{ c.patientName }}</button>
+              <button type="button" class="font-semibold link" @click="toIpd(c.admissionId)">{{ c.patientName }}</button>
               <span class="text-xs text-slate-500">{{ c.ward }} {{ c.bedNo }}・{{ c.diagnosis }}</span>
               <span :class="['ml-auto text-xs', (c.waitedMin ?? 0) > 15 ? 'font-semibold text-red-600' : 'text-slate-500']">{{ at(c.calledAt) }} {{ c.calledByName }}呼叫・等了 {{ c.waitedMin }} 分鐘</span>
             </div>
@@ -66,7 +66,7 @@ const toIpd = (id: string) => router.push({ name: 'ipd', query: { admission: id 
             <div v-for="c in data.recent" :key="c.id" class="border-t border-slate-100 py-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="tabular">{{ at(c.assessedAt) }}</span>
-                <button type="button" class="font-semibold text-brand-700 hover:underline" @click="toIpd(c.admissionId)">{{ c.patientName }}</button>
+                <button type="button" class="font-semibold link" @click="toIpd(c.admissionId)">{{ c.patientName }}</button>
                 <span>{{ c.trigger === 'auto' ? `NEWS2 ${c.score} 分` : '手動' }}・{{ c.responseMin }} 分鐘到場・{{ c.assessedByName }}</span>
                 <UBadge :tone="c.disposition === 'icu' ? 'red' : 'gray'">{{ RRT_DISPOSITION_LABEL[c.disposition!] }}</UBadge>
                 <UBadge v-if="c.icuRequestStatus" tone="blue">{{ icuText[c.icuRequestStatus] }}</UBadge>

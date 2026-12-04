@@ -2,7 +2,7 @@
 // 疾病分類編碼審查（病歷管理師，權限「疾病分類」）：出院後看病摘與手術紀錄，確認或修改主診斷與次診斷；
 // 改了要寫理由，修改前後的 DRG 試算一起看。審查過的住院才能申報。規則與 DRG 都在服務層（coding.ts）
 import { computed, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UPageHeader, UQueryState, USearchSelect, UTabs } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UPageHeader, UQueryState, USearchSelect, UTabs } from '@/components/ui'
 import SecondaryDxEditor from '@/components/SecondaryDxEditor.vue'
 import RecordAuditPanel from './RecordAuditPanel.vue'
 import OpdReviewPanel from './OpdReviewPanel.vue'
@@ -82,7 +82,7 @@ async function submit() {
           <div v-if="cur.surgeries.length" class="mt-1">手術：{{ cur.surgeries.join('；') }}</div>
           <div v-if="cur.coded" class="mt-1">現在的編碼：{{ cur.mainDiagnosis }}<template v-if="cur.secondary.length">；次：{{ cur.secondary.map((s) => s.icd).join('、') }}</template>（{{ cur.coded.byName }} {{ cur.coded.at.slice(5).replace('-', '/') }}）</div>
         </div>
-        <p v-if="cur.claimed" class="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">這筆 {{ cur.claimed.month }} 已經申報：原申報不動，改碼後的點數差額會列在 {{ cur.claimed.supplementMonth ?? '下一個還沒送的月份' }} 的住院申報「補報」</p>
+        <UNotice v-if="cur.claimed">這筆 {{ cur.claimed.month }} 已經申報：原申報不動，改碼後的點數差額會列在 {{ cur.claimed.supplementMonth ?? '下一個還沒送的月份' }} 的住院申報「補報」</UNotice>
         <div>
           <div class="text-sm font-medium text-slate-700">主診斷：<b class="tabular">{{ f.mainLabel }}</b></div>
           <USearchSelect placeholder="改主診斷：輸入 ICD 代碼或名稱" :search="(kw) => masterApi.searchIcd(kw)" :item-key="(c: IcdCode) => c.code" :item-label="(c: IcdCode) => `${c.code}　${c.name}`" @select="(c: IcdCode) => { f.mainIcd = c.code; f.mainLabel = `${c.code} ${c.name}` }" />

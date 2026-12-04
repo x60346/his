@@ -49,7 +49,7 @@ const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '')
         <UEmpty v-if="!rows.length" :icon="Truck" title="還沒有供應商" description="採購單只能選這裡有的供應商" />
         <ul v-else class="max-h-[calc(100vh-16rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="s in rows" :key="s.id">
-            <button type="button" :class="['flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-slate-50', s.id === selectedId && '!bg-brand-50', !s.active && 'text-slate-400']" @click="selectedId = s.id">
+            <button type="button" :class="['list-row flex items-start gap-3', s.id === selectedId && 'list-row-active', !s.active && 'text-slate-400']" @click="selectedId = s.id">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium">{{ s.name }}</span>
                 <span class="tabular block text-xs text-slate-500">

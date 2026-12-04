@@ -4,7 +4,7 @@
 // 異動紀錄就是「庫存為什麼是這個數字」的答案：每一筆增減都查得到時間、人、單據、原因。
 import { computed, ref } from 'vue'
 import { ClipboardList, PackagePlus, Trash2 } from 'lucide-vue-next'
-import { UBadge, UBarChart, UButton, UDialog, UInput, UQueryState, type BarDatum } from '@/components/ui'
+import { UBadge, UBarChart, UButton, UDialog, UInput, UNotice, UQueryState, type BarDatum } from '@/components/ui'
 import WitnessDialog from '@/components/WitnessDialog.vue'
 import ReceiveStockDialog from '@/components/ReceiveStockDialog.vue'
 import RestockRequestDialog from '@/components/RestockRequestDialog.vue'
@@ -97,7 +97,7 @@ function onScrapApproved(token: string) {
       </header>
 
       <!-- 待到貨的補貨申請：貨到了按「到貨入庫」（批號、效期照實物填），到齊自動結案 -->
-      <section v-if="restock" class="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+      <UNotice v-if="restock" tone="sky">
         <div class="flex flex-wrap items-center gap-2">
           <UBadge tone="blue">補貨待到貨</UBadge>
           <span>申請 <b class="tabular">{{ restock.qty }}</b><template v-if="restock.receivedQty">・已到 {{ restock.receivedQty }}・尚欠 <b class="tabular">{{ restock.outstanding }}</b></template> {{ row.unit }}</span>
@@ -115,11 +115,11 @@ function onScrapApproved(token: string) {
           <span v-else class="text-xs">尚未列入採購單：到「採購單」分頁開單時會列出這張申請</span>
           <UButton size="sm" variant="ghost" @click="startCancel">取消申請</UButton>
         </div>
-      </section>
+      </UNotice>
 
-      <p v-if="ledger.counting" class="rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900" role="status">
+      <UNotice v-if="ledger.counting" tone="violet" role="status">
         盤點中（{{ ledger.counting }}）：帳上數量、可用天數與異動紀錄暫不顯示，過帳或取消盤點後恢復。
-      </p>
+      </UNotice>
       <dl v-else class="grid grid-cols-3 gap-2 text-center">
         <div class="rounded-md bg-slate-50 p-2">
           <dt class="text-xs text-slate-500">可用庫存</dt>
@@ -127,7 +127,7 @@ function onScrapApproved(token: string) {
           <dd class="text-xs text-slate-400">
             安全庫存 {{ row.safetyStock }} {{ row.unit }}
             <!-- 大型醫院：各地點各自設（藥庫通常存得比藥局多） -->
-            <button v-if="locationName" type="button" class="ml-1 text-brand-600 hover:underline" @click="openSafety">修改</button>
+            <button v-if="locationName" type="button" class="ml-1 link" @click="openSafety">修改</button>
           </dd>
           <dd v-if="row.inTransit" class="text-xs text-sky-700">運送中 {{ row.inTransit }}</dd>
         </div>

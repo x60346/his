@@ -51,7 +51,7 @@ const ANS: { key: NaranjoAnswer; label: string }[] = [{ key: 'yes', label: '是'
         <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待評估的不良反應' : '最近 30 天沒有評估紀錄'">
           <ul class="divide-y divide-slate-100">
             <li v-for="x in list" :key="x.id">
-              <button type="button" :class="['w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50', x.id === selId && '!bg-brand-50']" @click="selId = x.id">
+              <button type="button" :class="['list-row text-sm', x.id === selId && 'list-row-active']" @click="selId = x.id">
                 <div class="flex items-center gap-2">
                   <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ x.bedNo || (x.admissionId ? '已出院' : '門診') }}</span>
                   <span class="font-medium text-slate-800">{{ x.patientName }}</span>
@@ -83,7 +83,7 @@ const ANS: { key: NaranjoAnswer; label: string }[] = [{ key: 'yes', label: '是'
             <li v-for="(q, i) in NARANJO" :key="i" class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="min-w-0 flex-[1_1_10rem]">{{ i + 1 }}. {{ q.q }}<span class="ml-1 text-xs text-slate-400">（是 {{ q.yes > 0 ? '+' : '' }}{{ q.yes }}／否 {{ q.no > 0 ? '+' : '' }}{{ q.no }}）</span></span>
               <span class="flex gap-2">
-                <label v-for="a in ANS" :key="a.key" class="flex items-center gap-1 text-xs"><input v-model="answers[i]" type="radio" :name="`nar-${i}`" :value="a.key" class="h-3.5 w-3.5" />{{ a.label }}</label>
+                <label v-for="a in ANS" :key="a.key" class="flex items-center gap-1 text-xs"><input v-model="answers[i]" type="radio" :name="`nar-${i}`" :value="a.key" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" />{{ a.label }}</label>
               </span>
             </li>
           </ol>

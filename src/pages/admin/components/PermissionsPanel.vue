@@ -7,7 +7,7 @@ import { Check, Lock, Minus, Pencil, UserPlus, X } from 'lucide-vue-next'
 import { routes } from '@/router/routes'
 import { roleLabel } from '@/utils/labels'
 import ReasonDialog from '@/components/ReasonDialog.vue'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import { adminApi, permissionApi, ServiceError, type PermissionRow, type PermKey } from '@/services'
 import { Cancelled, useAction, useQuery } from '@/composables/useService'
 import { useUi } from '@/stores/ui'
@@ -116,7 +116,7 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
                     <span v-for="u in p.grantees" :key="u.userId" class="mb-0.5 mr-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-sky-800">
                       {{ u.name }}<button type="button" class="text-sky-600 hover:text-red-600" :aria-label="`收回 ${u.name}`" @click="revoking = { row: p, user: u }"><X class="h-3 w-3" /></button>
                     </span>
-                    <button type="button" class="inline-flex items-center gap-0.5 whitespace-nowrap text-brand-600 hover:underline" @click="openGrant(p)"><UserPlus class="h-3.5 w-3.5" />指定</button>
+                    <button type="button" class="inline-flex items-center gap-0.5 whitespace-nowrap link" @click="openGrant(p)"><UserPlus class="h-3.5 w-3.5" />指定</button>
                   </template>
                   <span v-else class="text-slate-300">—</span>
                 </td>
@@ -165,9 +165,9 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
         <li><b>可調整的範圍寫在程式裡。</b>每項權限的「法規允許的角色」是程式碼（有版本紀錄、有審查、有測試）；在畫面上能調的，只是範圍內的選擇。</li>
         <li><b>每次調整都留紀錄。</b>要寫原因、寫稽核；會讓人失去權限的先列出受影響的帳號再確認。</li>
       </ul>
-      <p class="mt-2 rounded bg-sky-50 px-2 py-1 text-xs text-sky-900">
+      <UNotice tone="sky" class="mt-2">
         系統管理員可進入所有頁面檢視，但<b>不能執行臨床操作</b>（開醫囑、給藥、發藥、收費…）：這些權限的法規範圍裡沒有管理員，怎麼調都不會出現。
-      </p>
+      </UNotice>
     </section>
 
     <UDialog v-model="editOpen" :title="`調整：${editing?.label ?? ''}`" size="sm" @submit="onSave">

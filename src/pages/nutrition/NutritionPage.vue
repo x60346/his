@@ -4,7 +4,7 @@
 //   - 送餐清單：選病房、日期、餐別 → 以那一餐時間有效的飲食醫囑列出每床的飲食（禁食標「不送」、過敏標紅），各種飲食份數，可列印
 import { computed, reactive, ref } from 'vue'
 import { Printer } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UPageHeader, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UEmpty, UInput, UPageHeader, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
 import NutritionPanel from '@/components/NutritionPanel.vue'
 import { masterApi, MEALS, nutritionApi, tubeApi, tubeNutrients, tubePlanText, type MealKey, type NutritionWorkItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -60,7 +60,7 @@ const print = () => window.print()
     <template v-if="tab === 'work'">
       <UQueryState :loading="loading && !work" :ready="!!work">
         <template v-if="work">
-          <p v-if="!work.toAssess.length" class="rounded-md border border-slate-200 bg-white px-3 py-6 text-center text-sm text-slate-400">目前沒有待評估的病人</p>
+          <UEmpty v-if="!work.toAssess.length" compact class="bg-white" title="目前沒有待評估的病人" />
           <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white text-sm">
             <li v-for="i in work.toAssess" :key="i.admissionId" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
               <UBadge tone="red">{{ i.score }} 分</UBadge>
@@ -115,15 +115,15 @@ const print = () => window.print()
           <UInput v-model="form.protein" type="number" label="建議蛋白質 g／日（選填）" :error="save.fieldErrors.value.protein" />
         </div>
         <UTextarea v-model="form.assessment" label="評估" :rows="3" required placeholder="飲食攝取、體重變化、咀嚼吞嚥、生化值" :error="save.fieldErrors.value.assessment" />
-        <label class="flex items-center gap-2"><input v-model="withTube" type="checkbox" class="h-4 w-4" />建議管灌（主治可一鍵帶入成醫囑）</label>
+        <UCheckbox v-model="withTube" label="建議管灌（主治可一鍵帶入成醫囑）" />
         <div v-if="withTube" class="space-y-2 rounded-md border border-slate-200 p-3">
           <div class="grid grid-cols-2 gap-2">
             <USelect v-model="tube.formulaId" label="配方" required placeholder="選擇配方" :options="(formulas ?? []).map((x) => ({ label: x.name, value: x.id }))" :error="save.fieldErrors.value.formulaId" />
             <UInput v-model="tube.totalMl" type="number" label="每天總量 ml" :error="save.fieldErrors.value.totalMl" />
           </div>
           <fieldset class="flex gap-4">
-            <label class="flex items-center gap-1.5"><input v-model="tube.mode" type="radio" value="bolus" class="h-4 w-4" />分次</label>
-            <label class="flex items-center gap-1.5"><input v-model="tube.mode" type="radio" value="continuous" class="h-4 w-4" />連續</label>
+            <label class="flex items-center gap-1.5"><input v-model="tube.mode" type="radio" value="bolus" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" />分次</label>
+            <label class="flex items-center gap-1.5"><input v-model="tube.mode" type="radio" value="continuous" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" />連續</label>
           </fieldset>
           <UInput v-if="tube.mode === 'bolus'" v-model="tube.feeds" type="number" label="一天幾餐" :error="save.fieldErrors.value.feeds" />
           <UInput v-else v-model="tube.rateMlH" type="number" label="每小時 ml" :error="save.fieldErrors.value.rateMlH" />

@@ -20,7 +20,7 @@ import PackPanel from '@/components/surgery/PackPanel.vue'
 import ImplantPanel from '@/components/surgery/ImplantPanel.vue'
 import ImplantStockPanel from '@/components/surgery/ImplantStockPanel.vue'
 
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UPageHeader, UQueryState, USelect, UTabs } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UPageHeader, UQueryState, USelect, UTabs } from '@/components/ui'
 import PatientFlags from '@/components/PatientFlags.vue'
 import { anesthesiaApi, CHECK_ITEMS, OR_DAY, OR_ROOMS, surgeryApi, type SurgeryView } from '@/services'
 import type { SurgeryCheckStage } from '@/types'
@@ -124,19 +124,19 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
     <DayPanel v-else-if="mode === 'day'" />
     <UQueryState v-else :loading="loading && !board" :ready="!!board">
       <template v-if="board">
-        <section v-if="board.lateFirst.length" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm">
+        <UNotice v-if="board.lateFirst.length" tone="red">
           <h3 class="font-semibold text-red-800">首台延誤 {{ board.lateFirst.length }} 間</h3>
           <ul class="mt-1 space-y-0.5">
             <li v-for="x in board.lateFirst" :key="x.id"><button type="button" class="text-left text-red-800 underline-offset-2 hover:underline" @click="caseId = x.id">{{ x.room }} {{ x.start.slice(11) }} {{ x.patientName }}（{{ x.no }}）：排程開始已過 {{ x.minutes }} 分鐘，還沒做麻醉前查核</button></li>
           </ul>
-        </section>
-        <section v-if="board.overflow.length" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm">
+        </UNotice>
+        <UNotice v-if="board.overflow.length" tone="red">
           <h3 class="font-semibold text-red-800">順延超過開放時段 {{ board.overflow.length }} 台<span class="ml-2 text-xs font-normal text-red-700">急刀插台把這幾台推到 {{ OR_DAY.end }} 以後：改期或同意加班</span></h3>
           <ul class="mt-1 space-y-0.5">
             <li v-for="x in board.overflow" :key="x.id"><button type="button" class="text-left text-red-800 underline-offset-2 hover:underline" @click="openCase(x)">{{ x.scheduleText }} {{ x.patientName }}（{{ x.no }}）：原排 {{ x.originalStart?.slice(5).replace('-', '/') }}，延後 {{ x.delayMinutes }} 分</button></li>
           </ul>
-        </section>
-        <section v-if="board.canSchedule && board.pullBack.length" class="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm">
+        </UNotice>
+        <UNotice v-if="board.canSchedule && board.pullBack.length" tone="emerald">
           <h3 class="font-semibold text-emerald-900">可以拉回原時間 {{ board.pullBack.length }} 台<span class="ml-2 text-xs font-normal text-slate-600">插台的急刀已取消或改期：一鍵拉回（原時間撞到別台會擋），會再通知主刀與病房</span></h3>
           <ul class="mt-1 divide-y divide-emerald-100">
             <li v-for="x in board.pullBack" :key="x.id" class="flex flex-wrap items-center gap-2 py-1">
@@ -144,8 +144,8 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
               <UButton size="sm" class="ml-auto" :loading="pullAct.pending.value" @click="pullAct.run(x.id)">拉回</UButton>
             </li>
           </ul>
-        </section>
-        <section v-if="board.delayInbox.length" class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
+        </UNotice>
+        <UNotice v-if="board.delayInbox.length">
           <h3 class="font-semibold text-amber-900">手術順延未讀 {{ board.delayInbox.length }} 台<span class="ml-2 text-xs font-normal text-slate-600">{{ auth.user?.role === 'doctor' ? '我主刀的' : '病房的病人' }}被急刀插台往後推（或急刀取消後拉回）：確認新時間後按已讀</span></h3>
           <ul class="mt-1 divide-y divide-amber-100">
             <li v-for="x in board.delayInbox" :key="x.id" class="flex flex-wrap items-center gap-2 py-1">
@@ -154,7 +154,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
               <UButton size="sm" variant="secondary" class="ml-auto" :loading="ackAct.pending.value" @click="ackAct.run(x.id)">已讀</UButton>
             </li>
           </ul>
-        </section>
+        </UNotice>
         <section v-if="board.requested.length" class="rounded-md border border-amber-300 bg-amber-50/50 p-3 text-sm">
           <h3 class="mb-2 font-semibold text-amber-900">待排程 {{ board.requested.length }} 台<span class="ml-2 text-xs font-normal text-slate-500">急刀排最前面（依等級、申請時間）</span></h3>
           <ul class="divide-y divide-amber-100">
@@ -229,7 +229,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
     <UDialog v-model="schedOpen" :title="`排程：${scheduling?.patientName ?? ''}`" size="sm" @submit="submitSched">
       <div v-if="scheduling" class="space-y-3 text-sm">
         <p class="text-slate-600">{{ scheduling.procName }}（{{ scheduling.sideText }}）・預估 {{ scheduling.estMinutes }} 分・<template v-if="scheduling.emergency">{{ scheduling.emergency.due.slice(11) }} 前要入刀房</template><template v-else>預計 {{ scheduling.requestedDate }}</template></p>
-        <p v-if="scheduling.urgency" class="rounded bg-red-50 px-2 py-1 text-xs text-red-800">急刀（{{ scheduling.urgencyLabel }}）：可排在開放時段外；同房這天還沒送的擇期手術會照原順序往後推（第一台接在急刀後 30 分，其餘保留原本的換台間隔），並通知主刀與病房。推到 {{ OR_DAY.end }} 以後的會標紅，由你改期或同意加班。</p>
+        <UNotice v-if="scheduling.urgency" tone="red">急刀（{{ scheduling.urgencyLabel }}）：可排在開放時段外；同房這天還沒送的擇期手術會照原順序往後推（第一台接在急刀後 30 分，其餘保留原本的換台間隔），並通知主刀與病房。推到 {{ OR_DAY.end }} 以後的會標紅，由你改期或同意加班。</UNotice>
         <USelect v-model="sch.room" label="手術房" :options="OR_ROOMS" :error="schedAct.fieldErrors.value.room" />
         <div class="grid grid-cols-2 gap-3">
           <UInput v-model="sch.date" type="date" label="日期" />
@@ -279,7 +279,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
           <div class="flex items-center gap-2">
             <h4 class="font-semibold text-slate-700">{{ c.title }}</h4>
             <span v-if="c.done" class="text-xs text-emerald-700">完成・{{ c.text }}</span>
-            <button v-if="stageOpen(current, c.stage as SurgeryCheckStage)" type="button" class="ml-auto text-xs text-brand-700 underline" @click="tickAll(c.stage as SurgeryCheckStage)">全部確認</button>
+            <button v-if="stageOpen(current, c.stage as SurgeryCheckStage)" type="button" class="ml-auto text-xs link" @click="tickAll(c.stage as SurgeryCheckStage)">全部確認</button>
           </div>
           <template v-if="stageOpen(current, c.stage as SurgeryCheckStage)">
             <div class="mt-1 grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -295,7 +295,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
               <div v-else class="col-span-2 rounded border border-slate-200 p-2 sm:col-span-4">
                 <div class="mb-1 flex items-center gap-2 text-xs text-slate-600">
                   <b class="text-slate-700">器械逐件清點</b><span>術前＝掃過的器械包清單；填術後數量</span>
-                  <button type="button" class="ml-auto text-brand-700 underline" @click="fillInstr">全部相符</button>
+                  <button type="button" class="ml-auto link" @click="fillInstr">全部相符</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <label v-for="x in current.instrumentExpected" :key="x.name" class="text-xs text-slate-600">
@@ -325,7 +325,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
           </div>
         </section>
         <p v-if="current.startAt" class="tabular text-xs text-slate-600">劃刀 {{ current.startAt.slice(11) }}{{ current.endAt ? `・結束 ${current.endAt.slice(11)}` : '' }}<template v-if="current.abxPre">・預防性抗生素 {{ current.abxPre.text }}</template></p>
-        <p v-if="current.counts?.mismatchReason" class="rounded bg-red-50 px-2 py-1 text-xs font-semibold text-red-800">計數不符：{{ current.counts.mismatchReason }}</p>
+        <UNotice v-if="current.counts?.mismatchReason" tone="red" class="font-semibold">計數不符：{{ current.counts.mismatchReason }}</UNotice>
       </div>
       <template #footer>
         <UButton variant="secondary" @click="caseId = undefined">關閉</UButton>
