@@ -5,7 +5,7 @@
 // 紅頭檢體另外量品質指數（溶血、黃疸、脂血）：受影響的項目「退件重抽」（只退這一項）或「附註發出」（報告寫上溶血等）；嚴重溶血的鉀不能發
 import { computed, reactive, ref } from 'vue'
 import { Cpu, Droplet, RotateCcw, ScanLine, Send, Undo2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UCard, UInput, UNotice, UQueryState } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { analyzerApi, AUTO_RULE_LABEL, HEMOLYSIS_DAYS, HIL_LIMITS, LAB_FLAG_TEXT, type AnalyzerHeldView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -89,7 +89,7 @@ const ixHigh = (k: 'H' | 'I' | 'L', v: number) => v >= (k === 'H' ? HIL_LIMITS.H
             <p v-if="h.indices" class="tabular text-xs text-slate-600">檢體品質指數：
               <span v-for="k in (['H', 'I', 'L'] as const)" :key="k" :class="['mr-2', ixHigh(k, h.indices[k]) && 'font-semibold text-red-700']">{{ { H: '溶血', I: '黃疸', L: '脂血' }[k] }} {{ k }} {{ h.indices[k] }}</span>
             </p>
-            <p v-if="h.blocked" class="rounded border border-red-300 bg-red-50 px-2 py-1 text-xs font-semibold text-red-800" role="alert">嚴重溶血：鉀數值不可靠、附註也不能發，請「退件重抽」</p>
+            <UNotice v-if="h.blocked" tone="red" class="font-semibold" role="alert">嚴重溶血：鉀數值不可靠、附註也不能發，請「退件重抽」</UNotice>
             <p v-else-if="h.qualityNote" class="text-xs text-cyan-900">附註發出時報告會寫：{{ h.qualityNote }}</p>
             <p v-if="h.holds.some((x) => !x.code)" class="text-xs text-red-800">{{ h.holds.filter((x) => !x.code).map((x) => x.text).join('；') }}</p>
             <p v-if="h.reruns.length" class="text-xs text-slate-500">重測前：{{ h.reruns.map((x) => Object.entries(x.values).map(([k, v]) => `${k} ${v}`).join('、')).join(' → ') }}</p>

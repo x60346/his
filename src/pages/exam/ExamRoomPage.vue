@@ -6,7 +6,7 @@
 // （放射科醫師都能支援）；護理師、其他醫師只能看。含顯影劑的完成時記用量，有不良反應記嚴重度（中度以上自動通報藥師）。規則由服務層擋（exam.ts、exam-rules）
 import { computed, reactive, ref } from 'vue'
 import { CalendarClock, Check, Wrench, X } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UDialog, UInput, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UInput, UNotice, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import ContrastClearDialog from '@/components/ContrastClearDialog.vue'
 import ExamHoursDialog from '@/components/ExamHoursDialog.vue'
@@ -147,8 +147,8 @@ const CONTRAST_TONE = { ok: 'text-slate-600', hydrate: 'text-amber-800', unknown
           </ul>
           <p v-if="!board.canSchedule" class="px-4 pb-2 text-xs text-slate-500">排程由櫃台處理（放射科醫師可支援）；報到後由放射師確認準備、完成檢查。</p>
         </UCard>
-        <p v-if="board.unstaffed" class="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">未來 14 天有 {{ board.unstaffed }} 筆已排的檢查，那段時間沒有排放射師（「放射師排班」）</p>
-        <div v-if="board.downtimes.length || board.downtimeStats.some((x) => x.count)" class="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm">
+        <UNotice v-if="board.unstaffed">未來 14 天有 {{ board.unstaffed }} 筆已排的檢查，那段時間沒有排放射師（「放射師排班」）</UNotice>
+        <UNotice v-if="board.downtimes.length || board.downtimeStats.some((x) => x.count)" class="space-y-1">
           <div v-for="d in board.downtimes" :key="d.id" class="flex flex-wrap items-center gap-2">
             <Wrench class="h-4 w-4 text-amber-700" /><b>{{ d.roomName }}</b><span>{{ d.text }}</span><UBadge v-if="d.active" tone="red">停機中</UBadge>
             <span class="text-xs text-slate-600">{{ d.note }}・{{ d.byName }} 登記{{ d.endedAt ? `・已提早結束` : '' }}</span>
@@ -156,7 +156,7 @@ const CONTRAST_TONE = { ok: 'text-slate-600', hydrate: 'text-amber-800', unknown
             <UButton v-if="board.canPerform && !d.endedAt" size="sm" variant="ghost" class="ml-auto" :loading="endDt.pending.value" @click="endDt.run(d.id)">{{ d.active ? '結束停機' : '取消停機' }}</UButton>
           </div>
           <p class="text-xs text-slate-500">近 30 天停機：{{ board.downtimeStats.filter((x) => x.count).map((x) => `${x.name} ${x.hours} 小時（${x.count} 次）`).join('、') || '沒有' }}</p>
-        </div>
+        </UNotice>
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <UCard v-for="r in board.rooms" :key="r.room" :title="`${r.name}（${r.hoursText}）${r.staff ? `・放射師 ${r.staff}` : ''}`" :padded="false">
             <!-- 標題會被截斷：現在沒有放射師另起一行 -->
@@ -243,7 +243,7 @@ const CONTRAST_TONE = { ok: 'text-slate-600', hydrate: 'text-amber-800', unknown
           <USelect v-model="fin.severity" label="嚴重度" :options="severityOptions" :error="done.fieldErrors.value.severity" />
           <UInput v-model="fin.symptoms" label="症狀" placeholder="例：前胸蕁麻疹、癢" :error="done.fieldErrors.value.symptoms" />
           <UTextarea v-model="fin.action" label="處置" :rows="2" placeholder="例：觀察 30 分鐘緩解；給抗組織胺" :error="done.fieldErrors.value.action" />
-          <p v-if="fin.severity !== 'mild'" class="rounded border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-800">中度以上會自動產生藥物不良反應通報（碘化顯影劑），送藥師評估；要不要加入過敏由藥師決定。</p>
+          <UNotice v-if="fin.severity !== 'mild'" tone="red">中度以上會自動產生藥物不良反應通報（碘化顯影劑），送藥師評估；要不要加入過敏由藥師決定。</UNotice>
         </template>
         </template>
       </div>

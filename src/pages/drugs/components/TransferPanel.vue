@@ -32,7 +32,7 @@ const selectedId = ref<string>()
       <UEmpty v-if="!loading && !list?.length" :icon="ArrowLeftRight" title="沒有撥補單" description="藥局缺藥時向藥庫請領；藥庫撥發後藥局簽收才入帳" />
       <ul v-else class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="t in list" :key="t.id">
-          <button type="button" :class="['flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-slate-50', t.id === selectedId && '!bg-brand-50']" @click="selectedId = t.id">
+          <button type="button" :class="['list-row flex items-start gap-3', t.id === selectedId && 'list-row-active']" @click="selectedId = t.id">
             <span class="min-w-0 flex-1">
               <span class="tabular block font-medium text-slate-800">{{ t.no }}<UBadge v-if="t.kind === 'return'" tone="gray" class="ml-1.5">退回</UBadge></span>
               <span class="block truncate text-xs text-slate-500">{{ t.fromName }} → {{ t.toName }}・{{ t.lines.length }} 項・{{ t.requestedAt.slice(5, 16).replace('-', '/') }}</span>

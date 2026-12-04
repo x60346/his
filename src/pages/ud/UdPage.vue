@@ -9,7 +9,7 @@
 // 上方切換「調劑」、「醫囑審核」與「不良反應」（藥師評估，AdrReviewPanel；?tab=adr）、「藥事照護」（藥師查房建議，PharmCarePanel；?tab=care）、（藥師審核住院給藥醫囑，PharmReviewPanel；首頁帶 ?tab=review）：長期醫囑審核通過才會出現在調劑清單
 import { computed, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ClipboardCheck, PackageCheck, PillBottle, Printer, Undo2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UDialog, UEmpty, UInput, UQueryState, UTabs } from '@/components/ui'
+import { UBadge, UButton, UCard, UDialog, UEmpty, UInput, UNotice, UQueryState, UTabs } from '@/components/ui'
 import { udApi, type UdIssueRow, type UdReturnRow, type UdVerifyBox, type UdWorkGroup } from '@/services'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import WardRefillCard from './components/WardRefillCard.vue'
@@ -117,7 +117,7 @@ function openSheet(id: string) {
         <p class="text-sm text-slate-600">
           扣帳地點：<b>{{ w.locationName }}</b>・PRN 與臨時（STAT）給藥用病房常備藥，護理師給藥時直接扣，不在這裡調劑
         </p>
-        <p v-if="w.awaitingReview" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">還有 <b>{{ w.awaitingReview }}</b> 筆長期醫囑還沒通過審核（含等醫師回覆的），通過後才會列在下面。<UButton size="sm" variant="secondary" class="ml-2" @click="mode = 'review'">去審核</UButton></p>
+        <UNotice v-if="w.awaitingReview">還有 <b>{{ w.awaitingReview }}</b> 筆長期醫囑還沒通過審核（含等醫師回覆的），通過後才會列在下面。<UButton size="sm" variant="secondary" class="ml-2" @click="mode = 'review'">去審核</UButton></UNotice>
 
         <!-- 出院帶藥：調好櫃台才能住院結帳，放最上面 -->
         <DischargeRxCard />
@@ -312,10 +312,10 @@ function openSheet(id: string) {
     />
     <UDialog v-model="resolveOpen" title="處理病房回報" size="sm" @submit="confirmResolve">
       <div v-if="resolving" class="space-y-3 text-sm">
-        <div class="rounded-md bg-red-50 px-3 py-2">
+        <UNotice tone="red">
           <div class="font-semibold text-slate-800">{{ resolving.bedNo }} {{ resolving.patientName }}・{{ resolving.no }}</div>
           <div class="text-xs text-red-800">{{ resolving.cause }}<template v-if="resolving.note">：{{ resolving.note }}</template>（{{ resolving.reportedByName }} 回報）</div>
-        </div>
+        </UNotice>
         <div>
           <p class="mb-1 text-xs font-medium text-slate-600">補發（選填；從{{ w?.locationName }}扣，同一張單號）</p>
           <div v-for="l in resolving.lines" :key="l.lineId" class="flex items-center gap-2 py-0.5">

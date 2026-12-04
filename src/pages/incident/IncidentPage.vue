@@ -4,7 +4,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ShieldAlert } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UInput, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UInput, UNotice, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { INCIDENT_CATEGORY_LABEL, INCIDENT_HARM_LABEL, incidentApi, patientApi, SAC_LABEL, type IncidentView } from '@/services'
 import type { IncidentCategory, IncidentHarm } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -68,7 +68,7 @@ const sacOptions = [1, 2, 3, 4].map((v) => ({ value: v, label: SAC_LABEL[v as 1 
     <UCard>
       <template #title><span class="flex items-center gap-2 text-sm font-semibold"><ShieldAlert class="h-4 w-4" />通報事件</span></template>
       <div class="space-y-3 text-sm">
-        <p v-if="form.fromScanMismatchId" class="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-900">由掃描不符帶入（跡近錯失）：請確認內容後送出</p>
+        <UNotice v-if="form.fromScanMismatchId" tone="sky">由掃描不符帶入（跡近錯失）：請確認內容後送出</UNotice>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <USelect v-model="form.category" label="類別" placeholder="請選擇" :options="catOptions" :error="report.fieldErrors.value.category" />
           <UInput v-model="form.d" type="date" label="發生日期" :error="report.fieldErrors.value.occurredAt" />

@@ -244,7 +244,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
                     <UBadge v-if="x.expiry < todayStr" tone="red">已過期</UBadge>
                   </div>
                   <template v-if="tr.status === 'requested' && isWarehouse && lessThanAsked(l.id)">
-                    <input v-model="approveReasons[l.id]" type="text" placeholder="少收原因：藥庫也滿了、請藥局自行用完…" :class="['form-control mt-1 w-64 text-xs', err(`reason-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 少收原因`" />
+                    <input v-model="approveReasons[l.id]" type="text" placeholder="少收原因：藥庫也滿了、請藥局自行用完…" :class="['form-control form-control-sm mt-1 w-64', err(`reason-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 少收原因`" />
                     <div v-if="err(`reason-${l.id}`)" class="text-xs text-red-600">{{ err(`reason-${l.id}`) }}</div>
                   </template>
                   <p v-if="l.declineReason" class="text-xs text-amber-800">少收：{{ l.declineReason }}</p>
@@ -255,7 +255,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
                     <template v-if="tr.status === 'issued' && isPharmacist && recv[l.id]">
                       <input v-model.number="recv[l.id][k]" type="number" min="0" step="1" class="form-control w-20 text-right" :aria-label="`${l.drugName} 批號 ${x.lotNo} 實收`" />
                       <span class="text-slate-400">/ {{ x.qty }}</span>
-                      <select v-if="tr.kind === 'return' && disp[l.id]" v-model="disp[l.id][k]" :class="['form-control w-24 text-xs', err(`disp-${l.id}-${k}`) && 'form-control-error']" :aria-label="`${l.drugName} 批號 ${x.lotNo} 處理方式`">
+                      <select v-if="tr.kind === 'return' && disp[l.id]" v-model="disp[l.id][k]" :class="['form-control form-control-sm w-24', err(`disp-${l.id}-${k}`) && 'form-control-error']" :aria-label="`${l.drugName} 批號 ${x.lotNo} 處理方式`">
                         <option v-for="o in dispOptions(x.expiry)" :key="o.value" :value="o.value">{{ o.label }}</option>
                       </select>
                       <UBadge v-if="x.expiry < todayStr" tone="red">已過期</UBadge>
@@ -269,11 +269,11 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
                   </div>
                   <p v-if="!l.lots?.length" class="text-xs text-slate-400">這次沒有撥</p>
                   <template v-if="tr.status === 'issued' && isPharmacist && shortOf(l.id) > 0">
-                    <input v-model="shortReasons[l.id]" type="text" placeholder="短少原因：破損、遺失…" :class="['form-control mt-1 w-48 text-xs', err(`short-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 短少原因`" />
+                    <input v-model="shortReasons[l.id]" type="text" placeholder="短少原因：破損、遺失…" :class="['form-control form-control-sm mt-1 w-48', err(`short-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 短少原因`" />
                     <div v-if="err(`short-${l.id}`)" class="text-xs text-red-600">{{ err(`short-${l.id}`) }}</div>
                   </template>
                   <template v-if="tr.status === 'issued' && isPharmacist && tr.kind === 'return' && hasReject(l.id)">
-                    <input v-model="rejectReasons[l.id]" type="text" placeholder="拒收原因：未事先聯絡、包裝已拆…" :class="['form-control mt-1 w-56 text-xs', err(`reject-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 拒收原因`" />
+                    <input v-model="rejectReasons[l.id]" type="text" placeholder="拒收原因：未事先聯絡、包裝已拆…" :class="['form-control form-control-sm mt-1 w-56', err(`reject-${l.id}`) && 'form-control-error']" :aria-label="`${l.drugName} 拒收原因`" />
                     <div v-if="err(`reject-${l.id}`)" class="text-xs text-red-600">{{ err(`reject-${l.id}`) }}</div>
                   </template>
                   <p v-if="l.shortReason" class="text-xs text-amber-800">短少 {{ l.shortQty }}：{{ l.shortReason }}</p>

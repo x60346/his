@@ -81,10 +81,10 @@ const columns: Column<DoctorRow>[] = [
       </header>
       <ul class="divide-y divide-slate-100 text-sm">
         <li>
-          <button :class="['w-full px-3 py-2 text-left hover:bg-slate-50', !deptFilter && 'bg-brand-50 font-medium']" @click="deptFilter = undefined">全部科別</button>
+          <button :class="['list-row', !deptFilter && 'list-row-active font-medium']" @click="deptFilter = undefined">全部科別</button>
         </li>
         <li v-for="d in depts" :key="d.id" :class="['group flex items-center', deptFilter === d.id && 'bg-brand-50']">
-          <button class="flex flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-slate-50" @click="deptFilter = d.id">
+          <button :class="['list-row flex flex-1 items-center gap-2', deptFilter === d.id && 'list-row-active']" @click="deptFilter = d.id">
             <span class="tabular w-10 text-xs text-slate-500">{{ d.code }}</span>
             <span :class="d.active ? 'text-slate-800' : 'text-slate-400 line-through'">{{ d.name }}</span>
             <span class="ml-auto text-xs text-slate-500">{{ d.activeDoctors }} 位</span>

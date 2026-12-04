@@ -5,7 +5,7 @@
 //   - 近 14 天的報告（主刀還沒確認的惡性、不符排前面）
 // 誰能收件、發報告與欄位檢查都在服務層（pathology.ts、pathology-rules）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UPageHeader, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { PATH_STAGE_LABEL, pathologyApi, type FrozenItem, type PathItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -165,7 +165,7 @@ async function reportFrozen() {
             <UInput v-if="rf.frozenConcordant === 'no'" v-model="rf.frozenNote" label="不一致的說明" required :error="repAct.fieldErrors.value.frozenNote" />
           </div>
         </template>
-        <p v-if="rf.malignant === 'yes' || rf.consistent === 'no'" class="rounded bg-red-50 px-2 py-1 text-xs text-red-800">惡性或不符：發出後主刀首頁會出現「病理報告待確認」，要確認看過。</p>
+        <UNotice v-if="rf.malignant === 'yes' || rf.consistent === 'no'" tone="red">惡性或不符：發出後主刀首頁會出現「病理報告待確認」，要確認看過。</UNotice>
         <UInput v-model="rf.note" label="備註（選填，例：切緣、建議）" />
       </div>
       <template #footer>

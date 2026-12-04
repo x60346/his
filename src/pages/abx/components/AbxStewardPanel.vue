@@ -62,7 +62,7 @@ const presets = computed(() => {
       <UQueryState v-if="isOrderTab" :loading="loading && !data" :ready="items.length > 0" :empty-title="tab === 'todo' ? '沒有待審視的抗生素' : '住院中沒有在用的抗生素'">
         <ul class="divide-y divide-slate-100">
           <li v-for="x in items" :key="x.order.id">
-            <button type="button" :class="['w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50', x.order.id === selId && '!bg-brand-50']" @click="selId = x.order.id">
+            <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">
               <div class="flex items-center gap-2">
                 <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ x.bedNo }}</span>
                 <span class="font-medium text-slate-800">{{ x.patientName }}</span>
@@ -79,7 +79,7 @@ const presets = computed(() => {
       <UQueryState v-else :loading="loading && !data" :ready="ivs.length > 0" :empty-title="tab === 'sent' ? '沒有等主治回覆的建議' : '最近 7 天沒有處理紀錄'">
         <ul class="divide-y divide-slate-100">
           <li v-for="v in ivs" :key="v.id">
-            <button type="button" :class="['w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50', v.id === selId && '!bg-brand-50']" @click="selId = v.id">
+            <button type="button" :class="['list-row text-sm', v.id === selId && 'list-row-active']" @click="selId = v.id">
               <div class="flex items-center gap-2">
                 <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ v.bedNo }}</span>
                 <span class="font-medium text-slate-800">{{ v.patientName }}</span>

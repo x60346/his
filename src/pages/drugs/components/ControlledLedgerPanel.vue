@@ -56,7 +56,7 @@ function exportCsv() {
             <span>期初 <b>{{ data.opening }}</b></span>
             <span>收入 <b class="text-emerald-700">+{{ data.totalIn }}</b></span>
             <span>支出 <b class="text-sky-700">−{{ data.totalOut }}</b></span>
-            <span v-if="data.residualTotal">殘餘量銷毀 <b class="text-purple-700">{{ data.residualTotal }}</b>（已含在支出的整支裡）</span>
+            <span v-if="data.residualTotal">殘餘量銷毀 <b class="text-violet-700">{{ data.residualTotal }}</b>（已含在支出的整支裡）</span>
             <span>期末 <b>{{ data.closing }}</b></span>
           </div>
         </div>
@@ -78,7 +78,7 @@ function exportCsv() {
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr class="bg-slate-50/60 text-xs text-slate-500"><td class="px-3 py-1" colspan="4">期初結存</td><td class="px-2 text-right font-semibold text-slate-700">{{ data.opening }}</td><td colspan="5"></td></tr>
-              <tr v-for="(r, i) in data.rows" :key="i" :class="r.kind === 'residual' && 'bg-purple-50/50'">
+              <tr v-for="(r, i) in data.rows" :key="i" :class="r.kind === 'residual' && 'bg-violet-50/50'">
                 <td class="whitespace-nowrap px-3 py-1.5 text-xs">{{ r.at.slice(5, 16).replace('-', '/') }}</td>
                 <td class="px-2"><UBadge :tone="KIND_TONE[r.kind]">{{ r.typeLabel }}</UBadge></td>
                 <td class="px-2 text-right text-emerald-700">{{ r.kind === 'in' ? `+${r.qty}` : '' }}</td>

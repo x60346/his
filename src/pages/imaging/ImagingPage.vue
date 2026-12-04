@@ -6,7 +6,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { FileText, ScanLine, Send } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UEmpty, UInput, UQueryState, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UEmpty, UInput, UNotice, UQueryState, UTabs, UTextarea } from '@/components/ui'
 import { imagingApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { followToday } from '@/composables/useClock'
@@ -76,7 +76,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
       <UQueryState v-if="tab === 'work'" :loading="loading && !work" :ready="!!work?.length" empty-title="沒有待判讀的影像" empty-description="放射科判讀 X 光、超音波、電腦斷層；心電圖由開立醫師判讀">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="w in work" :key="w.key">
-            <button :class="['flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50', w.key === selKey && '!bg-brand-50', w.awaitingExam && 'opacity-60']" @click="selKey = w.key">
+            <button :class="['list-row flex items-start gap-3', w.key === selKey && 'list-row-active', w.awaitingExam && 'opacity-60']" @click="selKey = w.key">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ w.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ w.chartNo }}</span></span>
                 <span class="block text-sm text-slate-700">{{ w.procName }}</span>
@@ -92,7 +92,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
       <UQueryState v-else :loading="doneLoading && !done" :ready="!!done?.length" empty-title="這天沒有發出或補充的報告">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="r in done" :key="r.id">
-            <button :class="['flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50', r.id === selId && '!bg-brand-50']" @click="selId = r.id">
+            <button :class="['list-row flex items-start gap-3', r.id === selId && 'list-row-active']" @click="selId = r.id">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ r.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ r.chartNo }}</span></span>
                 <span class="block text-sm text-slate-700">{{ r.procName }}</span>
@@ -133,7 +133,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
         <div class="text-sm text-slate-600">{{ report.procName }}・<span class="tabular">{{ report.no }}</span>・判讀 {{ report.readerName }} {{ when(report.reportedAt) }}・開立 {{ report.doctorName }}</div>
       </template>
       <div class="space-y-3 text-sm">
-        <p v-if="report.needsAck" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900" role="status">醫師還沒確認（{{ report.significant ? '重要發現' : '補充報告' }}）：已出現在醫師首頁。</p>
+        <UNotice v-if="report.needsAck" role="status">醫師還沒確認（{{ report.significant ? '重要發現' : '補充報告' }}）：已出現在醫師首頁。</UNotice>
         <p v-else-if="report.ackAt" class="text-xs text-slate-500">{{ report.ackByName }} 已於 {{ when(report.ackAt) }} 確認</p>
         <div><div class="text-xs text-slate-500">所見</div><p class="whitespace-pre-wrap text-slate-800">{{ report.findings }}</p></div>
         <div><div class="text-xs text-slate-500">結論</div><p :class="['whitespace-pre-wrap font-semibold', report.significant ? 'text-red-700' : 'text-slate-800']">{{ report.impression }}<UBadge v-if="report.significant" tone="red" class="ml-2">重要發現</UBadge></p></div>

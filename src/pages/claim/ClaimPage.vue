@@ -5,7 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Download, Send } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UPageHeader, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UPageHeader, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
 import ClaimCutPanel from './ClaimCutPanel.vue'
 import PreAuthPanel from './PreAuthPanel.vue'
 import { CLAIM_CATEGORIES, CLAIM_CATEGORY_LABEL, CLAIM_REJECT_CODES, claimApi, DRG_PAY_RULE_LABEL, type RejectFilePreview } from '@/services'
@@ -116,7 +116,7 @@ async function submitEx() {
           <p v-if="!b.submitted && b.whyNot" class="w-full text-xs text-amber-800">{{ b.whyNot }}</p>
         </section>
 
-        <label v-if="!b.submitted && b.totals.problems" class="flex items-center gap-2 text-sm text-slate-600"><input v-model="onlyProblems" type="checkbox" /> 只看檢核有問題的</label>
+        <UCheckbox v-if="!b.submitted && b.totals.problems" v-model="onlyProblems" label="只看檢核有問題的" />
         <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
           <table class="w-full text-sm">
             <thead class="bg-slate-50 text-xs text-slate-500">

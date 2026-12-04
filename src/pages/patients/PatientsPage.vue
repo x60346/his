@@ -172,7 +172,7 @@ const fields = computed(() => {
                 <span class="tabular text-slate-600">{{ (a.admittedAt ?? a.expectedDate).slice(0, 10) }}<template v-if="a.dischargedAt"> ～ {{ a.dischargedAt.slice(0, 10) }}（{{ a.days }} 天）</template></span>
                 <span class="text-slate-800">{{ a.diagnosis }}</span>
                 <span class="text-xs text-slate-500">{{ a.deptName }}・{{ a.doctorName }}</span>
-                <button v-if="a.dischargeSummary" type="button" class="ml-auto text-xs text-brand-600 hover:underline" @click="openSummary = openSummary === a.id ? undefined : a.id">
+                <button v-if="a.dischargeSummary" type="button" class="ml-auto text-xs link" @click="openSummary = openSummary === a.id ? undefined : a.id">
                   {{ openSummary === a.id ? '收起病摘' : a.dischargeSummary.signedAt ? '出院病摘' : '出院病摘（草稿）' }}
                 </button>
               </div>
