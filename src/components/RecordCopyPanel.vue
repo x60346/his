@@ -5,7 +5,8 @@
 // 申請人檢查和服務層同一份 checkCopyApplicant；費用依主檔單價（可排生效日）
 import { computed, reactive, ref } from 'vue'
 import { FilePlus2, Printer } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USegmented, USelect } from '@/components/ui'
+import { payMethodLabel as PAY } from '@/utils/labels'
 import ReasonDialog from './ReasonDialog.vue'
 import RecordCopyPrint from './RecordCopyPrint.vue'
 import { checkCash, COPY_KIND_LABEL, COPY_PURPOSES, COPY_RELATIONS, copyApi, copyFee, type CopyPrint, type RecordCopyView } from '@/services'
@@ -69,7 +70,8 @@ async function confirmVoid(reason: string) {
   if (voiding.value && (await voidAct.run(voiding.value.id, reason))) voiding.value = undefined
 }
 const printNow = () => window.print()
-const PAY: Record<PayMethod, string> = { cash: '現金', card: '刷卡', mobile: '行動支付' }
+const PAY_OPTIONS = (Object.keys(PAY) as PayMethod[]).map((k) => ({ label: PAY[k], value: k }))
+const KIND_OPTIONS = (['', 'opd', 'discharge', 'lab', 'imaging'] as const).map((k) => ({ key: k, label: k ? COPY_KIND_LABEL[k] : '全部' }))
 </script>
 
 <template>
@@ -126,9 +128,7 @@ const PAY: Record<PayMethod, string> = { cash: '現金', card: '刷卡', mobile:
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-slate-700">要影印的紀錄</span>
-            <button v-for="k in (['', 'opd', 'discharge', 'lab', 'imaging'] as const)" :key="k" type="button" :class="['rounded border px-2 py-0.5 text-xs', kindFilter === k ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 hover:bg-slate-100']" @click="kindFilter = k">
-              {{ k ? COPY_KIND_LABEL[k] : '全部' }}
-            </button>
+            <USegmented v-model="kindFilter" size="sm" label="要影印的紀錄" :options="KIND_OPTIONS" />
             <UCheckbox class="ml-auto" :model-value="allShown" label="全選" @update:model-value="toggleAll" />
           </div>
           <p v-if="!src.sources.length" class="text-slate-500">這位病人沒有可以影印的紀錄。</p>
@@ -145,7 +145,7 @@ const PAY: Record<PayMethod, string> = { cash: '現金', card: '刷卡', mobile:
             <div class="text-xs text-slate-500">基本費 {{ src.fee.base }} 元＋每頁 {{ src.fee.perPage }} 元 × {{ pages }} 頁</div>
             <div class="text-lg font-bold text-slate-800">應收 {{ amount }} 元</div>
           </div>
-          <div class="w-32"><USelect v-model="form.payMethod" label="付款方式" :options="[{ label: '現金', value: 'cash' }, { label: '刷卡', value: 'card' }, { label: '行動支付', value: 'mobile' }]" /></div>
+          <div class="w-32"><USelect v-model="form.payMethod" label="付款方式" :options="PAY_OPTIONS" /></div>
           <div v-if="form.payMethod === 'cash'" class="w-32"><UInput v-model="form.received" type="number" label="實收" :error="create.fieldErrors.value.received ?? cashProblem ?? undefined" /></div>
           <div v-if="form.payMethod === 'cash' && form.received !== undefined && !cashProblem" class="pb-2 text-slate-600">找零 {{ form.received - amount }} 元</div>
         </div>

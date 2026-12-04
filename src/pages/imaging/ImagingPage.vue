@@ -137,10 +137,10 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
         <p v-else-if="report.ackAt" class="text-xs text-slate-500">{{ report.ackByName }} 已於 {{ when(report.ackAt) }} 確認</p>
         <div><div class="text-xs text-slate-500">所見</div><p class="whitespace-pre-wrap text-slate-800">{{ report.findings }}</p></div>
         <div><div class="text-xs text-slate-500">結論</div><p :class="['whitespace-pre-wrap font-semibold', report.significant ? 'text-red-700' : 'text-slate-800']">{{ report.impression }}<UBadge v-if="report.significant" tone="red" class="ml-2">重要發現</UBadge></p></div>
-        <div v-for="(a, i) in report.addenda ?? []" :key="i" class="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2">
+        <UNotice v-for="(a, i) in report.addenda ?? []" :key="i">
           <div class="text-xs text-amber-800">補充報告 {{ when(a.at) }}<UBadge v-if="a.significant" tone="red" class="ml-1">重要發現</UBadge></div>
           <p class="whitespace-pre-wrap text-slate-800">{{ a.text }}</p>
-        </div>
+        </UNotice>
         <template v-if="report.canAddendum">
           <template v-if="adding">
             <UTextarea v-model="add.text" label="補充內容" :rows="3" placeholder="原報告不會改；例：與 11/10 舊片比較，浸潤範圍增加" required :error="addendum.fieldErrors.value.text" />

@@ -156,7 +156,7 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
           <UInput v-model="form.note" label="備註（選填）" />
         </div>
 
-        <section v-if="candidates?.length" class="rounded-md border border-sky-200 bg-sky-50/60 p-3">
+        <UNotice v-if="candidates?.length" tone="sky">
           <h3 class="mb-1 text-sm font-semibold text-sky-900">需求清單（勾選帶入，數量為建議量，可改）</h3>
           <div class="max-h-48 space-y-1 overflow-y-auto">
             <UCheckbox v-for="c in candidates" :key="c.drugId" :model-value="inForm(c.drugId)" @update:model-value="(v) => toggleCandidate(c, v)">
@@ -167,7 +167,7 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
               </span>
             </UCheckbox>
           </div>
-        </section>
+        </UNotice>
 
         <div class="overflow-x-auto rounded-md border border-slate-200">
           <table class="tabular w-full text-sm">

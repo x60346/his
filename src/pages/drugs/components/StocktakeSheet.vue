@@ -6,7 +6,7 @@
 // 誰能覆核由服務層判斷（reviewBlocked）；這裡只照它顯示。
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { Printer, Plus, Send } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea, UNotice } from '@/components/ui'
 import { checkStocktakeActual, masterApi, stocktakeApi, type StocktakeView } from '@/services'
 import { errorMessage, useAction, useQuery } from '@/composables/useService'
 import { useAuth } from '@/stores/auth'
@@ -150,10 +150,10 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
         <UButton v-if="s.status === 'counting' || s.status === 'submitted'" size="sm" variant="ghost" @click="openReason('cancel')">取消盤點</UButton>
       </header>
 
-      <p v-if="s.status === 'counting'" class="no-print rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-900">
+      <UNotice v-if="s.status === 'counting'" tone="violet" class="no-print">
         盲盤：照架上實物填數量（沒有請填 0）。帳上數量在送出前不顯示；清點期間照常發藥，差異以每一批「填數量那一刻」的帳為準。
-      </p>
-      <p v-else-if="s.status === 'submitted' && s.reviewBlocked" class="no-print rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{{ s.reviewBlocked }}</p>
+      </UNotice>
+      <UNotice v-else-if="s.status === 'submitted' && s.reviewBlocked" class="no-print">{{ s.reviewBlocked }}</UNotice>
 
       <!-- 列印表頭 -->
       <header class="hidden border-b-2 border-slate-800 pb-2 print:block">

@@ -7,7 +7,7 @@
 // 數量能不能撥、能不能收由服務層判斷；這裡照資料顯示、把欄位錯誤標在那一列。
 import { computed, reactive, ref, watch } from 'vue'
 import { Ban, Check, PackageCheck, Plus, Send, Trash2, Truck } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UTextarea, UNotice } from '@/components/ui'
 import { masterApi, transferApi } from '@/services'
 import { today } from '@/utils/date'
 import type { ReturnDisposition } from '@/types'
@@ -148,14 +148,14 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
       <!-- 新請領 -->
       <template v-if="!transferId">
         <h2 class="text-lg font-bold text-slate-800">向藥庫請領<template v-if="toLocationName">（{{ toLocationName }}）</template></h2>
-        <section v-if="candidates?.length" class="rounded-md border border-sky-200 bg-sky-50/60 p-3">
+        <UNotice v-if="candidates?.length" tone="sky">
           <h3 class="mb-1 text-sm font-semibold text-sky-900">需求清單（勾選帶入，數量為建議量，可改）</h3>
           <div class="max-h-48 space-y-1 overflow-y-auto">
             <UCheckbox v-for="c in candidates" :key="c.drugId" :model-value="inForm(c.drugId)" @update:model-value="(v) => toggle(c, v)">
               <span class="font-medium">{{ c.drugName }}</span><span class="text-xs text-slate-600">・{{ candNote(c) }}</span>
             </UCheckbox>
           </div>
-        </section>
+        </UNotice>
         <div class="overflow-x-auto rounded-md border border-slate-200">
           <table class="tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left font-medium">藥品</th><th class="px-2 text-right font-medium">請領數量</th><th></th></tr></thead>

@@ -1,8 +1,9 @@
 // 報表匯出（純函式）：CSV 與 Excel（report-xlsx.ts）都從這裡的「報表表格」產生——內容由服務層決定、兩種格式數字一致，頁面只負責觸發下載。
 import type { DailyReport } from './charge'
 import type { ControlledLedger, ControlledReport } from './controlled'
+import { payMethodLabel } from '@/utils/labels'
 
-const PAY: Record<string, string> = { cash: '現金', card: '刷卡', mobile: '行動支付' }
+const PAY: Record<string, string> = payMethodLabel
 
 /**
  * 一個欄位轉成 CSV：含逗號、引號、換行的要加引號（引號要重複一次）。

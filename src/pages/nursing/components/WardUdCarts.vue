@@ -47,7 +47,7 @@ async function onReport() {
 </script>
 
 <template>
-  <section v-for="c in carts" :key="c.dispenseId" class="mb-4 rounded-md border border-sky-300 bg-sky-50/60 p-3">
+  <UNotice v-for="c in carts" :key="c.dispenseId" tone="sky" class="mb-4">
     <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
       <Truck class="h-4 w-4 text-sky-700" />
       <span class="font-semibold text-sky-900">藥車待點收・{{ c.no }}（{{ c.boxes.length }} 盒）</span>
@@ -66,7 +66,7 @@ async function onReport() {
         <UButton size="sm" variant="ghost" :icon="AlertTriangle" @click="openReport(c, b)">不符</UButton>
       </li>
     </ul>
-  </section>
+  </UNotice>
   <UNotice tone="red" v-if="issues.length">
     <div class="mb-1 flex items-center gap-2 font-semibold text-red-800"><AlertTriangle class="h-4 w-4" />已回報藥局、處理中（{{ issues.length }} 盒）</div>
     <ul class="space-y-0.5 text-xs text-red-900">
