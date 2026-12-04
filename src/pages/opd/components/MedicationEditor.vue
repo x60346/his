@@ -135,7 +135,7 @@ const warningOf = (drugId: string) => props.warnings.filter((w) => w.drugId === 
       <span class="text-slate-600">天</span>
       <UButton size="sm" variant="secondary" :disabled="allDays === undefined || !!allDaysError" @click="applyAll(allDays)">套用</UButton>
       <span class="text-xs text-slate-400">常用</span>
-      <button v-for="n in [3, 7, 14, 28]" :key="n" type="button" class="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700 hover:border-brand-300 hover:text-brand-700" @click="applyAll(n)">{{ n }} 天</button>
+      <UButton v-for="n in [3, 7, 14, 28]" :key="n" size="xs" variant="secondary" @click="applyAll(n)">{{ n }} 天</UButton>
       <span v-if="allDaysError" class="text-xs text-red-600">{{ allDaysError }}</span>
       <span v-else-if="daysInUse.length > 1" class="ml-auto text-xs font-medium text-amber-700">天數不一致：{{ daysInUse.join('、') }} 天</span>
     </div>
@@ -227,7 +227,7 @@ const warningOf = (drugId: string) => props.warnings.filter((w) => w.drugId === 
         <span v-if="noSelfPay" />
         <label v-else :class="wide ? 'flex justify-center pt-2' : 'order-3 flex flex-col items-center'">
           <span v-if="!wide" class="mb-0.5 text-xs text-slate-500">自費</span>
-          <input v-model="r.selfPay" type="checkbox" :class="['h-4 w-4 rounded border-slate-300 text-brand-600', !wide && 'mt-2']" aria-label="自費" :disabled="readonly" />
+          <input v-model="r.selfPay" type="checkbox" :class="['h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500', !wide && 'mt-2']" aria-label="自費" :disabled="readonly" />
         </label>
         <div :class="!wide && 'order-2'">
           <button v-if="!readonly" class="mt-1 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="刪除" @click="rows.splice(i, 1)"><Trash2 class="h-4 w-4" /></button>

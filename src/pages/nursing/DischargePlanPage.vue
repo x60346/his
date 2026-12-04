@@ -2,7 +2,7 @@
 // 出院準備（權限「出院準備」：個管師）：全院的工作清單——出院後待電話追蹤、待篩選（快到期、逾時）、收案待評估、待轉介或待回覆；
 // 逾時、准出院卻還沒轉介的排最前面。點一列在右邊做（和護理站「出院準備」分頁同一個元件）
 import { computed, ref } from 'vue'
-import { UBadge, UCard, UPageHeader, UQueryState } from '@/components/ui'
+import { UBadge, UCard, UEmpty, UPageHeader, UQueryState } from '@/components/ui'
 import DischargePlanPanel from '@/components/DischargePlanPanel.vue'
 import { dischargePlanApi, type PlanWorkItem } from '@/services'
 import { useQuery } from '@/composables/useService'
@@ -23,7 +23,7 @@ const sel = computed(() => data.value?.find((x) => x.admissionId === picked.valu
         <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="目前沒有要處理的出院準備">
           <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto text-sm">
             <li v-for="i in data" :key="`${i.stage}-${i.admissionId}`">
-              <button :class="['w-full px-3 py-2 text-left hover:bg-slate-50', i.admissionId === picked && '!bg-brand-50']" @click="picked = i.admissionId">
+              <button :class="['list-row', i.admissionId === picked && 'list-row-active']" @click="picked = i.admissionId">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <UBadge :tone="i.overdue ? 'red' : stageLabel[i.stage].tone">{{ stageLabel[i.stage].text }}{{ i.overdue ? '・逾時' : '' }}</UBadge>
                   <b class="text-slate-800">{{ i.patientName }}</b><span class="text-xs text-slate-500">{{ i.age }} 歲{{ i.stage === 'follow' ? '・已出院' : `・${i.ward} ${i.bedNo}` }}</span>
@@ -38,7 +38,7 @@ const sel = computed(() => data.value?.find((x) => x.admissionId === picked.valu
       <UCard v-if="sel" :title="`${sel.patientName}（${sel.chartNo}）`" :subtitle="sel.diagnosis" :padded="false">
         <DischargePlanPanel :admission-id="sel.admissionId" />
       </UCard>
-      <p v-else class="self-start rounded-md border border-slate-200 bg-white px-3 py-6 text-center text-sm text-slate-400">從左邊選一位病人</p>
+      <UEmpty v-else compact title="從左邊選一位病人" class="self-start bg-white" />
     </div>
   </div>
 </template>

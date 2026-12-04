@@ -9,6 +9,7 @@ import { CalendarPlus, CheckCircle2, ChevronsRight, FlaskConical, ScanLine, Lock
 import {
   UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UQueryState, USelect, UStatusBadge, UTabs, UTextarea,
 } from '@/components/ui'
+import { UNotice } from '@/components/ui'
 import PatientBanner from '@/components/PatientBanner.vue'
 import PreventRecordDialog from '@/components/PreventRecordDialog.vue'
 import DiagnosisEditor from './components/DiagnosisEditor.vue'
@@ -522,7 +523,7 @@ const lastOpen = ref(true)
       <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="v in queue" :key="v.id">
           <button
-            :class="['flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50', v.id === visitId && '!bg-brand-50']"
+            :class="['list-row flex items-center gap-3', v.id === visitId && 'list-row-active']"
             @click="selectVisit(v)"
           >
             <span :class="['tabular w-8 text-center text-lg font-bold', v.status === 'registered' ? 'text-brand-600' : 'text-slate-400']">{{ v.seqNo }}</span>
@@ -564,17 +565,17 @@ const lastOpen = ref(true)
         </template>
       </PatientBanner>
       <!-- 檢驗危急值（或更正過）還沒確認：紅條提醒，點了到「檢驗報告」分頁按已知悉 -->
-      <div v-if="labAlerts.length" class="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+      <UNotice tone="red" v-if="labAlerts.length" class="flex flex-wrap items-center gap-2" role="alert">
         <FlaskConical class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>檢驗{{ labAlerts.some((r) => r.hasCritical) ? '危急值' : '報告更正' }}待確認：</b>{{ labAlerts.map((r) => `${r.procName}（${r.values.filter((v) => v.critical || v.flag).map((v) => `${v.name} ${v.value}`).join('、') || '已更正'}）`).join('；') }}</span>
         <UButton size="sm" variant="secondary" @click="tab = 'labs'">查看</UButton>
-      </div>
+      </UNotice>
       <!-- 影像重要發現（或補充過）還沒確認 -->
-      <div v-if="imgAlerts.length" class="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+      <UNotice tone="red" v-if="imgAlerts.length" class="flex flex-wrap items-center gap-2" role="alert">
         <ScanLine class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>影像{{ imgAlerts.some((r) => r.significant) ? '重要發現' : '補充報告' }}待確認：</b>{{ imgAlerts.map((r) => `${r.procName}：${r.impression}`).join('；') }}</span>
         <UButton size="sm" variant="secondary" @click="tab = 'imaging'">查看</UButton>
-      </div>
+      </UNotice>
       <!-- 預約回診：已約的下次門診；按鈕開預約對話框 -->
       <div v-if="canFollowUp" class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
         <span class="text-xs font-semibold text-slate-600">回診</span>
@@ -703,7 +704,7 @@ const lastOpen = ref(true)
               <div class="mb-2 flex flex-wrap items-center gap-2">
                 <h3 class="text-sm font-semibold text-slate-700">藥品</h3>
                 <!-- 第一～三級管制藥：完成看診時檢查醫師執照、病人身分證號與地址（服務層），完成後印專用處方箋 -->
-                <span v-if="specialRx.length" class="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-800">
+                <span v-if="specialRx.length" class="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">
                   {{ specialRx.map((d) => `${d!.name}（${CONTROLLED_LEVEL_LABEL[d!.controlled!]}）`).join('、') }}：需專用處方箋
                 </span>
                 <UButton v-if="specialRx.length && encounter?.status === 'completed'" size="sm" variant="secondary" @click="openSpecialRx(encounter.id)">專用處方箋</UButton>
