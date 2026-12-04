@@ -5,7 +5,7 @@ import type { Admission, AdmissionStatus, Bed, BedStatus, DeptTransfer } from '@
 import { db, newId } from '@/mock/db'
 import { now, today } from '@/utils/date'
 import { audit, fail, failField, fieldErrors, must, mutate, query, requireUser, requirePermission } from './http'
-import { admissionView, deptTransferView, find, nameOf, openDeptTransfer, patientBrief, type AdmissionView, type DeptTransferView, type PatientBrief } from './views'
+import { admissionView, deptTransferView, find, hospitalDayOf, nameOf, openDeptTransfer, patientBrief, type AdmissionView, type DeptTransferView, type PatientBrief } from './views'
 import { releaseAll, transfusionOpen } from './blood-work'
 import { surgeryOpen } from './surgery-work'
 import { activeIpdChargeOf, ipdBillOf } from './ipd-bill'
@@ -47,6 +47,8 @@ export interface BedView extends Bed {
   admission?: Admission
   /** 保留給誰（姓名）：床位圖上顯示「保留：楊佩珊」 */
   reservedForName?: string
+  /** 住院第幾天（views.hospitalDayOf）；空床 0 */
+  days: number
 }
 
 export function listBeds(ward?: string): Promise<BedView[]> {
@@ -56,7 +58,7 @@ export function listBeds(ward?: string): Promise<BedView[]> {
       .map((b) => {
         const adm = b.admissionId ? find.admission(b.admissionId) : undefined
         const forAdm = b.status === 'reserved' && b.reservedFor ? find.admission(b.reservedFor) : undefined
-        return { ...b, admission: adm, patient: adm ? patientBrief(adm.patientId) : undefined, reservedForName: forAdm ? nameOf.patient(forAdm.patientId) : undefined }
+        return { ...b, admission: adm, patient: adm ? patientBrief(adm.patientId) : undefined, reservedForName: forAdm ? nameOf.patient(forAdm.patientId) : undefined, days: adm ? hospitalDayOf(adm) : 0 }
       }),
   )
 }

@@ -3,8 +3,8 @@
 import type { TubeFeedRecord, TubeFormula } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now, today } from '@/utils/date'
-import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { audit, fail, failField, failFields, mutate, query, requireUser } from './http'
+import { find, nameOf, admittedOf } from './views'
 import { tubeNutrients, tubePlanText, TUBE_RESIDUAL_HOLD } from './nutrition-rules'
 import { highResidual, tubeSlotsOf, type FeedSlot } from './tube-work'
 
@@ -53,8 +53,7 @@ export interface FeedInput {
 export function recordTubeFeed(admissionId: string, input: FeedInput): Promise<{ record: TubeFeedRecord; warning?: string }> {
   return mutate(() => {
     const u = requireUser('nurse')
-    const a = must(find.admission(admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(admissionId)
     const t = now()
     const { order, slots } = tubeSlotsOf(a.id, t)
     if (!order) fail('沒有有效的管灌醫囑', 'CONFLICT')

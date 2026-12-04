@@ -8,6 +8,7 @@ import { audit, fail, failField, must, mutate, permissionsOf, query, requirePerm
 import { find, nameOf } from './views'
 import { criterionLabel, followUpDue, needLabel, PLAN_CRITERIA, PLAN_ENROLL_FROM, PLAN_NEEDS, planUnreferred, REFERRAL_KINDS, referralKindLabel } from './discharge-plan-rules'
 import { autoCriteria, followUpsDue, planOf, plannable, planScreenStateOf } from './discharge-plan-work'
+import { obsOpen } from './bed-work'
 
 export interface PlanView extends DischargePlan {
   screenedByName: string
@@ -65,7 +66,7 @@ export function screenPlan(admissionId: string, criteria: string[]): Promise<Pla
   return mutate(() => {
     const u = requirePermission('discharge.plan')
     const a = must(find.admission(admissionId), '住院紀錄')
-    if (!plannable(a)) fail(a.obs && !a.obs.endAt ? '急診留觀不做出院準備（收住院後再篩）' : '病人目前不在住院中', 'CONFLICT')
+    if (!plannable(a)) fail(obsOpen(a) ? '急診留觀不做出院準備（收住院後再篩）' : '病人目前不在住院中', 'CONFLICT')
     const t = now()
     const auto = autoCriteria(a, t)
     const keys = [...new Set([...criteria.filter((k) => PLAN_CRITERIA.some((c) => c.key === k && !c.auto)), ...auto])]

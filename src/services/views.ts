@@ -332,15 +332,17 @@ export const deptTransferView = (x: DeptTransfer): DeptTransferView => ({
 /** 護理站的單位：有床＝床的病房；日間手術（沒轉住院、沒床）＝「日間手術」 */
 export const wardOf = (a: Pick<Admission, 'bedId' | 'day'>): string | undefined => (a.bedId ? find.bed(a.bedId)?.ward : a.day && !a.day.converted ? dayWard : undefined)
 
+/** 住院第幾天（入院當天算第 1 天；出院了算到出院日）：住院清單、床位圖共用 */
+export const hospitalDayOf = (a: Pick<Admission, 'admittedAt' | 'dischargedAt'>): number => (a.admittedAt ? diffDays(a.admittedAt, a.dischargedAt ?? today()) + 1 : 0)
+
 export function admissionView(a: Admission): AdmissionView {
-  const end = a.dischargedAt ?? today()
   return {
     ...a,
     ...patientBrief(a.patientId),
     doctorName: nameOf.doctor(a.doctorId),
     deptName: nameOf.dept(a.deptId),
     bed: a.bedId ? find.bed(a.bedId) : undefined,
-    days: a.admittedAt ? diffDays(a.admittedAt, end) + 1 : 0,
+    days: hospitalDayOf(a),
     dischargeReady: a.status === 'admitted' && !a.death && !!a.dischargeSummary?.signedAt,
     fromEr: !!(a.fromVisitId && find.visit(a.fromVisitId)?.er),
     ...(a.obs && !a.obs.endAt ? { obsStage: 'open' as const } : a.obs?.outcome === 'admit' && a.status === 'admitted' && find.bed(a.bedId ?? '')?.ward === obsWard ? { obsStage: 'waiting-bed' as const } : {}),

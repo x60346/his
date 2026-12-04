@@ -5,7 +5,7 @@ import type { Wound, WoundCare } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { areaOf, checkWoundCare, hospitalAcquired, stageLabel, stalled, WOUND_KINDS, woundKindLabel } from './wound-rules'
 import { needsRiskChange } from './wound-work'
 import { lineDays } from './line-rules'
@@ -61,8 +61,7 @@ export type CareInput = Omit<WoundCare, 'at' | 'by'>
 export function addWound(admissionId: string, input: { kind: Wound['kind']; site: string; foundAt: string } & CareInput): Promise<{ wound: WoundView; riskReminder?: string }> {
   return mutate(() => {
     const u = requireUser('nurse')
-    const a = must(find.admission(admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(admissionId)
     const t = now()
     const f: Record<string, string> = {}
     if (!WOUND_KINDS.some((k) => k.kind === input.kind)) f.kind = '請選種類'
@@ -85,8 +84,7 @@ export function recordCare(woundId: string, input: CareInput): Promise<WoundView
   return mutate(() => {
     const u = requireUser('nurse')
     const w = must(db.wounds.find((x) => x.id === woundId), '傷口')
-    const a = must(find.admission(w.admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(w.admissionId)
     if (w.closedAt) fail('已經結案了', 'CONFLICT')
     failFields(checkWoundCare(input, w.kind))
     const t = now()

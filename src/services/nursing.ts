@@ -18,7 +18,7 @@ import { ISOLATION_REVIEW_TEXT, isolationReviewDue, isoText } from './flag-rules
 import { scanRequired, scanText, settleScan, type ScanInput } from './scan-work'
 import { marCorrection, type MarDoneStatus } from './mar-correct-work'
 import { checkGivenAt, isAbnormal, MAR_CORRECT_MAX_MIN, MAR_EARLY_MIN, marUrgency, measuredThisShift, needsAck, openQuery, orderChange, recentShifts, shiftRange, type OrderChange, shiftInstanceOf, vitalSpecs, type Shift, type ShiftInstance, type VitalKey } from './nursing-rules'
-import { admissionView, find, nameOf, wardOf, type AdmissionView } from './views'
+import { admissionView, find, nameOf, wardOf, type AdmissionView, admittedOf } from './views'
 import { transfusionTasksOf } from './blood-work'
 import { activeLines, drainBetween, lineTodosOf, painStateOf } from './line-work'
 import { CHEST_BLEED_MLH, chestState, lineKind } from './line-rules'
@@ -116,11 +116,8 @@ function latestVitalOf(admissionId: string): VitalRecord | undefined {
   return db.vitals.filter((v) => v.admissionId === admissionId).reduce<VitalRecord | undefined>((best, v) => (!best || v.at >= best.at ? v : best), undefined)
 }
 
-function admitted(admissionId: string) {
-  const a = must(find.admission(admissionId), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
+// 住院中守門：共用 views.admittedOf
+const admitted = admittedOf
 
 export function listWardPatients(ward: string): Promise<WardPatient[]> {
   return query(() => {

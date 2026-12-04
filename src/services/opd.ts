@@ -14,6 +14,7 @@ import { cleanRxTimings, find, nameOf, pickUsable, usable, visitView, type Visit
 import { stampErLabs } from './er-lab-work'
 import { requireOpdDrugPreAuth } from './preauth-work'
 import type { ExpandedOrders } from './orderset'
+import { isChronicCase } from './refill-rules'
 
 export interface QueueItem extends VisitView {
   encounterStatus?: Encounter['status']
@@ -178,7 +179,7 @@ export function completeEncounter(encounterId: string, draft: EncounterDraft, op
       if (!Number.isInteger(p.qty) || p.qty <= 0) fail(`${find.procedure(p.procId)?.name ?? p.procId} 數量要是正整數`)
     }
     for (const d of e.diagnoses) usable.icd(d.icd)
-    if (e.refillTimes > 0 && v.caseType !== '04' && v.caseType !== '08') fail('連續處方箋需為慢性病案件（04）')
+    if (e.refillTimes > 0 && !isChronicCase(v.caseType)) fail('連續處方箋需為慢性病案件（04）')
 
     e.status = 'completed'
     e.completedAt = now()

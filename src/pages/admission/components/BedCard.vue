@@ -2,8 +2,8 @@
 // 一張病床。顏色表示狀態；選床模式下，可選的空床會亮起（符合希望床等的更明顯）。
 import { computed } from 'vue'
 import { BedDouble, Sparkles, User } from 'lucide-vue-next'
-import type { BedView } from '@/services/admission'
-import { ageText, diffDays, today } from '@/utils/date'
+import type { BedView } from '@/services'
+import { ageText } from '@/utils/date'
 import { bedStatus } from '@/utils/labels'
 import PatientFlags from '@/components/PatientFlags.vue'
 
@@ -28,7 +28,8 @@ const tone = {
   reserved: 'border-amber-300 bg-amber-50 text-amber-900',
 }
 
-const days = computed(() => (props.bed.admission?.admittedAt ? diffDays(props.bed.admission.admittedAt, today()) + 1 : 0))
+// 住院天數由服務層算好（bed.days），和住院清單同一個公式
+const days = computed(() => props.bed.days)
 </script>
 
 <template>

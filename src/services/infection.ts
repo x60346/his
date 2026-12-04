@@ -5,7 +5,7 @@ import type { InfectionCase, InfectionKind } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, now } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser } from './http'
-import { find, nameOf } from './views'
+import { find, nameOf, admittedOf } from './views'
 import { checkInfectionInput, INFECTION_KINDS, infectionLabel, LINE_RELATED_DAYS, lineDayAt, lineRelated } from './infection-rules'
 import { lineKind } from './line-rules'
 import { activeIsolations } from './flag-work'
@@ -74,8 +74,7 @@ export interface InfectionInput {
 export function reportInfection(admissionId: string, input: InfectionInput): Promise<InfectionView> {
   return mutate(() => {
     const u = requireUser('nurse', 'doctor')
-    const a = must(find.admission(admissionId), '住院紀錄')
-    if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
+    const a = admittedOf(admissionId)
     const t = now()
     failFields(checkInfectionInput(input, t))
     if (a.admittedAt && input.onsetAt < a.admittedAt.slice(0, 10)) failField('onsetAt', '發生日期不能早於入院')

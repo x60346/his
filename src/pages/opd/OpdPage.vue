@@ -32,7 +32,7 @@ import ImagingReportList from '@/components/ImagingReportList.vue'
 import RequestConsultDialog from '@/pages/ipd/components/RequestConsultDialog.vue'
 import PhraseHint from '@/components/PhraseHint.vue'
 import { usePhrases } from '@/composables/usePhrases'
-import { autoQty, bookingApi, referralApi, imagingApi, labApi, CONTROLLED_LEVEL_LABEL, needsSpecialRx, consultApi, defaultRxDays, doseLevel, doseNote, masterApi, orderSetDays, nextInQueue, opdApi, type IncomingOpdConsult, patientApi, preventApi, ServiceError, type ExpandedOrders, type ExpandedOrderSet } from '@/services'
+import { autoQty, bookingApi, referralApi, imagingApi, labApi, CONTROLLED_LEVEL_LABEL, needsSpecialRx, consultApi, defaultRxDays, isChronicCase, doseLevel, doseNote, masterApi, orderSetDays, nextInQueue, opdApi, type IncomingOpdConsult, patientApi, preventApi, ServiceError, type ExpandedOrders, type ExpandedOrderSet } from '@/services'
 import type { EncounterDraft, HistoryItem, QueueItem } from '@/services/opd'
 import { Cancelled, useAction, useQuery } from '@/composables/useService'
 import { useToday } from '@/composables/useClock'
@@ -727,7 +727,7 @@ const lastOpen = ref(true)
               <OpdAddonPanel v-if="encounter && encounter.status === 'completed' && !visit.er && ['charged', 'dispensed'].includes(visit.status) && encounter.date === todayStr" class="mt-2" :encounter="encounter" :procs="procList ?? []" />
             </section>
             <section class="flex flex-wrap items-end gap-6 border-t border-slate-100 pt-4">
-              <div v-if="['04', '08'].includes(visit.caseType)" class="w-48">
+              <div v-if="isChronicCase(visit.caseType)" class="w-48">
                 <USelect v-model="draft.refillTimes" label="慢性病連續處方箋" :options="[{ label: '非連續處方', value: 0 }, { label: '可調劑 2 次', value: 2 }, { label: '可調劑 3 次', value: 3 }]" :disabled="!editable" />
               </div>
               <UCheckbox v-model="draft.admissionRequested" label="建議住院（完成看診後自動建立住院預約）" :disabled="!editable" class="pb-2" />
