@@ -5,7 +5,7 @@ import UField from './UField.vue'
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<string | number | undefined>()
-const props = defineProps<{ label?: string; required?: boolean; error?: string; hint?: string; type?: string }>()
+const props = defineProps<{ label?: string; required?: boolean; error?: string; hint?: string; type?: string; warn?: boolean }>()
 const id = useId()
 
 function onInput(e: Event) {
@@ -23,7 +23,7 @@ function onInput(e: Event) {
       :aria-label="label ? undefined : (($attrs['aria-label'] as string | undefined) ?? ($attrs.placeholder as string | undefined))"
       :type="type ?? 'text'"
       :value="model ?? ''"
-      :class="['form-control', error && 'form-control-error']"
+      :class="['form-control', error ? 'form-control-error' : warn && 'form-control-warn']"
       @input="onInput"
     />
   </UField>

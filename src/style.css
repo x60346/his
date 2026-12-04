@@ -15,6 +15,10 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+  /* 瀏覽器預設 th 是粗體、preflight 沒重設：手寫表格和 UTable 一樣用 font-medium */
+  th {
+    @apply font-medium;
+  }
 }
 
 @layer components {
@@ -25,6 +29,26 @@
   }
   .form-control-error {
     @apply border-red-400 focus:border-red-500 focus:ring-red-500/30;
+  }
+  /* 數值異常（不是填錯）：紅框紅字提醒，和填錯的 form-control-error 分開 */
+  .form-control-warn {
+    @apply border-red-400 text-red-700;
+  }
+  /* 表格內、清單列裡的小輸入框 */
+  .form-control-sm {
+    @apply py-0.5 text-xs;
+  }
+  /* 主從畫面左側可選的一列：選中的那列滑過去也維持選中色（不用 ! 硬蓋 hover） */
+  .list-row {
+    @apply block w-full px-3 py-2.5 text-left hover:bg-slate-50;
+  }
+  .list-row-active,
+  .list-row-active:hover {
+    @apply bg-brand-50;
+  }
+  /* 文字連結（RouterLink、a） */
+  .link {
+    @apply text-brand-700 hover:underline;
   }
 }
 
