@@ -4,7 +4,7 @@
 import type { AbxAdviceKind, CultureIsolate, DietKind, RenalBand, SirResult } from '@/types'
 import { renalAdjust } from './renal-rules'
 import { PROPHYLAXIS_STOP_HOURS, prophylaxisOverdueHours } from './prophylaxis-rules'
-import { parseDate } from '@/utils/date'
+import { hoursBetween } from '@/utils/date'
 import { abxDay } from './abx-rules'
 import { astKeyOfDrug, AST_DRUGS, mdroOf, organismName } from './culture-rules'
 
@@ -62,7 +62,6 @@ export function susceptibleDrugs(isolates: Pick<CultureIsolate, 'organism' | 'as
     .filter((id) => (!only || only(id)) && isolates.every((iso) => sirOf(iso, id) === 'S'))
 }
 
-const hoursBetween = (a: string, b: string) => (parseDate(b).getTime() - parseDate(a).getTime()) / 3600000
 
 export interface CourseOrder {
   id: string

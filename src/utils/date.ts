@@ -67,14 +67,6 @@ export function toRoc(s: string): string {
 
 export const periodLabel: Record<string, string> = { AM: '上午診', PM: '下午診', NIGHT: '夜診', ER: '急診' }
 
-/** 依目前時間推算當下診別 */
-export function currentPeriod(): 'AM' | 'PM' | 'NIGHT' {
-  const h = new Date().getHours()
-  if (h < 12) return 'AM'
-  if (h < 17) return 'PM'
-  return 'NIGHT'
-}
-
 export function weekdayLabel(s: string): string {
   return ['日', '一', '二', '三', '四', '五', '六'][parseDate(s).getDay()]
 }
@@ -82,6 +74,16 @@ export function weekdayLabel(s: string): string {
 /** YYYY-MM-DD HH:mm 加減分鐘 */
 export function addMinutes(s: string, minutes: number): string {
   return toDateTimeStr(new Date(parseDate(s).getTime() + minutes * 60000))
+}
+
+/** a 到 b 幾分鐘（四捨五入）；b 早於 a 是負數，要歸零由呼叫端自己 Math.max */
+export function minutesBetween(a: string, b: string): number {
+  return Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
+}
+
+/** a 到 b 幾小時（不取整）；b 早於 a 是負數 */
+export function hoursBetween(a: string, b: string): number {
+  return (parseDate(b).getTime() - parseDate(a).getTime()) / 3600000
 }
 
 /**
