@@ -2,6 +2,7 @@
 // 排班頁、護理站、服務層、測試都用這一份
 import type { StaffingSettings } from '@/types'
 import { addDays } from '@/utils/date'
+import { SHIFT_START_HOUR } from './nursing-rules'
 
 export type ShiftName = '白班' | '小夜' | '大夜'
 export const SHIFTS: ShiftName[] = ['白班', '小夜', '大夜']
@@ -44,10 +45,9 @@ export const copySourceOf = (date: string) => addDays(date, -28)
 export const LEAVE_TYPES = ['特休', '病假', '事假', '公假', '喪假', '婚假']
 /** 兩班之間至少休息幾小時（少於只提醒） */
 export const REST_HOURS = 8
-const START_HOUR: Record<ShiftName, number> = { 大夜: 0, 白班: 8, 小夜: 16 }
 /** 一班的起訖（訖＝起＋8 小時），用分鐘數比較 */
 export const shiftSpan = (date: string, shift: ShiftName) => {
-  const start = Date.parse(`${date}T00:00:00`) / 60000 + START_HOUR[shift] * 60
+  const start = Date.parse(`${date}T00:00:00`) / 60000 + SHIFT_START_HOUR[shift] * 60
   return { start, end: start + 8 * 60 }
 }
 

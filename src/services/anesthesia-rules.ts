@@ -1,13 +1,10 @@
 // 麻醉（純函式）：麻醉前評估的分級、呼吸道判斷、欄位檢查。服務層（anesthesia.ts）、手術室畫面、首頁都用這一份
 import type { AnesDrugKey, AnesEntry, AnesEventKind, AnesFluidKind, AnesHistoryKey, AnesOutputKind, AnesRecord, AnesthesiaType, AsaClass, NpoStatus, PacuRecord, PacuScore, PreAnesthesia } from '@/types'
-import { parseDate } from '@/utils/date'
+import { minutesBetween, parseDate } from '@/utils/date'
 
 export const ASA_LABEL: Record<AsaClass, string> = { 1: '健康', 2: '輕度全身疾病', 3: '重度全身疾病', 4: '持續威脅生命的重度疾病', 5: '不手術難以存活' }
 export const NPO_LABEL: Record<NpoStatus, string> = { ok: '已禁食', not: '未禁食', unknown: '不清楚' }
 export const HISTORY_LABEL: Record<AnesHistoryKey, string> = { cardiac: '心臟', pulmonary: '肺', renal: '腎', hepatic: '肝', endocrine: '內分泌（糖尿病、甲狀腺）', neuro: '神經（中風、癲癇）' }
-export const AIRWAY_LABEL = { ok: '正常', limited: '受限' } as const
-/** 擇期手術禁食時數（固體） */
-export const NPO_HOURS = 8
 
 export const asaText = (p: Pick<PreAnesthesia, 'asa' | 'emergency'>) => `ASA ${p.asa}${p.emergency ? 'E' : ''}`
 /** 困難插管：Mallampati III–IV、張口受限、頸部活動受限任一 */
@@ -79,7 +76,6 @@ export const ANES_VITAL_GAP = 15
 export const HYPOTENSION_SBP = 90
 export const HYPOXEMIA_SPO2 = 90
 
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 
 export interface AnesEntryInput {
   type?: string
@@ -137,7 +133,7 @@ export function vitalGaps(r: AnesRecord, now: string): { from: string; to: strin
   const ts = [r.startAt, ...r.entries.filter((x) => x.type === 'vital').map((x) => x.at).sort(), end]
   const out: { from: string; to: string; minutes: number; open: boolean }[] = []
   for (let i = 1; i < ts.length; i++) {
-    const m = mins(ts[i - 1], ts[i])
+    const m = minutesBetween(ts[i - 1], ts[i])
     if (m > ANES_VITAL_GAP) out.push({ from: ts[i - 1], to: ts[i], minutes: m, open: i === ts.length - 1 && !r.endAt })
   }
   return out
@@ -154,7 +150,7 @@ export function intraopAlerts(r: AnesRecord): { at: string; kind: 'hypotension' 
       if (!run.length) return
       const at = run[0].at
       const low = kind === 'hypotension' ? Math.min(...run.map((v) => v.sbp!)) : Math.min(...run.map((v) => v.spo2!))
-      const tx = r.entries.filter((x) => x.type === 'drug' && x.at >= at && mins(at, x.at) <= 15).map((x) => `${ANES_DRUGS[x.drug!].label} ${x.dose} ${ANES_DRUGS[x.drug!].unit}`)
+      const tx = r.entries.filter((x) => x.type === 'drug' && x.at >= at && minutesBetween(at, x.at) <= 15).map((x) => `${ANES_DRUGS[x.drug!].label} ${x.dose} ${ANES_DRUGS[x.drug!].unit}`)
       out.push({ at, kind, text: `${at.slice(11)} ${kind === 'hypotension' ? `低血壓（收縮壓最低 ${low}）` : `低血氧（SpO2 最低 ${low}%）`}${tx.length ? `，給 ${tx.join('、')}` : ''}` })
       run = []
     }

@@ -1,12 +1,13 @@
 // 呼叫醫師的內部工具（index 不匯出、不會被包成 API）：首頁的待辦（值班醫師沒寫值班紀錄、緊急呼叫沒回覆）
 import type { DoctorCall } from '@/types'
 import { db } from '@/mock/db'
-import { addDays, addMinutes } from '@/utils/date'
+import { addDays, addMinutes, minutesBetween } from '@/utils/date'
 import { dutyDateOf, isOffHours } from './duty-rules'
 
 /** 緊急呼叫幾分鐘沒回覆要再找 */
 export const CALL_URGENT_MINUTES = 15
-export const minutesBetween = (a: string, b: string) => Math.round((Date.parse(b.replace(' ', 'T')) - Date.parse(a.replace(' ', 'T'))) / 60000)
+// 轉出口：doctor-call.ts 與測試從這裡 import
+export { minutesBetween }
 
 /** 「這一班」是哪天的值班：下班時間是現在這一班；白天是昨晚那一班 */
 export const shiftDateOf = (t: string) => (isOffHours(t) ? dutyDateOf(t) : dutyDateOf(addMinutes(t, -9 * 60)))

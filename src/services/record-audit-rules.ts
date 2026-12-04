@@ -2,6 +2,7 @@
 // 住院期間每天的病程紀錄（入院隔天到出院前一天，缺的主治可以補寫）。
 // 缺什麼、哪天才算完成、逾期與否、每月準時完成率。服務層（record-audit.ts）、首頁、畫面、測試共用
 import { addDays } from '@/utils/date'
+import { shiftSpanOf, type Shift } from './nursing-rules'
 
 /** 出院後幾天內病歷要完成 */
 export const RECORD_DUE_DAYS = 14
@@ -81,21 +82,13 @@ export function progressGapDates(admittedAt: string, noteDates: string[], today:
 // ── 住院中護理紀錄：每一班至少一筆（Focus DAR）；看最近 6 個已經結束的班（兩天），入院前開始的班不算 ──
 
 export const NURSING_LOOKBACK_SHIFTS = 6
-const SHIFT_HOUR: Record<string, number> = { 大夜: 0, 白班: 8, 小夜: 16 }
 /** 缺護理紀錄的班（舊到新）：「11-19 小夜」 */
-export function nursingGapShifts(admittedAt: string, noteTimes: string[], now: string, shifts: { date: string; shift: string }[]): string[] {
+export function nursingGapShifts(admittedAt: string, noteTimes: string[], now: string, shifts: { date: string; shift: Shift }[]): string[] {
   const out: string[] = []
   for (const s of [...shifts].reverse()) {
-    const start = `${s.date} ${String(SHIFT_HOUR[s.shift]).padStart(2, '0')}:00`
-    const end = addMinutes8(start)
+    const { start, end } = shiftSpanOf(s.date, s.shift)
     if (start < admittedAt.slice(0, 16) || end > now) continue
     if (!noteTimes.some((t) => t >= start && t < end)) out.push(`${s.date.slice(5).replace('-', '/')} ${s.shift}`)
   }
   return out
-}
-const addMinutes8 = (start: string) => {
-  const d = new Date(`${start.replace(' ', 'T')}:00`)
-  d.setHours(d.getHours() + 8)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
