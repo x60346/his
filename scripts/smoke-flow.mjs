@@ -20953,6 +20953,347 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
 
   // ======== 補測 T2：權限、住院急診轉科狀態、手術與事前審查（開始）========
   // （這一段專用；新測試寫在開始與結束兩行之間，各自用 { } 包起來）
+  {
+    console.log('\n[補測 T2：權限、狀態、手術]')
+    // 這段從新的種子資料開始，結束時整份資料放回進來時的樣子（不影響後面的段落）
+    const keepDb = structuredClone(dbm.db)
+    resetDb('small')
+    const db = () => dbm.db
+    const tomorrow = dateUtil.addDays(T, 1)
+    const un = (doctorId) => db().users.find((u) => u.doctorId === doctorId).username
+    const adm = (id) => db().admissions.find((a) => a.id === id)
+    const tryOf = async (fn) => {
+      try {
+        const r = await fn()
+        return { code: '', msg: '', fields: {}, r }
+      } catch (e) {
+        return { code: e.code ?? '', msg: e.name === 'ServiceError' ? e.message : `（非預期的錯誤）${e.message}`, fields: e.fields ?? (e.field ? { [e.field]: e.message } : {}) }
+      }
+    }
+    /** 權限：要是 FORBIDDEN、訊息含 key */
+    const deny = async (fn, key, label) => {
+      const x = await tryOf(fn)
+      ok(x.code === 'FORBIDDEN' && x.msg.includes(key), `${label}：擋下（${x.msg || '沒擋'}）`)
+    }
+    /** 狀態：訊息含 key */
+    const blocked = async (fn, key, label) => {
+      const x = await tryOf(fn)
+      ok(!!x.msg && x.msg.includes(key), `${label}（${x.msg || '沒擋'}）`)
+    }
+    /** 欄位：fields 有 f */
+    const fieldBlocked = async (fn, f, label) => {
+      const x = await tryOf(fn)
+      ok(!!x.fields[f], `${label}（${x.fields[f] ?? (x.msg || '沒擋')}）`)
+    }
+
+    // ---------- 1. 權限與本人 ----------
+    // 門診叫號：不是自己的病人
+    const v1 = db().visits.find((v) => v.date === T && v.status === 'registered' && !v.refillOf && !v.er && v.doctorId)
+    await as(un(v1.doctorId === 'DR01' ? 'DR02' : 'DR01'))
+    await deny(() => api.opdApi.startConsult(v1.id, { allowNotCheckedIn: true, allowParallel: true }), '這不是您的病人', '門診叫號別的醫師的病人')
+    // 採購單：開單的人不能自己核准（管理員自己開的單）
+    // 注意：寫入失敗時整份資料回到呼叫前的複本（db 換成另一個物件），之前拿的物件要重新找
+    const po = db().purchaseOrders.find((p) => p.status === 'pending')
+    const poBy = po.createdBy
+    po.createdBy = 'U001'
+    await as('admin')
+    await deny(() => api.purchaseApi.approvePurchase(po.id), '開單的人不能自己核准', '採購單開單的人自己核准')
+    db().purchaseOrders.find((p) => p.id === po.id).createdBy = poBy
+    ok((await api.purchaseApi.approvePurchase(po.id)).status === 'ordered', '採購單：別人開的單管理員可以核准')
+    // 日間手術取消：主刀或本科醫師
+    await as('dr01')
+    await deny(() => api.dayApi.cancelDaySurgery('A-DAY-3', '測試'), '主刀或本科醫師才能取消', '別科醫師取消日間手術')
+    // 會診：開單（病人目前科別）、回覆（受會診科、指定醫師）、撤回、標已閱
+    const csA = adm('A00831') // 外科、DR04
+    await deny(() => api.consultApi.requestConsult(csA.id, { toDeptId: 'D02', question: '測試' }), '可以為這位病人開會診單', '別科醫師開會診單')
+    await as('dr04')
+    const cs = await api.consultApi.requestConsult(csA.id, { toDeptId: 'D02', toDoctorId: 'DR03', question: '測試：血糖控制' })
+    await as('dr01')
+    await deny(() => api.consultApi.answerConsult(cs.id, { findings: 'x', recommendation: 'x' }), '的會診', '不是受會診科的醫師回覆')
+    await deny(() => api.consultApi.cancelConsult(cs.id, '測試'), '只有病人目前科別的醫師可以撤回', '別科醫師撤回會診')
+    await as('dr02')
+    await deny(() => api.consultApi.answerConsult(cs.id, { findings: 'x', recommendation: 'x' }), '指定由', '同科但不是指定的醫師回覆')
+    await as('dr03')
+    await deny(() => api.consultApi.ackConsultReply(cs.id), '只有申請的醫師可以標已閱', '不是申請的醫師標已閱')
+    await as('dr04')
+    await fieldBlocked(() => api.consultApi.cancelConsult(cs.id, ' '), 'reason', '撤回會診要寫原因')
+    ok((await api.consultApi.cancelConsult(cs.id, '測試完成')).status === 'cancelled', '會診：開單的科可以撤回')
+    // 診斷證明書：門診只能替自己看的病人開；修改、作廢、作廢重開限開立的醫師
+    const enc = db().encounters.find((e) => e.status === 'completed' && db().visits.find((v) => v.id === e.visitId)?.doctorId)
+    const encDoc = db().visits.find((v) => v.id === enc.visitId).doctorId
+    const otherDoc = encDoc === 'DR01' ? 'DR02' : 'DR01'
+    await as(un(otherDoc))
+    const certIn = { diagnoses: '測試', advice: '', purpose: '請假', copies: 1 }
+    await deny(() => api.certificateApi.issueCertificate({ ...certIn, encounterId: enc.id }), '只能替自己看的病人開立證明書', '替別的醫師的門診病人開證明書')
+    db().certificates.push({ id: 'MC-T2', no: '測試', patientId: enc.patientId, encounterId: enc.id, deptId: enc.deptId, doctorId: encDoc, visitDate: enc.date, ...certIn, issuedAt: nowStr() })
+    await deny(() => api.certificateApi.updateCertificate('MC-T2', certIn), '只有開立的醫師可以修改', '別的醫師修改證明書')
+    await deny(() => api.certificateApi.voidCertificate('MC-T2', '測試'), '只有開立的醫師可以作廢', '別的醫師作廢證明書')
+    await deny(() => api.certificateApi.reissueCertificate('MC-T2', { ...certIn, reason: '測試' }), '只有開立的醫師可以作廢重開', '別的醫師作廢重開證明書')
+    db().certificates = db().certificates.filter((c) => c.id !== 'MC-T2')
+    await as(un(encDoc))
+    ok(typeof (await api.certificateApi.certificateDraft({ encounterId: enc.id })).diagnoses === 'string', '證明書：看診的醫師可以帶出預設內容')
+    // 轉診：開轉診單、回覆轉診限看診的醫師；作廢限開立的醫師
+    ok(typeof (await api.referralApi.referralOutDraft(enc.id)).summary === 'string', '轉診單：看診的醫師可以帶出預設內容')
+    await as(un(otherDoc))
+    await deny(() => api.referralApi.referralOutDraft(enc.id), '只能替自己看的病人開轉診單', '替別的醫師的病人開轉診單')
+    const encV = () => db().visits.find((v) => v.id === enc.visitId)
+    const keepRef = encV().referralIn
+    encV().referralIn = { ...(keepRef ?? {}), no: 'T2-測試', from: '測試診所' }
+    delete encV().referralIn.inheritedFrom
+    await deny(() => api.referralApi.referralReplyDraft(enc.visitId), '只有看診的醫師可以回覆轉診', '別的醫師回覆轉診')
+    if (keepRef) encV().referralIn = keepRef
+    else delete encV().referralIn
+    db().referrals.push({ id: 'RF-T2', no: '測試', patientId: enc.patientId, encounterId: enc.id, deptId: enc.deptId, doctorId: encDoc, toHospital: '測試', toDept: '', purpose: '測試', urgent: false, summary: '', issuedAt: nowStr() })
+    await deny(() => api.referralApi.voidReferral('RF-T2', '測試'), '只有開立的醫師可以作廢', '別的醫師作廢轉診單')
+    db().referrals = db().referrals.filter((r) => r.id !== 'RF-T2')
+    // 死亡：宣告限本科（主治、值班代理）或帶領急救的醫師；死亡證明書限宣告的醫師或本科醫師
+    await as('dr01')
+    await deny(() => api.deathApi.declareDeath('A00769', { causes: ['測試'], manner: 'natural', course: '測試' }), '可以宣告死亡', '別科醫師宣告死亡')
+    const dA = adm('A-DEATH-1')
+    const keepCert = dA.death.cert
+    delete dA.death.cert
+    await deny(() => api.deathApi.issueDeathCertificate(dA.id, { copies: 1 }), '只有宣告的醫師或本科醫師可以開死亡證明書', '別科醫師開死亡證明書')
+    adm(dA.id).death.cert = keepCert
+    // 換班請假：換班只能用自己的班、只有被請求的人能回覆、只能撤回自己的申請
+    await as('nurse01')
+    const othersShift = db().nurseShifts.find((s) => s.nurseId !== 'U201' && s.date >= T)
+    await deny(() => api.shiftRequestApi.swapCandidates(othersShift.id, othersShift.date), '只能用自己的班換', '拿別人的班找換班對象')
+    const swapReq = db().shiftRequests.find((r) => r.kind === 'swap' && r.status === 'pending-peer')
+    await as(db().users.find((u) => u.roles.includes('nurse') && u.id !== swapReq.targetId).username)
+    await deny(() => api.shiftRequestApi.respondSwap(swapReq.id, true), '只有被請求換班的人可以回覆', '不是被請求的人回覆換班')
+    await as('nurse01')
+    const openShift = (s) => db().shiftRequests.some((r) => (r.status === 'pending' || r.status === 'pending-peer') && (r.shiftId === s.id || r.targetShiftId === s.id))
+    const myShift = db().nurseShifts.find((s) => s.nurseId === 'U201' && s.date > T && !openShift(s))
+    const lv = await api.shiftRequestApi.requestLeave({ shiftId: myShift.id, leaveType: '事假', reason: '測試' })
+    await as('nurse03')
+    await deny(() => api.shiftRequestApi.cancelShiftRequest(lv.id), '只能撤回自己的申請', '撤回別人的請假申請')
+    await as('nurse01')
+    ok((await api.shiftRequestApi.cancelShiftRequest(lv.id)).status === 'cancelled', '請假申請：本人可以撤回')
+    // 影像檢查報到、取消：其他科醫師不行，放射科醫師可以（過了權限才看檢查在不在）
+    await as('dr01')
+    await deny(() => arriveRaw.arriveExam('EX-T2-NONE'), '影像檢查報到、取消由櫃台或放射科處理', '其他科醫師替影像檢查報到')
+    await deny(() => api.examApi.cancelExam('EX-T2-NONE', '測試'), '影像檢查報到、取消由櫃台或放射科處理', '其他科醫師取消影像檢查')
+    await as('dr10')
+    const radX = await tryOf(() => arriveRaw.arriveExam('EX-T2-NONE'))
+    ok(radX.code !== 'FORBIDDEN' && !!radX.msg, `放射科醫師可以報到（過了權限，接著找不到檢查：${radX.msg}）`)
+    // 登入：帳號沒有任何角色
+    db().users.push({ id: 'U-T2-NOROLE', username: 't2norole', password: '1234', name: '測試無角色', roles: [], active: true, passwordSetOn: T })
+    await deny(() => api.authApi.login('t2norole', '1234'), '此帳號沒有任何角色', '沒有角色的帳號登入')
+    db().users = db().users.filter((u) => u.id !== 'U-T2-NOROLE')
+    // 病安事件審查權限：管理員、被指定的人可以，其他人不行
+    const canReview = async (who) => (await as(who), (await api.incidentApi.incidentAccess()).canReview)
+    ok((await canReview('admin')) && (await canReview('nurse02')), '病安事件審查：管理員、被指定的護理長可以')
+    ok(!(await canReview('nurse01')) && !(await canReview('dr01')) && !(await canReview('ph01')) && !(await canReview('clerk01')), '病安事件審查：一般護理師、醫師、藥師、櫃台不行')
+
+    // ---------- 2. 加護病房轉入申請、PCA 取消：照護團隊 ----------
+    const iA = adm('A00898') // 內科、DR02、5A
+    await as('dr02')
+    await blocked(() => api.icuMoveApi.requestIcu('A00804', { category: 'other', reason: '測試' }), '病人已經在加護病房', '已在加護病房的病人申請轉入')
+    const ir = await api.icuMoveApi.requestIcu(iA.id, { category: 'other', reason: '測試：血壓偏低' })
+    await blocked(() => api.icuMoveApi.requestIcu(iA.id, { category: 'other', reason: '測試' }), '已經有一筆轉入申請', '同一位病人再申請轉入')
+    await as('admin')
+    await deny(() => api.icuMoveApi.decideIcuRequest(ir.id, { accept: true }), '要由加護病房主治醫師處理', '管理員同意轉入')
+    await as('dr03')
+    await fieldBlocked(() => api.icuMoveApi.decideIcuRequest(ir.id, { accept: false }), 'note', '不同意轉入要寫原因')
+    const wardBed = db().beds.find((b) => b.status === 'empty' && b.ward.startsWith('5A'))
+    await fieldBlocked(() => api.icuMoveApi.decideIcuRequest(ir.id, { accept: true, bedId: wardBed.id }), 'bedId', '同意轉入選的不是加護病房的床')
+    await as('dr01')
+    await deny(() => api.icuMoveApi.cancelIcuRequest(ir.id), '可以取消轉入申請', '別科醫師取消轉入申請')
+    // 會診醫師（內科會診家醫科，待回覆）也不能取消
+    await as('dr02')
+    const cs2 = await api.consultApi.requestConsult(iA.id, { toDeptId: 'D01', question: '測試：慢性病整合' })
+    await as('dr01')
+    await deny(() => api.icuMoveApi.cancelIcuRequest(ir.id), '會診醫師不能取消轉入申請', '會診醫師取消轉入申請')
+    // PCA：開立後只有本科能取消（會診醫師、別科都不行）；已架設的不能取消
+    await as('dr02')
+    const pca = await api.pcaApi.orderPca(iA.id, { drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0 })
+    await as('dr04')
+    await deny(() => api.pcaApi.cancelPca(pca.id, '測試'), '可以取消 PCA', '別科醫師取消 PCA')
+    await blocked(() => api.pcaApi.orderPca('A00831', { drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0 }), '已經有一筆 PCA', '使用中的病人再開 PCA')
+    await blocked(() => api.pcaApi.cancelPca('PCA-SEED-1', '測試'), '已經架設了', '使用中的 PCA 不能取消')
+    await as('dr01')
+    await deny(() => api.pcaApi.cancelPca(pca.id, '測試'), '會診醫師不能取消 PCA', '會診醫師取消 PCA')
+    await as('dr02')
+    await fieldBlocked(() => api.pcaApi.cancelPca(pca.id, ' '), 'reason', '取消 PCA 要寫原因')
+    const pcaX = await api.pcaApi.cancelPca(pca.id, '測試：改口服止痛')
+    ok(pcaX.status === 'cancelled' && pcaX.cancelled.by === 'U102', 'PCA：本科醫師可以取消還沒架設的')
+    const irX = await api.icuMoveApi.cancelIcuRequest(ir.id)
+    ok(irX.status === 'cancelled' && irX.decidedBy === 'U102', '轉入申請：本科醫師可以取消')
+    await blocked(() => api.icuMoveApi.cancelIcuRequest(ir.id), '這筆申請已經處理完了', '已取消的轉入申請再取消')
+    await as('dr03')
+    await blocked(() => api.icuMoveApi.decideIcuRequest(ir.id, { accept: false, note: '測試' }), '這筆申請已經處理過了', '已取消的轉入申請再決定')
+    await as('dr02')
+    await api.consultApi.cancelConsult(cs2.id, '測試完成')
+
+    // ---------- 3. 住院預約、病床、出院、轉科 ----------
+    await as('clerk01')
+    const resv = adm('A01346')
+    const reserveIn = (patientId) => ({ patientId, deptId: 'D02', doctorId: 'DR02', preferBedClass: '健保床', reason: '測試', diagnosis: '測試', expectedDate: T })
+    await blocked(() => api.admissionApi.reserve(reserveIn(resv.patientId)), '已有住院預約或正在住院中', '已有住院預約的病人再預約')
+    await blocked(() => api.admissionApi.reserve(reserveIn(adm('A00769').patientId)), '已有住院預約或正在住院中', '住院中的病人再預約')
+    await blocked(() => api.admissionApi.reserve(reserveIn(dA.patientId)), '死亡，不能預約住院', '已死亡的病人預約住院')
+    await blocked(() => api.admissionApi.cancelReservation('A00769'), '只有預約中的住院可以取消', '住院中的不能當預約取消')
+    await blocked(() => api.admissionApi.transferBed('A00769', adm('A00769').bedId), '與目前床位相同', '轉到同一張床')
+    // 病床狀態：使用中的不能改；保留只給空床、要指定待報到的病人
+    await blocked(() => api.admissionApi.setBedStatus(adm('A00769').bedId, 'cleaning'), '使用中的病床不可直接變更狀態', '使用中的病床改狀態')
+    const cleanBed = db().beds.find((b) => b.status === 'cleaning')
+    await blocked(() => api.admissionApi.setBedStatus(cleanBed.id, 'reserved', 'A01347'), '只有空床可以保留', '清潔中的床保留')
+    await fieldBlocked(() => api.admissionApi.setBedStatus(wardBed.id, 'reserved'), 'reservedFor', '保留床沒指定病人')
+    await blocked(() => api.admissionApi.setBedStatus(wardBed.id, 'reserved', 'A00769'), '只能保留給待報到的病人', '保留給住院中的病人')
+    const blocks = await api.admissionApi.bedBlocks('A01347')
+    const okBed = db().beds.find((b) => b.status === 'empty' && !blocks[b.id] && !b.ward.startsWith('3I') && !b.ward.includes('急診'))
+    const rb = await api.admissionApi.setBedStatus(okBed.id, 'reserved', 'A01347')
+    ok(rb.status === 'reserved' && rb.reservedFor === 'A01347', `保留床：空床保留給待報到的病人（${rb.bedNo}）`)
+    const ub = await api.admissionApi.setBedStatus(okBed.id, 'empty')
+    ok(ub.status === 'empty' && !ub.reservedFor, '取消保留：回到空床、拿掉保留對象')
+    // 轉科：原科申請、撤回；新科（指定的醫師）接受、婉拒
+    const tA = adm('A01157') // 家醫科、DR01
+    const tIn = { toDeptId: 'D02', toDoctorId: 'DR03', reason: '測試：轉內科', course: '測試經過', problems: '測試問題' }
+    await as('dr02')
+    await deny(() => api.admissionApi.requestDeptTransfer(tA.id, tIn), '可以申請或撤回這位病人的轉科', '別科醫師申請轉科')
+    await blocked(() => api.admissionApi.requestDeptTransfer('A01251', { ...tIn, toDeptId: 'D01', toDoctorId: undefined }), '已准予出院，不能申請轉科', '已准予出院的病人申請轉科')
+    await blocked(() => api.admissionApi.requestDeptTransfer(dA.id, tIn), '只有住院中的病人可以轉科', '已出院的病人申請轉科')
+    await as('dr01')
+    await blocked(() => api.admissionApi.cancelDeptTransfer(tA.id), '沒有申請中的轉科', '沒有申請中的轉科就撤回')
+    await api.admissionApi.requestDeptTransfer(tA.id, tIn)
+    await blocked(() => api.admissionApi.requestDeptTransfer(tA.id, tIn), '已有一筆轉科申請還沒處理', '轉科申請中再申請')
+    await as('dr04')
+    await deny(() => api.admissionApi.cancelDeptTransfer(tA.id), '可以申請或撤回這位病人的轉科', '別科醫師撤回轉科')
+    await deny(() => api.admissionApi.declineDeptTransfer(tA.id, '測試'), '可以接受或婉拒這筆轉科', '不是轉入科的醫師婉拒')
+    await as('dr02')
+    await deny(() => api.admissionApi.declineDeptTransfer(tA.id, '測試'), '這筆轉科指定由', '轉入科但不是指定的醫師婉拒')
+    await as('dr03')
+    await fieldBlocked(() => api.admissionApi.declineDeptTransfer(tA.id, ' '), 'reason', '婉拒轉科要寫原因')
+    const longs = db().ipdOrders.filter((o) => o.admissionId === tA.id && o.type === 'long' && o.status === 'active').map((o) => o.id)
+    await fieldBlocked(() => api.admissionApi.acceptDeptTransfer(tA.id, { shownOrderIds: longs, stopOrderIds: [], acceptNote: ' ' }), 'acceptNote', '接受轉科要寫接收評估')
+    await blocked(() => api.admissionApi.acceptDeptTransfer(tA.id, { shownOrderIds: longs.slice(1), stopOrderIds: [], acceptNote: '測試' }), '原科剛又開了 1 筆醫囑', '接受轉科：畫面沒列到的醫囑')
+    await blocked(() => api.admissionApi.acceptDeptTransfer(tA.id, { shownOrderIds: longs, stopOrderIds: ['IO-T2-NONE'], acceptNote: '測試' }), '要停止的醫囑不是這位病人執行中的長期醫囑', '接受轉科：停止不存在的醫囑')
+    ok(adm(tA.id).deptId === 'D01' && adm(tA.id).doctorId === 'DR01', '接受轉科被擋：科別、主治沒變')
+    await as('clerk01')
+    await blocked(() => api.admissionApi.changeAttending(tA.id, 'DR01', '測試'), '轉科申請中（轉內科）', '轉科申請中變更主治醫師')
+    // 轉科申請中不能出院（先假裝醫師已准予出院）
+    const keepDs = adm(tA.id).dischargeSummary
+    adm(tA.id).dischargeSummary = { ...(keepDs ?? {}), signedAt: nowStr(), dischargeType: '改善出院' }
+    await blocked(() => api.admissionApi.discharge(tA.id), '轉科申請中，不能辦理出院', '轉科申請中辦理出院')
+    if (keepDs) adm(tA.id).dischargeSummary = keepDs
+    else delete adm(tA.id).dischargeSummary
+    await as('dr01')
+    await api.admissionApi.cancelDeptTransfer(tA.id, '測試完成')
+    ok(adm(tA.id).deptTransfers.at(-1).status === 'cancelled', '轉科：原科可以撤回')
+    await as('dr03')
+    await blocked(() => api.admissionApi.declineDeptTransfer(tA.id, '測試'), '沒有申請中的轉科', '撤回後再婉拒')
+    // 出院：急診留觀中、血袋已發出、在手術室都不行（A01251 已准予出院）
+    await as('clerk01')
+    await blocked(() => api.admissionApi.discharge('A-ER-OBS'), '急診留觀中', '急診留觀中從住院辦出院')
+    const dsA = adm('A01251')
+    const fakeBlood = (admissionId) => ({ id: `BR-T2-${admissionId}`, admissionId, patientId: adm(admissionId).patientId, crossmatch: [{ unitId: 'BU-T2' }], issues: [{ unitId: 'BU-T2', at: nowStr(), by: 'U601' }] })
+    const fakeOr = (admissionId) => ({ id: `SG-T2-${admissionId}`, admissionId, patientId: adm(admissionId).patientId, status: 'sent', prep: {}, checks: {} })
+    db().bloodRequests.push(fakeBlood(dsA.id))
+    await blocked(() => api.admissionApi.discharge(dsA.id), '有血袋已發出或輸血中', '血袋已發出還沒輸完辦出院')
+    db().bloodRequests = db().bloodRequests.filter((r) => !r.id.startsWith('BR-T2-'))
+    db().surgeries.push(fakeOr(dsA.id))
+    await blocked(() => api.admissionApi.discharge(dsA.id), '病人在手術室或恢復室', '在手術室辦出院')
+    db().surgeries = db().surgeries.filter((s) => !s.id.startsWith('SG-T2-'))
+    ok(adm(dsA.id).status === 'admitted', '出院被擋：還在住院中')
+    // 急診結束留觀：急診醫師；在手術室、血袋、PCA（離院、轉院）、逾時給藥沒確認都擋
+    const obs = 'A-ER-OBS'
+    await as('dr01')
+    await deny(() => api.erApi.endObservation(obs, { kind: 'home' }), '結束留觀由急診醫師決定', '非急診醫師結束留觀')
+    await as('dr12')
+    db().surgeries.push(fakeOr(obs))
+    await blocked(() => api.erApi.endObservation(obs, { kind: 'home' }), '病人在手術室或恢復室（還沒接回）', '在手術室結束留觀')
+    db().surgeries = db().surgeries.filter((s) => !s.id.startsWith('SG-T2-'))
+    db().bloodRequests.push(fakeBlood(obs))
+    await blocked(() => api.erApi.endObservation(obs, { kind: 'home' }), '有血袋已發出或輸血中：輸完才能結束留觀', '血袋已發出結束留觀')
+    db().bloodRequests = db().bloodRequests.filter((r) => !r.id.startsWith('BR-T2-'))
+    db().pcas.push({ id: 'PCA-T2-OBS', admissionId: obs, drugId: 'M045', bolusMg: 1, lockoutMin: 10, hourLimitMg: 6, basalMgH: 0, orderedBy: 'U112', orderedAt: nowStr(), status: 'ordered', records: [] })
+    await blocked(() => api.erApi.endObservation(obs, { kind: 'home' }), 'PCA 還沒結束', 'PCA 沒結束就留觀離院')
+    await blocked(() => api.erApi.endObservation(obs, { kind: 'transfer', hospital: '測試醫院', note: '測試' }), 'PCA 還沒結束', 'PCA 沒結束就轉院')
+    const pcaAdmit = await tryOf(() => api.erApi.endObservation(obs, { kind: 'admit' }))
+    ok(!!pcaAdmit.msg && !pcaAdmit.msg.includes('PCA'), `收住院可以帶著 PCA（接著擋的是收住院資料：${pcaAdmit.msg || Object.values(pcaAdmit.fields).join('、')}）`)
+    db().pcas = db().pcas.filter((p) => p.id !== 'PCA-T2-OBS')
+    db().mar.push({ id: 'MAR-T2-OBS', admissionId: obs, orderId: 'IO-T2-OBS', status: 'pending', scheduledAt: dateUtil.addMinutes(nowStr().slice(0, 16), -120) })
+    await fieldBlocked(() => api.erApi.endObservation(obs, { kind: 'transfer', note: '測試' }), 'hospital', '轉院要寫轉到哪一家')
+    const unf = await tryOf(() => api.erApi.endObservation(obs, { kind: 'home' }))
+    ok(unf.code === 'CONFLICT' && !!unf.fields.confirmUnfinished && unf.msg.includes('1 筆逾時未給藥'), `逾時給藥沒確認就結束留觀：要確認（${unf.msg}）`)
+    db().mar = db().mar.filter((m) => m.id !== 'MAR-T2-OBS')
+    ok(!adm(obs).obs.endAt && adm(obs).status === 'admitted', '結束留觀被擋：還在留觀')
+
+    // ---------- 4. 手術、日間手術、特殊材料事前審查 ----------
+    // 特殊材料事前審查：主刀申請（成功）→ 再申請、別人申請、已取消的手術、術式用不到的品項都擋
+    await as('dr07')
+    const sgIn = { admissionId: 'A00872', procId: 'P037', side: 'left', anesthesia: 'general', requestedDate: tomorrow, estMinutes: 90, diagnosis: '左側橈骨遠端骨折' }
+    await fieldBlocked(() => api.surgeryApi.requestSurgery({ ...sgIn, urgency: 'bogus' }), 'urgency', '急刀等級不對')
+    const sgN = await api.surgeryApi.requestSurgery(sgIn)
+    const pa = await api.preAuthApi.requestImplantPreAuth(sgN.id, 'P062')
+    const paDb = db().preAuths.find((p) => p.id === pa.id)
+    ok(paDb && paDb.kind === 'implant' && paDb.itemId === 'P062' && paDb.surgeryId === sgN.id && paDb.doctorId === 'DR07' && paDb.admissionId === 'A00872' && pa.status === 'draft', `特殊材料事前審查：主刀申請成功（${pa.no}，${pa.status}）`)
+    ok(db().auditLogs.some((l) => l.action === '事前審查申請' && l.detail?.includes(pa.no)), '事前審查申請：留稽核紀錄')
+    await blocked(() => api.preAuthApi.requestImplantPreAuth(sgN.id, 'P062'), '已經申請過了', '同一台同一品項再申請')
+    await blocked(() => api.preAuthApi.requestImplantPreAuth(sgN.id, 'P065'), '不用申請', '術式用不到的品項申請')
+    await blocked(() => api.preAuthApi.requestImplantPreAuth('SG-SEED-7', 'P062'), '手術已完成或取消', '已取消的手術申請')
+    await as('dr04')
+    await deny(() => api.preAuthApi.requestImplantPreAuth(sgN.id, 'P062'), '由主刀申請', '不是主刀申請事前審查')
+    await deny(() => api.preAuthApi.fillPreAuth(pa.id, { summary: '測試', reason: '測試' }), '只有主治醫師能處理這張送審單', '別的醫師填送審單')
+    // 手術：取消要原因；排程不能排過去、超出開放時段、已取消的不能排
+    await as('dr07')
+    await fieldBlocked(() => api.surgeryApi.cancelSurgery(sgN.id, ' '), 'reason', '取消手術要寫原因')
+    await blocked(() => api.surgeryApi.writeOpRecord(sgN.id, { performed: 'x', findings: 'x', bloodLoss: 0, complications: '', specimen: '' }), '手術完成後才能寫手術紀錄', '還沒開刀寫手術紀錄')
+    await as('dr04')
+    await blocked(() => api.surgeryApi.writeOpRecord('SG-SEED-3', { performed: 'x', findings: 'x', bloodLoss: 0, complications: '', specimen: '' }), '手術紀錄已經寫過了', '手術紀錄寫第二次')
+    await deny(() => api.surgeryApi.changeSurgerySide(sgN.id, { side: 'right', reason: '測試' }), '由主刀更正', '不是主刀更正側別')
+    await deny(() => api.surgeryApi.ackDelay('SG-SEED-1'), '只有主刀可以讀主刀的順延通知', '不是主刀讀順延通知')
+    await blocked(() => api.surgeryApi.changeSurgerySide('SG-SEED-6', { side: 'left', reason: '測試' }), '已經送手術室，不能再改側別', '送手術室後更正側別')
+    await as('dr07')
+    await fieldBlocked(() => api.surgeryApi.changeSurgerySide(sgN.id, { side: 'left', reason: '測試' }), 'side', '更正成一樣的側別')
+    await fieldBlocked(() => api.surgeryApi.changeSurgerySide(sgN.id, { side: 'right', reason: ' ' }), 'reason', '更正側別要寫原因')
+    await as('dr01')
+    await blocked(() => api.surgeryApi.requestSurgery({ ...sgIn, admissionId: dA.id }), '只有住院中的病人可以申請手術', '已出院的病人申請手術')
+    await as('nurse02')
+    await fieldBlocked(() => api.surgeryApi.scheduleSurgery(sgN.id, { room: 'OR1', start: `${T} 08:00` }), 'start', '手術排在過去的時間')
+    await fieldBlocked(() => api.surgeryApi.scheduleSurgery(sgN.id, { room: 'OR1', start: `${tomorrow} 06:00` }), 'start', '擇期手術排在開放時段外')
+    await blocked(() => api.surgeryApi.scheduleSurgery('SG-SEED-7', { room: 'OR1', start: `${tomorrow} 10:00` }), '已經送手術室或取消，不能再排程', '已取消的手術排程')
+    // 術前準備：送手術室後不能改；項目要存在；不需要要原因；同意書不能不需要；備血、抗生素要連這次住院的
+    await as('nurse01')
+    await blocked(() => prepRaw.markPrep('SG-SEED-6', 'npo'), '已經送手術室，術前準備不能再改', '送手術室後勾術前準備')
+    await blocked(() => api.surgeryApi.unmarkPrep('SG-SEED-6', 'npo'), '已經送手術室，術前準備不能再改', '送手術室後取消術前準備')
+    await blocked(() => prepRaw.markPrep(sgN.id, 'nope'), '沒有這個項目', '勾不存在的術前準備')
+    await fieldBlocked(() => prepRaw.markPrep(sgN.id, 'npo', { notNeeded: ' ' }), 'notNeeded', '術前準備不需要要寫原因')
+    await blocked(() => prepRaw.markPrep(sgN.id, 'consent', { notNeeded: '測試' }), '一定要有', '同意書不能勾不需要')
+    await fieldBlocked(() => prepRaw.markPrep(sgN.id, 'blood'), 'refId', '備血沒選備血單')
+    await fieldBlocked(() => prepRaw.markPrep(sgN.id, 'blood', { refId: 'BR-T2-NONE' }), 'refId', '備血單不是這次住院的')
+    await fieldBlocked(() => prepRaw.markPrep(sgN.id, 'abx', { refId: 'IO-T2-NONE' }), 'refId', '抗生素醫囑不是這次住院的')
+    ok(!Object.keys(db().surgeries.find((s) => s.id === sgN.id).prep).length, '術前準備被擋：一項都沒勾上')
+    // 手術室：還沒送不能查核、開始；沒做 Time Out 不能開始；還沒開始不能完成
+    await blocked(() => teamRaw.recordCheck(sgN.id, 'signIn', []), '病人送到手術室後才能做麻醉前查核', '還沒送手術室做麻醉前查核')
+    await blocked(() => api.surgeryApi.startSurgery(sgN.id), '這台不是「已送手術室」', '還沒送手術室開始手術')
+    const noTo = await tryOf(() => api.surgeryApi.startSurgery('SG-SEED-6'))
+    ok(noTo.code === 'CONFLICT' && noTo.msg.includes('Time Out') && db().surgeries.find((s) => s.id === 'SG-SEED-6').status === 'sent', `沒做劃刀前暫停確認不能開始（${noTo.msg}）`)
+    await blocked(() => packRaw.finishSurgery(sgN.id, { items: [], spongeBefore: 0, spongeAfter: 0, instrumentBefore: 0, instrumentAfter: 0 }), '手術還沒開始（或已經完成）', '還沒開始就完成手術')
+    await as('dr07')
+    ok((await api.surgeryApi.cancelSurgery(sgN.id, '測試完成')).status === 'cancelled', '手術：主刀可以取消還沒送的')
+    // 日間手術：不是日間手術、已送手術室、已取消都擋；同一位病人不能重複申請；主刀可以取消（手術與住院預約一起）
+    await as('dr04')
+    await blocked(() => api.dayApi.cancelDaySurgery('A00769', '測試'), '這不是日間手術', '一般住院當日間手術取消')
+    await blocked(() => api.dayApi.cancelDaySurgery('A-DAY-4', '測試'), '病人已經送手術室，不能取消', '送手術室後取消日間手術')
+    await fieldBlocked(() => api.dayApi.cancelDaySurgery('A-DAY-3', ' '), 'reason', '取消日間手術要寫原因')
+    await blocked(() => api.dayApi.convertDay('A-DAY-3', { reason: '測試', bedId: wardBed.id }), '還沒報到', '還沒報到就轉住院')
+    await as('nurse01')
+    await blocked(() => api.dayApi.checkInDay('A-DAY-2'), '已經報到了', '日間手術重複報到')
+    const [dp] = await topUpPatients([], 1, 'dr04')
+    const dayIn = { patientId: dp.id, procId: 'P039', side: 'left', anesthesia: 'general', date: tomorrow, estMinutes: 60, diagnosis: '左側腹股溝疝氣' }
+    const dsg = await api.dayApi.requestDaySurgery(dayIn)
+    await fieldBlocked(() => api.dayApi.requestDaySurgery(dayIn), 'patientId', '同一位病人重複申請日間手術')
+    await as('clerk01')
+    await blocked(() => api.admissionApi.reserve(reserveIn(dp.id)), '已有住院預約或正在住院中', '有日間手術預約的病人再預約住院')
+    await as('dr04')
+    await api.dayApi.cancelDaySurgery(dsg.admissionId, '測試：病人改期')
+    ok(adm(dsg.admissionId).status === 'cancelled' && db().surgeries.find((s) => s.id === dsg.id).status === 'cancelled', '日間手術：主刀取消，手術與住院預約一起取消')
+    await blocked(() => api.dayApi.cancelDaySurgery(dsg.admissionId, '測試'), '已經取消了', '已取消的日間手術再取消')
+
+    dbm.replaceDatabase(keepDb)
+    await as('clerk01')
+  }
   // ======== 補測 T2（結束）========
   // ----
   // ----
