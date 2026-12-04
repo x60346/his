@@ -1,13 +1,12 @@
 // 手術預防性抗生素（純函式）：劃刀前多久內要給（一般 60 分鐘、Vancomycin 輸注久要 120 分鐘）、
 // 手術結束後 24 小時要停、指標（劃刀前給藥時機符合率、24 小時內停藥率）。手術室開始手術、每日審視、首頁待辦、指標、測試都用這一份
-import { parseDate } from '@/utils/date'
+import { minutesBetween } from '@/utils/date'
 
 /** 手術結束後多久要停預防性抗生素 */
 export const PROPHYLAXIS_STOP_HOURS = 24
 /** 劃刀前幾分鐘內要給：Vancomycin 輸注要 1–2 小時，放寬到 120 分鐘 */
 export const preIncisionWindow = (drugId: string | undefined) => (drugId === 'M042' ? 120 : 60)
 
-const minutesBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 
 export interface PreIncision {
   ok: boolean

@@ -1,9 +1,8 @@
 // 門診抽血叫號（純函式，畫面、服務層、種子、測試共用）：報到拿號 → 櫃台「叫下一位」→ 病人來了開始採檢（印條碼）；
 // 叫了沒來可以重叫（最多 3 次）或過號；過號的病人回來，插在目前叫號的下兩位之後（不用從頭排）。叫到號才能採檢
 import type { LabCheckin, LabWindowSession } from '@/types'
-import { parseDate } from '@/utils/date'
+import { minutesBetween } from '@/utils/date'
 
-const minutesBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 
 /** 同一號最多叫幾次 */
 export const QUEUE_MAX_CALLS = 3

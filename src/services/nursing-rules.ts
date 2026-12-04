@@ -97,14 +97,18 @@ export function shiftInstanceOf(shift: Shift, dateTime: string): ShiftInstance {
   return { date: shift === '小夜' && h < 16 ? addMinutes(`${d} 00:00`, -1).slice(0, 10) : d, shift }
 }
 
-/** 班別開始的鐘點 */
-const SHIFT_START_HOUR: Record<Shift, number> = { 大夜: 0, 白班: 8, 小夜: 16 }
+/** 班別開始的鐘點（病歷稽核、排班也用這一份） */
+export const SHIFT_START_HOUR: Record<Shift, number> = { 大夜: 0, 白班: 8, 小夜: 16 }
+
+/** date 那天 shift 班的起訖（訖不含，起＋8 小時） */
+export function shiftSpanOf(date: string, shift: Shift): { start: string; end: string } {
+  const start = `${date} ${String(SHIFT_START_HOUR[shift]).padStart(2, '0')}:00`
+  return { start, end: addMinutes(start, 8 * 60) }
+}
 
 /** dateTime 所在這一班的起訖（訖不含）：例 10:30 → 08:00 ~ 16:00 */
 export function shiftRange(dateTime: string): { start: string; end: string } {
-  const shift = shiftOf(dateTime)
-  const start = `${dateTime.slice(0, 10)} ${String(SHIFT_START_HOUR[shift]).padStart(2, '0')}:00`
-  return { start, end: addMinutes(start, 8 * 60) }
+  return shiftSpanOf(dateTime.slice(0, 10), shiftOf(dateTime))
 }
 
 /** 這一班量過生命徵象沒有：最新一筆在本班開始之後。病人清單的「本班未量」與本班待辦共用 */
