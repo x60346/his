@@ -7,7 +7,7 @@ import type { PcaOrder, PcaRecord } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf, stockLoc } from './views'
+import { admittedOf, find, nameOf, stockLoc } from './views'
 import { careRoleOf, requireCare } from './care-team'
 import { licenseProblem } from './controlled-rules'
 import { checkPcaInput, checkPcaRecord, PCA_END_REASONS, pcaAlert, pcaAlertText, pcaMaxPerHour } from './pca-rules'
@@ -44,11 +44,6 @@ const pView = (p: PcaOrder, t: string): PcaView => {
   }
 }
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 
 export interface PatientPca {
   admissionId: string

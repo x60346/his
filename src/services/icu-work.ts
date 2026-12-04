@@ -38,9 +38,6 @@ export function icuTodosOf(a: Admission, t: string): IcuTodo[] {
   return h?.late ? [{ admissionId: a.id, at: h.dueAt, minutes: h.minutes, text: `重症流程表 ${h.minutes} 分鐘沒記（每小時一筆）` }] : []
 }
 
-/** 加護病房流程表漏記的病人數（護理師首頁） */
-export const icuLateCount = (t: string) => db.admissions.filter((a) => a.status === 'admitted').filter((a) => !!icuHourly(a, t)?.late).length
-
 /**
  * 某段時間 [from, to) 的輸入輸出：護理師記的輸入量、點滴（依流速自動算）、管灌、輸出量（護理師記的＋胸管引流、穿刺放出的量）。
  * 點滴、引流不用護理師再記一次（記了會重複算）

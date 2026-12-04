@@ -420,16 +420,6 @@ export function cancelRestock(id: string, reason: string): Promise<RestockView> 
   })
 }
 
-/** 補貨申請清單：預設只看待到貨；有病人在等的排前面，其次依申請先後 */
-export function listRestockRequests(q: { status?: RestockStatus } = {}): Promise<RestockView[]> {
-  return query(() =>
-    db.restockRequests
-      .filter((x) => x.status === (q.status ?? 'open'))
-      .map(restockView)
-      .sort((a, b) => Number(b.waiting.length > 0) - Number(a.waiting.length > 0) || a.requestedAt.localeCompare(b.requestedAt)),
-  )
-}
-
 // ---------- 庫存地點 ----------
 export interface StockLocationView extends StockLocation {
   /** 有幾種藥在這裡有庫存 */

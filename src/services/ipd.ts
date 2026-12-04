@@ -13,7 +13,7 @@ import { find, nameOf, openDeptTransfer, usable } from './views'
 import { checkAllergies } from './allergy'
 import { checkLabSchedule, labDrawAt, labScheduleText } from './lab-schedule-rules'
 import { homeMedPlanProblems } from './medrec-rules'
-import { CONSULT_ORDER_HOURS, requireCare } from './care-team'
+import { requireCare } from './care-team'
 import { contrastCheck, hydrationRate, HYDRATION } from './exam-rules'
 import { addonCheck } from './specimen-rules'
 import { openQuery } from './nursing-rules'
@@ -770,6 +770,3 @@ export function ackConsultOrders(admissionId: string): Promise<{ count: number }
     return { count: list.length }
   })
 }
-
-/** 會診醫師回覆後還能開醫囑的時數（畫面說明用） */
-export const consultOrderHours = (): Promise<number> => query(() => CONSULT_ORDER_HOURS)

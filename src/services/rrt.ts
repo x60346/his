@@ -8,18 +8,13 @@ import type { IcuCategory, IcuRequest, RrtCall } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addMinutes, now } from '@/utils/date'
 import { audit, fail, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser, sessionRole, sessionUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { inIcu } from './icu-work'
 import { openRequest } from './icu-move-work'
 import { checkIcuRequest, icuCategoryLabel } from './icu-score-rules'
 import { checkRrtAssessment, checkRrtCall, isNews, newsScore, type NewsLevel, type NewsResult } from './news-rules'
 import { minutesBetween, newsStateOf, openRrt, palliativeEnrolled, pushManualRrt, rrtStats, scoredVitals } from './news-work'
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 const canAssess = () => {
   const u = sessionUser()
   const role = sessionRole()

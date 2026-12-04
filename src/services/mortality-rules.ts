@@ -11,6 +11,10 @@ export const TRIGGER_LABEL: Record<MortalityTrigger, string> = {
   afterCode: '急救後死亡',
   icuOut: '從加護病房轉出 48 小時內死亡',
 }
+// 審查觸發的時間窗（死亡審查自己的定義；轉出 48 小時跟再轉回 BOUNCE_HOURS 數字相同但是不同指標）
+const EARLY_DEATH_HOURS = 48
+const POSTOP_DEATH_DAYS = 30
+const ICU_OUT_DEATH_HOURS = 48
 /**
  * 觸發條件：沒有 DNR／安寧（非預期）、入院 48 小時內、手術後 30 天內、急救後、加護病房轉出 48 小時內。
  * 有任一條就要審（有 DNR 但入院 48 小時內也要審：評鑑看的是過程，不只看有沒有簽 DNR）
@@ -18,10 +22,10 @@ export const TRIGGER_LABEL: Record<MortalityTrigger, string> = {
 export function mortalityTriggers(x: { expected: boolean; admittedAt?: string; declaredAt: string; lastSurgeryAt?: string; codeBlue: boolean; lastIcuOutAt?: string }): MortalityTrigger[] {
   const t: MortalityTrigger[] = []
   if (!x.expected) t.push('noDnr')
-  if (x.admittedAt && x.declaredAt <= addMinutes(x.admittedAt, 48 * 60)) t.push('early')
-  if (x.lastSurgeryAt && x.lastSurgeryAt <= x.declaredAt && x.declaredAt <= addMinutes(x.lastSurgeryAt, 30 * 24 * 60)) t.push('postop')
+  if (x.admittedAt && x.declaredAt <= addMinutes(x.admittedAt, EARLY_DEATH_HOURS * 60)) t.push('early')
+  if (x.lastSurgeryAt && x.lastSurgeryAt <= x.declaredAt && x.declaredAt <= addMinutes(x.lastSurgeryAt, POSTOP_DEATH_DAYS * 24 * 60)) t.push('postop')
   if (x.codeBlue) t.push('afterCode')
-  if (x.lastIcuOutAt && x.lastIcuOutAt <= x.declaredAt && x.declaredAt <= addMinutes(x.lastIcuOutAt, 48 * 60)) t.push('icuOut')
+  if (x.lastIcuOutAt && x.lastIcuOutAt <= x.declaredAt && x.declaredAt <= addMinutes(x.lastIcuOutAt, ICU_OUT_DEATH_HOURS * 60)) t.push('icuOut')
   return t
 }
 

@@ -2,8 +2,6 @@
 // 開醫囑、住院藥局審核與調劑、護理站給藥、首頁待辦、測試都用這一份
 import type { IpdOrder, PharmReview } from '@/types'
 
-export const PHARM_STATUS_LABEL: Record<PharmReview['status'], string> = { pending: '待藥師審核', approved: '藥師已審核', query: '藥師疑義待回覆' }
-
 /** 還沒回覆的那一筆疑義（最後一筆沒有 replyAt） */
 export const openPharmQuery = (p: PharmReview | undefined) => {
   const q = p?.queries?.at(-1)

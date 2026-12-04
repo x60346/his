@@ -4,7 +4,6 @@ import type { Abo, BloodIssue, BloodProduct, BloodRequest, BloodUnit, Rh } from 
 import { addMinutes } from '@/utils/date'
 
 export const BLOOD_PRODUCT_LABEL: Record<BloodProduct, string> = { rbc: '紅血球濃厚液', ffp: '新鮮冷凍血漿', plt: '血小板（分離術）' }
-export const BLOOD_PRODUCT_SHORT: Record<BloodProduct, string> = { rbc: 'RBC', ffp: 'FFP', plt: 'PLT' }
 export const BLOOD_PRODUCTS = Object.keys(BLOOD_PRODUCT_LABEL) as BloodProduct[]
 export const ABO_TYPES: Abo[] = ['O', 'A', 'B', 'AB']
 /** 一袋的量（ml）與效期（天）：入庫時的預設值 */

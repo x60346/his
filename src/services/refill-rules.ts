@@ -13,6 +13,13 @@ import { addDays } from '@/utils/date'
 /** 藥吃完前幾天開始可以領下一次 */
 export const REFILL_WINDOW_DAYS = 10
 
+/** 慢性病案件（04 慢性病、08 慢箋領藥）：才能開慢箋，用藥天數預設 28 天 */
+export const isChronicCase = (caseType?: string) => caseType === '04' || caseType === '08'
+/** 門診開藥的預設天數：慢性病案件 28 天，其餘 3 天 */
+export const defaultRxDays = (caseType?: string) => (isChronicCase(caseType) ? 28 : 3)
+/** 套用組套時的天數：慢性病案件一律用預設的 28 天，其餘照組套 */
+export const orderSetDays = (caseType: string | undefined, setDays: number) => (isChronicCase(caseType) ? defaultRxDays(caseType) : setDays)
+
 /** 一張慢箋的其中一次調劑（第 1 次是看診當天的那次） */
 export interface RefillFill {
   seq: number

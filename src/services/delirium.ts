@@ -5,7 +5,7 @@ import { db, newId } from '@/mock/db'
 import { addDays, addMinutes, now, today } from '@/utils/date'
 import { lineDays } from './line-rules'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser } from './http'
-import { find, nameOf } from './views'
+import { admittedOf, find, nameOf } from './views'
 import { careRoleOf, requireCare } from './care-team'
 import { camPositive, checkRestraintInput, RESTRAINT_END_REASONS, RESTRAINT_ORDER_HOURS, restraintState, type RestraintState } from './delirium-rules'
 import { deliriumStateOf } from './delirium-work'
@@ -30,11 +30,6 @@ const rView = (r: Restraint, t: string): RestraintView => ({
   ...(r.endedBy ? { endedByName: nameOf.user(r.endedBy) } : {}),
 })
 
-const admittedOf = (id: string) => {
-  const a = must(find.admission(id), '住院紀錄')
-  if (a.status !== 'admitted') fail('病人目前不在住院中', 'CONFLICT')
-  return a
-}
 
 export interface PatientSafety {
   admissionId: string
