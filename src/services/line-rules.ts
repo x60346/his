@@ -1,7 +1,7 @@
 // 疼痛與管路（純函式）：疼痛 ≥4 要處置、1 小時重評；每班要評一次疼痛；管路的天數、每天「還需要嗎」、滿 7 天提醒主治、
 // 周邊留置針滿 96 小時提醒更換、管路日統計。護理站清單、本班待辦、首頁、畫面、服務層都用這一份
 import type { LineDevice, LineKind } from '@/types'
-import { addMinutes } from '@/utils/date'
+import { addMinutes, hoursBetween } from '@/utils/date'
 
 // ---------- 疼痛 ----------
 /** 幾分以上算疼痛要處置 */
@@ -56,8 +56,6 @@ export const LINE_ATTENDING_DAYS = 7
 /** 周邊留置針放滿幾小時提醒更換 */
 export const PIVC_REPLACE_HOURS = 96
 export const LINE_REMOVE_REASONS = ['不需要了', '到期更換', '阻塞', '疑似感染（紅腫、發燒）', '滑脫', '病人自拔', '出院', '其他']
-
-const hoursBetween = (from: string, to: string) => Math.max(0, (Date.parse(to.replace(' ', 'T')) - Date.parse(from.replace(' ', 'T'))) / 3600000)
 
 export interface LineState {
   /** 放了幾小時、第幾天（放置當天算第 1 天） */
@@ -127,7 +125,8 @@ export function checkDrainage(x: { ml?: number | string; appearance?: string; at
 
 export function lineState(l: Pick<LineDevice, 'kind' | 'insertedAt' | 'needChecks' | 'removedAt' | 'drainage'>, now: string): LineState {
   const end = l.removedAt ?? now
-  const hours = hoursBetween(l.insertedAt, end)
+  // 置放時間晚於現在（資料或時鐘不一致）算 0 小時
+  const hours = Math.max(0, hoursBetween(l.insertedAt, end))
   const day = Math.floor((Date.parse(end.slice(0, 10)) - Date.parse(l.insertedAt.slice(0, 10))) / 86400000) + 1
   const meta = lineKind(l.kind)
   const open = !l.removedAt

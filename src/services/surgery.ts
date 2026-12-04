@@ -8,7 +8,7 @@ import { audit, fail, failField, failFields, fieldErrors, must, mutate, permissi
 import { CONSENT_KIND_LABEL, consentMissing } from './consent-rules'
 import { ANESTHESIA_LABEL, CHECK_ITEMS, checkSurgeryInput, countsProblem, emergencyRate, OR_DAY, OR_ROOMS, overlaps, PREP_ITEMS, prepMissing, SIDE_LABEL, TEAM_LABEL, TEAM_ORDER, teamMissing, teamNow, URGENCY_LABEL, URGENCY_MINUTES, URGENCY_ORDER } from './surgery-rules'
 import { dietOf } from './nutrition-rules'
-import { delayUnread, surgeryOf, surgeryView, teamClash, type SurgeryView } from './surgery-work'
+import { audText, delayUnread, surgeryOf, surgeryView, teamClash, type SurgeryView } from './surgery-work'
 import { delayOverflow, delayStats, pastDayEnd, pullBackOf, shiftPlan } from './or-shift-rules'
 import { cancelStats, firstCaseStats, lateFirstCases, turnoverStats, utilization } from './or-metrics-rules'
 import { careRoleOf, requireCare } from './care-team'
@@ -18,8 +18,6 @@ import { find, nameOf } from './views'
 import { requestStatus } from './blood-rules'
 import { specimenText } from './pathology-rules'
 import { expectedInstruments, instrumentItemsProblem } from './sterile-rules'
-
-const audText = (s: Surgery) => `${s.no} ${nameOf.patient(s.patientId)} ${find.procedure(s.procId)?.name ?? ''}（${SIDE_LABEL[s.side]}）`
 
 /** 可以申請的術式（主檔 Procedure.surgery、啟用中） */
 export function surgeryOptions(): Promise<{ procs: { id: string; name: string; minutes: number }[]; rooms: string[] }> {

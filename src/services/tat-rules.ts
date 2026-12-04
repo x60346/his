@@ -2,7 +2,7 @@
 // 住院從開立（長期檢驗那一次從排定時間）、門診從批價、急診從看完診；時限急件 60 分鐘（住院臨時、急診）、一般 240 分鐘（門診、長期檢驗）。
 // 分段看卡在哪：等採檢（開始→採檢）、送檢（採檢→檢驗科收件）、檢驗科內（收件→發報告）
 import type { LabLimits } from '@/types'
-import { parseDate } from '@/utils/date'
+import { minutesBetween } from '@/utils/date'
 
 export type TatPriority = 'stat' | 'routine'
 export const TAT_MINUTES: Record<TatPriority, number> = { stat: 60, routine: 240 }
@@ -39,15 +39,14 @@ export interface TatTimes {
   limit?: number
 }
 const limitOf = (x: Pick<TatTimes, 'limit'>, p: TatPriority) => x.limit ?? TAT_MINUTES[p]
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 
 /** 各段幾分鐘：做完的段用實際時間，正在進行的那段算到現在；還沒開始的段沒有 */
 export function tatSegments(x: TatTimes, now: string): Partial<Record<TatSegment, number>> {
   const end = x.reportedAt ?? now
   const out: Partial<Record<TatSegment, number>> = {}
-  out.collect = mins(x.start, x.collectedAt ?? end)
-  if (x.collectedAt) out.transport = mins(x.collectedAt, x.receivedAt ?? end)
-  if (x.receivedAt) out.lab = mins(x.receivedAt, end)
+  out.collect = minutesBetween(x.start, x.collectedAt ?? end)
+  if (x.collectedAt) out.transport = minutesBetween(x.collectedAt, x.receivedAt ?? end)
+  if (x.receivedAt) out.lab = minutesBetween(x.receivedAt, end)
   return out
 }
 /** 目前卡在哪一段（還沒發報告的） */
@@ -56,7 +55,7 @@ export const tatCurrent = (x: TatTimes): TatSegment => (x.receivedAt ? 'lab' : x
 /** 時效狀態：花了幾分鐘、期限、ok／warn（用掉八成以上）／late（超過；發出了就看發出時有沒有超過） */
 export function tatStatus(x: TatTimes, p: TatPriority, now: string): { elapsed: number; limit: number; due: number; state: 'ok' | 'warn' | 'late' } {
   const limit = limitOf(x, p)
-  const elapsed = mins(x.start, x.reportedAt ?? now)
+  const elapsed = minutesBetween(x.start, x.reportedAt ?? now)
   const state = elapsed > limit ? 'late' : !x.reportedAt && elapsed >= limit * TAT_WARN ? 'warn' : 'ok'
   return { elapsed, limit, due: limit - elapsed, state }
 }
@@ -65,7 +64,7 @@ export function tatStatus(x: TatTimes, p: TatPriority, now: string): { elapsed: 
 export function tatRate(xs: (TatTimes & { priority: TatPriority })[]): Record<TatPriority, { total: number; ontime: number; pct: number }> {
   const one = (p: TatPriority) => {
     const ys = xs.filter((x) => x.priority === p && x.reportedAt)
-    const ontime = ys.filter((x) => mins(x.start, x.reportedAt!) <= limitOf(x, p)).length
+    const ontime = ys.filter((x) => minutesBetween(x.start, x.reportedAt!) <= limitOf(x, p)).length
     return { total: ys.length, ontime, pct: ys.length ? Math.round((ontime / ys.length) * 100) : 100 }
   }
   return { stat: one('stat'), routine: one('routine') }
@@ -75,7 +74,7 @@ export function tatRate(xs: (TatTimes & { priority: TatPriority })[]): Record<Ta
 export function tatBottleneck(xs: (TatTimes & { priority: TatPriority })[]): { segment: TatSegment; label: string; count: number }[] {
   const n: Record<TatSegment, number> = { collect: 0, transport: 0, lab: 0 }
   for (const x of xs) {
-    if (!x.reportedAt || !x.collectedAt || !x.receivedAt || mins(x.start, x.reportedAt) <= limitOf(x, x.priority)) continue
+    if (!x.reportedAt || !x.collectedAt || !x.receivedAt || minutesBetween(x.start, x.reportedAt) <= limitOf(x, x.priority)) continue
     const s = tatSegments(x, x.reportedAt)
     const top = (Object.keys(n) as TatSegment[]).sort((a, b) => (s[b] ?? 0) - (s[a] ?? 0))[0]
     n[top]++

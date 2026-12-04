@@ -2,7 +2,7 @@
 // 規則在 er-rules（純函式）；API 在 er.ts
 import type { ClinicSession, Visit } from '@/types'
 import { db } from '@/mock/db'
-import { addMinutes, ageOf } from '@/utils/date'
+import { addMinutes, ageOf, minutesBetween } from '@/utils/date'
 import { ER_DISPOSITION_LABEL, ER_STAGE_LABEL, erStage, OBS_LONG_HOURS, OBS_TODO_HOURS, obsHours, TRIAGE_LABEL, waitState, type ErStage } from './er-rules'
 import { inObsBed } from './bed-work'
 import { flagsOf, type PatientFlags } from './flag-work'
@@ -62,7 +62,6 @@ export interface ErBoardItem {
   labs?: { toCollect: number; toReceive: number; inLab: number; reported: number; fresh: number }
 }
 
-const mins = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to.replace(' ', 'T')) - Date.parse(from.replace(' ', 'T'))) / 60000))
 
 export function erItem(v: Visit, t: string): ErBoardItem {
   const er = v.er!
@@ -79,7 +78,7 @@ export function erItem(v: Visit, t: string): ErBoardItem {
     complaint: er.complaint, vitalsText: vt, arrivedAt: er.arrivedAt, triagedAt: er.triagedAt, triagedByName: nameOf.user(er.triagedBy),
     stage, stageLabel: ER_STAGE_LABEL[stage], wait: waitState(er.level, er.triagedAt, v.calledAt, t), doctorName: nameOf.doctor(v.doctorId),
     ...(d ? { dispositionText: `${ER_DISPOSITION_LABEL[d.kind]}${d.hospital ? `：${d.hospital}` : ''}${adm ? `：${nameOf.dept(adm.deptId)} ${nameOf.doctor(adm.doctorId)}` : ''}${d.note ? `（${d.note}）` : ''}` } : {}),
-    ...(stage === 'bed' && d ? { bedWaitMinutes: mins(er.obsEnd?.at ?? d.at, t) } : {}),
+    ...(stage === 'bed' && d ? { bedWaitMinutes: Math.max(0, minutesBetween(er.obsEnd?.at ?? d.at, t)) } : {}),
     ...(adm ? { admissionId: adm.id } : {}),
     ...(d?.kind === 'obs' ? (() => {
       const hours = obsHours(d.at, er.obsEnd?.at ?? t)

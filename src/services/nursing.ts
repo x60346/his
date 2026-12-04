@@ -3,7 +3,7 @@
 // 服務層用它把關（太早不能給），頁面用它上色，兩邊不會各算各的。
 import type { HandoverNote, IpdOrder, MarRecord, NursingNote, VitalRecord } from '@/types'
 import { commitIfPossible, db, newId } from '@/mock/db'
-import { addMinutes, now, today } from '@/utils/date'
+import { addMinutes, minutesBetween, now, today } from '@/utils/date'
 import { audit, fail, failField, fieldErrors, must, mutate, query, requireUser, requirePermission } from './http'
 import { ensureMar, marViews, orderView, type MarView, type OrderView } from './ipd'
 import { doseUnitOf } from './billing'
@@ -828,12 +828,11 @@ export function wardCallStats(ward: string): Promise<{ from: string; calls: numb
     const ids = new Map(db.admissions.filter((a) => a.status === 'admitted' && wardOf(a) === ward).map((a) => [a.id, a]))
     const list = db.doctorCalls.filter((c) => ids.has(c.admissionId) && c.calledAt >= from && c.calledAt <= t)
     const answered = list.filter((c) => c.response)
-    const mins = (a: string, b: string) => Math.round((Date.parse(b.replace(' ', 'T')) - Date.parse(a.replace(' ', 'T'))) / 60000)
     return {
       from, calls: list.length, urgent: list.filter((c) => c.urgency === 'urgent').length,
       escalated: list.filter((c) => c.escalatedTo || c.rrtId).length,
-      ...(answered.length ? { avgWait: Math.round(answered.reduce((s, c) => s + mins(c.calledAt, c.response!.at), 0) / answered.length) } : {}),
-      open: list.filter((c) => !c.response && !c.escalatedTo && !c.rrtId).map((c) => ((a) => ({ id: c.id, bedNo: (a.bedId ? find.bed(a.bedId)?.bedNo : undefined) ?? '', patientName: nameOf.patient(a.patientId), at: c.calledAt, toName: nameOf.user(c.toUserId), urgent: c.urgency === 'urgent', waitMin: mins(c.calledAt, t) }))(ids.get(c.admissionId)!)).sort((x, y) => x.at.localeCompare(y.at)),
+      ...(answered.length ? { avgWait: Math.round(answered.reduce((s, c) => s + minutesBetween(c.calledAt, c.response!.at), 0) / answered.length) } : {}),
+      open: list.filter((c) => !c.response && !c.escalatedTo && !c.rrtId).map((c) => ((a) => ({ id: c.id, bedNo: (a.bedId ? find.bed(a.bedId)?.bedNo : undefined) ?? '', patientName: nameOf.patient(a.patientId), at: c.calledAt, toName: nameOf.user(c.toUserId), urgent: c.urgency === 'urgent', waitMin: minutesBetween(c.calledAt, t) }))(ids.get(c.admissionId)!)).sort((x, y) => x.at.localeCompare(y.at)),
     }
   })
 }

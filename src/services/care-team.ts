@@ -7,7 +7,7 @@
 //   - 其他醫師：不能寫
 import type { Admission, Consult } from '@/types'
 import { db } from '@/mock/db'
-import { now } from '@/utils/date'
+import { hoursBetween, now } from '@/utils/date'
 import { fail } from './http'
 import { find, nameOf } from './views'
 
@@ -16,7 +16,6 @@ export const CONSULT_ORDER_HOURS = 72
 
 export type CareRole = { kind: 'team' } | { kind: 'consult'; consult: Consult }
 
-const hoursBetween = (from: string, to: string) => (Date.parse(to.replace(' ', 'T')) - Date.parse(from.replace(' ', 'T'))) / 3_600_000
 
 /** 這張會診單現在讓這位醫師能不能寫（範圍內） */
 export function consultOpenFor(c: Consult, doctorId: string, at = now()): boolean {

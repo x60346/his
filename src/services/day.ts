@@ -4,7 +4,7 @@
 //   → 隔天護理師電話追蹤。費用走住院帳單（不收病房費），回家後櫃台在住院結帳收。規則在 day-rules
 import type { Admission, AnesthesiaType, PadssScore, Surgery, SurgerySide } from '@/types'
 import { db, newId, nextCounter } from '@/mock/db'
-import { now, parseDate, today } from '@/utils/date'
+import { minutesBetween, now, today } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, query, requireUser, type Actor } from './http'
 import { checkPadss, DAY_ASA_MAX, DAY_STAGE_LABEL, dayDischargeUnmet, dayFollowUpDue, dayStage, padssOf, PADSS_FRESH, PADSS_ITEMS, type DayStage, type PadssKey } from './day-rules'
 import { ANESTHESIA_LABEL, checkSurgeryInput, SIDE_LABEL } from './surgery-rules'
@@ -17,7 +17,6 @@ import { closeInfusions } from './infusion-work'
 import { openPca } from './pca-work'
 import { find, nameOf } from './views'
 
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 const dayAdmission = (id: string): Admission => {
   const a = must(find.admission(id), '住院紀錄')
   if (!a.day) fail('這不是日間手術')
@@ -161,7 +160,7 @@ export function dischargeDay(admissionId: string, input: { escort: string; teach
     if (openPca(a.id)) fail('PCA 還沒結束：日間手術不能帶 PCA 回家，請醫師改住院或結束 PCA', 'CONFLICT')
     const t = now()
     const latest = [...(a.day!.padss ?? [])].sort((x, y) => x.at.localeCompare(y.at)).at(-1)
-    const unmet = dayDischargeUnmet(latest, latest ? mins(latest.at, t.slice(0, 16)) : undefined, input)
+    const unmet = dayDischargeUnmet(latest, latest ? minutesBetween(latest.at, t.slice(0, 16)) : undefined, input)
     if (unmet.length) fail(`還不能回家：${unmet.join('；')}${latest && padssOf(latest) < 9 ? '。達不到請醫師轉住院' : ''}`, 'CONFLICT')
     closeOrders(a, u.id, t, '日間手術回家時未給藥')
     closeLines(a, u.id, t, '出院（日間手術）')
@@ -230,7 +229,7 @@ function dayItem(a: Admission, u: Actor, t: string): DayItem {
     admissionId: a.id, admitNo: a.admitNo, surgery: surgeryView(s), stage: st, stageLabel: DAY_STAGE_LABEL[st],
     ...(s.preAnes ? { asa: s.preAnes.asa } : {}), asaTooHigh: !!s.preAnes && s.preAnes.asa > DAY_ASA_MAX,
     padss, ...(latest ? { latest } : {}),
-    padssUnmet: st === 'phase2' ? dayDischargeUnmet(latest, latest ? mins(latest.at, t.slice(0, 16)) : undefined, { escort: 'x', teaching: true }) : [],
+    padssUnmet: st === 'phase2' ? dayDischargeUnmet(latest, latest ? minutesBetween(latest.at, t.slice(0, 16)) : undefined, { escort: 'x', teaching: true }) : [],
     ...(a.day!.out ? { outText: `${a.day!.out.at.slice(5).replace('-', '/')} 回家・PADSS ${a.day!.out.padss}・陪同 ${a.day!.out.escort}・${nameOf.user(a.day!.out.by)}` } : {}),
     ...(a.day!.converted ? { convertedText: `${a.day!.converted.at.slice(5).replace('-', '/')} 轉住院（${find.bed(a.bedId ?? '')?.bedNo ?? ''}）：${a.day!.converted.reason}・${nameOf.user(a.day!.converted.by)}` } : {}),
     ...(fu ? { followUpText: `${fu.at.slice(5).replace('-', '/')} 電話追蹤：${fu.reached ? (fu.ok ? '沒有問題' : `有問題：${fu.note}`) : `沒聯絡上：${fu.note}`}・${nameOf.user(fu.by)}` } : {}),

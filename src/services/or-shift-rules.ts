@@ -2,7 +2,7 @@
 // 順延到超過開放時段標紅（排程人改期或同意加班）；禁食延長提醒；效率指標的「被急刀順延」。
 // 服務層（surgery.ts scheduleSurgery）、手術室看板、病房手術頁、首頁待辦、測試都用這一份
 import type { Surgery } from '@/types'
-import { addMinutes, parseDate } from '@/utils/date'
+import { addMinutes, minutesBetween } from '@/utils/date'
 import { OR_DAY, overlaps } from './surgery-rules'
 
 /** 急刀之後第一台的換台時間；後面各台保留原本的間隔，但最多這麼多 */
@@ -10,7 +10,6 @@ export const OR_GAP = 30
 /** 累計順延這麼久以上、病人已經禁食：提醒病房評估補點滴 */
 export const NPO_DELAY_ALERT = 120
 
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 const endOf = (start: string, est: number) => addMinutes(start, est)
 
 export interface ShiftCase { id: string; start: string; est: number }
@@ -31,13 +30,13 @@ export function shiftPlan(u: { start: string; est: number }, movable: ShiftCase[
   for (const x of xs) {
     const origEnd = endOf(x.start, x.est)
     if (origEnd <= u.start) continue
-    const gap = first || !prevEnd ? OR_GAP : Math.min(OR_GAP, Math.max(0, mins(prevEnd, x.start)))
+    const gap = first || !prevEnd ? OR_GAP : Math.min(OR_GAP, Math.max(0, minutesBetween(prevEnd, x.start)))
     first = false
     prevEnd = origEnd
     const need = addMinutes(cursor, gap)
     let to = x.start < need ? need : x.start
     for (let hit = blocks.find((b) => overlaps(b.start, b.est, to, x.est)); hit; hit = blocks.find((b) => overlaps(b.start, b.est, to, x.est))) to = addMinutes(endOf(hit.start, hit.est), OR_GAP)
-    if (to !== x.start) out.push({ id: x.id, from: x.start, to, minutes: mins(x.start, to) })
+    if (to !== x.start) out.push({ id: x.id, from: x.start, to, minutes: minutesBetween(x.start, to) })
     cursor = endOf(to, x.est)
   }
   return out

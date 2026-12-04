@@ -2,7 +2,7 @@
 // 「準時」以麻醉前查核（Sign In）時間算——系統沒有「病人進房」時間，Sign In 是最接近的時點；
 // 換台＝同一間房同一天，前一台離開前查核（Sign Out）到下一台麻醉前查核。急刀不算首台、不算換台（不是排好的節奏）
 import type { Surgery } from '@/types'
-import { addMinutes, parseDate } from '@/utils/date'
+import { addMinutes, minutesBetween } from '@/utils/date'
 import { OR_DAY } from './surgery-rules'
 
 /** 麻醉前查核晚於排程開始超過這麼多分鐘＝首台延誤 */
@@ -10,7 +10,6 @@ export const OR_ONTIME_MINUTES = 15
 /** 換台超過這麼久不算「連台」（中間空檔，不是換台） */
 export const OR_TURNOVER_MAX = 180
 
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 const dayOf = (s: Pick<Surgery, 'schedule'>) => s.schedule!.start.slice(0, 10)
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to
 
@@ -29,8 +28,8 @@ export function firstCaseStats(list: S[], from: string, to: string, now: string)
     if (!cur || s.schedule!.start < cur.schedule!.start) firsts.set(k, s)
   }
   const xs = [...firsts.values()]
-    .filter((s) => s.checks.signIn || mins(s.schedule!.start, t) > OR_ONTIME_MINUTES)
-    .map((s) => ({ s, minutes: mins(s.schedule!.start, s.checks.signIn ? s.checks.signIn.at.slice(0, 16) : t) }))
+    .filter((s) => s.checks.signIn || minutesBetween(s.schedule!.start, t) > OR_ONTIME_MINUTES)
+    .map((s) => ({ s, minutes: minutesBetween(s.schedule!.start, s.checks.signIn ? s.checks.signIn.at.slice(0, 16) : t) }))
   const late = xs.filter((x) => x.minutes > OR_ONTIME_MINUTES).map((x) => ({ no: x.s.no, room: x.s.schedule!.room, date: dayOf(x.s), minutes: x.minutes, ...(x.s.checks.signIn ? {} : { open: true }) }))
   return { total: xs.length, ontime: xs.length - late.length, pct: xs.length ? Math.round(((xs.length - late.length) / xs.length) * 100) : null, late }
 }
@@ -45,7 +44,7 @@ export function turnoverStats(list: S[], from: string, to: string): { count: num
     for (let i = 1; i < xs.length; i++) {
       const out = xs[i - 1].checks.signOut?.at
       if (!out) continue
-      const m = mins(out.slice(0, 16), xs[i].checks.signIn!.at.slice(0, 16))
+      const m = minutesBetween(out.slice(0, 16), xs[i].checks.signIn!.at.slice(0, 16))
       if (m >= 0 && m <= OR_TURNOVER_MAX) gaps.push({ room: xs[i].schedule!.room, minutes: m })
     }
   }
@@ -64,7 +63,7 @@ export function openMinutesOf(start: string, end: string): number {
   for (let d = start.slice(0, 10); d <= end.slice(0, 10); d = addMinutes(`${d} 00:00`, 24 * 60).slice(0, 10)) {
     const a = [start, `${d} ${OR_DAY.start}`].sort().at(-1)!
     const b = [end, `${d} ${OR_DAY.end}`].sort()[0]
-    if (b > a) total += mins(a, b)
+    if (b > a) total += minutesBetween(a, b)
   }
   return total
 }
@@ -74,8 +73,8 @@ export function openMinutesOf(start: string, end: string): number {
  * 急刀也算在房時間（房間確實被用了）
  */
 export function utilization(list: S[], rooms: string[], from: string, to: string): { room: string; usedMinutes: number; openMinutes: number; pct: number }[] {
-  const days = mins(`${from} 00:00`, `${to} 00:00`) / (24 * 60) + 1
-  const open = days * mins(`${from} ${OR_DAY.start}`, `${from} ${OR_DAY.end}`)
+  const days = minutesBetween(`${from} 00:00`, `${to} 00:00`) / (24 * 60) + 1
+  const open = days * minutesBetween(`${from} ${OR_DAY.start}`, `${from} ${OR_DAY.end}`)
   return rooms.map((room) => {
     const used = list
       .filter((x) => x.schedule?.room === room && x.checks.signIn && x.checks.signOut && inRange(x.checks.signIn.at.slice(0, 10), from, to))
@@ -99,7 +98,7 @@ export function lateFirstCases(list: S[], date: string, now: string): { id: stri
     if (!cur || s.schedule!.start < cur.schedule!.start) firsts.set(s.schedule!.room, s)
   }
   return [...firsts.values()]
-    .filter((s) => !s.checks.signIn && mins(s.schedule!.start, now.slice(0, 16)) > OR_ONTIME_MINUTES)
-    .map((s) => ({ id: s.id, room: s.schedule!.room, start: s.schedule!.start, minutes: mins(s.schedule!.start, now.slice(0, 16)) }))
+    .filter((s) => !s.checks.signIn && minutesBetween(s.schedule!.start, now.slice(0, 16)) > OR_ONTIME_MINUTES)
+    .map((s) => ({ id: s.id, room: s.schedule!.room, start: s.schedule!.start, minutes: minutesBetween(s.schedule!.start, now.slice(0, 16)) }))
     .sort((a, b) => a.room.localeCompare(b.room))
 }

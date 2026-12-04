@@ -4,14 +4,14 @@
 // 只看一般病房：加護病房的病人每小時有重症流程表、有 SOFA，NEWS2 的「通知、再量」在那裡沒有意義
 import type { Admission, RrtCall, VitalRecord } from '@/types'
 import { db, newId } from '@/mock/db'
-import { addMinutes, parseDate } from '@/utils/date'
+import { addMinutes, minutesBetween } from '@/utils/date'
 import { inIcu } from './icu-work'
 import { careRoleOf } from './care-team'
 import { openRequest } from './icu-move-work'
 import { isNews, newsRecheckDue, newsScore, type NewsResult } from './news-rules'
 
-/** 兩個時間差幾分鐘 */
-export const minutesBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 60000)
+// 轉出口：code.ts、rrt.ts、mortality.ts 從這裡 import
+export { minutesBetween }
 
 export type ScoredVital = { v: VitalRecord; news: NewsResult }
 /** 這筆住院算得出 NEWS2 的生命徵象（時間順序；同一分鐘的照寫入順序） */

@@ -2,7 +2,7 @@
 // 規則在 surgery-rules（純函式）；API 在 surgery.ts
 import type { Admission, Procedure, Surgery } from '@/types'
 import { db } from '@/mock/db'
-import { addMinutes, ageOf, now, parseDate } from '@/utils/date'
+import { addMinutes, ageOf, minutesBetween, now, parseDate } from '@/utils/date'
 import { ANESTHESIA_LABEL, CHECK_ITEMS, CHECK_ORDER, emergencyState, overlaps, PREP_ITEMS, prepMissing, SIDE_LABEL, SURGERY_STATUS_LABEL, POSTOP_DUE_HOURS, TEAM_LABEL, TEAM_ORDER, teamMissing, teamNow, URGENCY_LABEL } from './surgery-rules'
 import { flagsOf, type PatientFlags } from './flag-work'
 import { find, nameOf } from './views'
@@ -21,6 +21,9 @@ import { delayOverflow, delayTotal, NPO_DELAY_ALERT, pullBackOf } from './or-shi
 import { FROZEN_MINUTES, frozenState, pathCritical, pathStage, PATH_RECEIVE_HOURS, PATH_STAGE_LABEL, specimenText } from './pathology-rules'
 
 export const surgeryOf = (id: string) => db.surgeries.find((s) => s.id === id)
+
+/** 稽核紀錄裡的手術：「S-001 王小明 膽囊切除（左）」。手術與病理共用 */
+export const audText = (s: Surgery) => `${s.no} ${nameOf.patient(s.patientId)} ${find.procedure(s.procId)?.name ?? ''}（${SIDE_LABEL[s.side]}）`
 
 export interface SurgeryView extends Surgery {
   patientName: string
@@ -115,7 +118,6 @@ export const delayText = (d: NonNullable<Surgery['delays']>[number]) => d.pullBa
 /** 還沒讀的順延（主刀、病房）：取消、已經送了的不算 */
 export const delayUnread = (s: Surgery, who: 'surgeon' | 'ward') => (s.status === 'requested' || s.status === 'scheduled') && (s.delays ?? []).some((d) => !d[who === 'surgeon' ? 'surgeonAck' : 'wardAck'])
 
-const mins = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
 
 export function surgeryView(s: Surgery): SurgeryView {
   const a = find.admission(s.admissionId)
@@ -145,8 +147,8 @@ export function surgeryView(s: Surgery): SurgeryView {
     teamText: [`主刀 ${nameOf.doctor(s.doctorId)}`, ...TEAM_ORDER.filter((r) => s.team?.[r]?.length).map((r) => `${TEAM_LABEL[r].replace('護理師', '')} ${s.team![r]!.map((x) => nameOf.user(x.userId)).join('→')}`)].join('・'),
     ...((due) => ({ postopDue: due, postopLate: due && !!s.endAt && (parseDate(now()).getTime() - parseDate(s.endAt).getTime()) / 3600000 > POSTOP_DUE_HOURS }))(s.status === 'done' && !s.postop && a?.status === 'admitted' && !dayCase(a)),
     ...(s.postop ? { postopText: `${s.postop.at.slice(5).replace('-', '/')} ${nameOf.user(s.postop.by)}${s.postop.setName ? ` 套用「${s.postop.setName}」${s.postop.orderIds.length} 項` : `：沿用術前醫囑（${s.postop.note ?? ''}）`}${s.postop.npoStopped.length ? '；禁食停止' : ''}${s.postop.npoKept.length ? '；禁食保留' : ''}` } : {}),
-    specimenRows: (s.specimens ?? []).map((x) => ({ id: x.id, text: specimenText(x), ...(x.frozen ? { frozen: ((st) => ({ text: x.frozen!.result ? `冰凍 ${st.minutes} 分回報：${x.frozen!.result.text}（接聽 ${nameOf.user(x.frozen!.result.receivedBy)}）` : `冰凍等待回報 ${st.minutes} 分${st.overdue ? `（超過 ${FROZEN_MINUTES} 分）` : ''}`, overdue: st.overdue && !st.done, done: st.done }))(frozenState(x.frozen, now(), mins)) } : {}) })),
-    frozenWaiting: (s.specimens ?? []).filter((x) => x.frozen && !x.frozen.result).map((x) => ((st) => ({ label: x.label, minutes: st.minutes, overdue: st.overdue }))(frozenState(x.frozen!, now(), mins))),
+    specimenRows: (s.specimens ?? []).map((x) => ({ id: x.id, text: specimenText(x), ...(x.frozen ? { frozen: ((st) => ({ text: x.frozen!.result ? `冰凍 ${st.minutes} 分回報：${x.frozen!.result.text}（接聽 ${nameOf.user(x.frozen!.result.receivedBy)}）` : `冰凍等待回報 ${st.minutes} 分${st.overdue ? `（超過 ${FROZEN_MINUTES} 分）` : ''}`, overdue: st.overdue && !st.done, done: st.done }))(frozenState(x.frozen, now(), minutesBetween)) } : {}) })),
+    frozenWaiting: (s.specimens ?? []).filter((x) => x.frozen && !x.frozen.result).map((x) => ((st) => ({ label: x.label, minutes: st.minutes, overdue: st.overdue }))(frozenState(x.frozen!, now(), minutesBetween))),
     specimenStructured: !!(s.specimens || s.noSpecimen || s.status === 'in-progress'),
     ...((st) => (st ? { pathStageLabel: PATH_STAGE_LABEL[st] } : {}))(pathStage(s.path)),
     pathAckDue: pathCritical(s.path?.report) && !s.path?.ack,
@@ -276,7 +278,7 @@ export function teamClash(s: Surgery, userId: string, t: string, from?: string):
 
 /** 冰凍切片等待回報（全院）；其中超過 20 分鐘的 */
 export function frozenCounts(t: string): { waiting: number; overdue: number } {
-  const xs = db.surgeries.flatMap((s) => (s.specimens ?? []).filter((x) => x.frozen && !x.frozen.result).map((x) => frozenState(x.frozen!, t, mins)))
+  const xs = db.surgeries.flatMap((s) => (s.specimens ?? []).filter((x) => x.frozen && !x.frozen.result).map((x) => frozenState(x.frozen!, t, minutesBetween)))
   return { waiting: xs.length, overdue: xs.filter((x) => x.overdue).length }
 }
 

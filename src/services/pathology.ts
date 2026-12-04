@@ -4,15 +4,12 @@
 // 完成手術要有檢體或確認「本台無檢體」（surgery.finishSurgery 擋）。規則在 pathology-rules
 import type { PathContainer, PathFixative, Surgery, SurgicalSpecimen } from '@/types'
 import { db } from '@/mock/db'
-import { addDays as addDaysStr, now, parseDate } from '@/utils/date'
+import { addDays as addDaysStr, minutesBetween, now, parseDate } from '@/utils/date'
 import { audit, fail, failField, failFields, must, mutate, permissionsOf, query, requirePermission, requireUser, type Actor } from './http'
 import { checkFrozenReport, checkPathReport, checkSpecimen, frozenState, frozenStats, FROZEN_MINUTES, needsFrozenCompare, nextSpecimenLabel, pathCritical, pathOverdue, pathStage, PATH_RECEIVE_HOURS, specimenText, type PathStage } from './pathology-rules'
-import { surgeryOf } from './surgery-work'
-import { SIDE_LABEL, TEAM_ORDER, teamNow } from './surgery-rules'
+import { audText, surgeryOf } from './surgery-work'
+import { TEAM_ORDER, teamNow } from './surgery-rules'
 import { find, nameOf } from './views'
-
-const minutesBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 60000)
-const audText = (s: Surgery) => `${s.no} ${nameOf.patient(s.patientId)} ${find.procedure(s.procId)?.name ?? ''}（${SIDE_LABEL[s.side]}）`
 
 // ---------- 手術室：登記檢體 ----------
 
