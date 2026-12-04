@@ -2,7 +2,7 @@
 // 單日調整：某天某診的停診或代診（系統管理 → 排班、掛號頁共用；權限 schedule.suspend，可設定）。
 // 動手之前先看「會影響誰」：對話框先列出已掛號的病人，再選擇代診（病人轉給同科醫師）或停診（退掛＋通知）。
 import { computed, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import { masterApi, scheduleApi, type AffectedVisit, type SessionImpact, type SessionView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { addDays, periodLabel, today, weekdayLabel } from '@/utils/date'
@@ -92,18 +92,18 @@ const reasonPresets = computed(() => (form.mode === 'substitute' ? ['請假', '�
       <div v-if="impact" class="space-y-4 text-sm">
         <!-- 停診完成：顯示通知名單 -->
         <template v-if="result">
-          <p class="rounded-md bg-emerald-50 px-3 py-2 text-emerald-800">已停診。以下 {{ result.length }} 位病人的掛號已退掛，請逐一電話通知（名單也列在「停診通知」）。</p>
+          <UNotice tone="emerald">已停診。以下 {{ result.length }} 位病人的掛號已退掛，請逐一電話通知（名單也列在「停診通知」）。</UNotice>
           <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
             <li v-for="v in result" :key="v.visitId" class="flex gap-3 px-3 py-1.5"><span class="tabular w-10 text-slate-500">#{{ v.seqNo }}</span><span class="flex-1">{{ v.patientName }}</span><span class="tabular">{{ v.phone }}</span></li>
           </ul>
         </template>
 
-        <p v-else-if="impact.blocked" class="rounded-md bg-amber-50 px-3 py-2 text-amber-900">{{ impact.blocked }}</p>
+        <UNotice v-else-if="impact.blocked" tone="amber">{{ impact.blocked }}</UNotice>
 
         <template v-else>
           <section>
             <h4 class="mb-1 font-medium text-slate-700">受影響的掛號（{{ impact.visits.length }}）</h4>
-            <p v-if="!impact.visits.length" class="text-slate-500">目前沒有人掛號。</p>
+            <p v-if="!impact.visits.length" class="text-slate-400">目前沒有人掛號。</p>
             <ul v-else class="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200">
               <li v-for="v in impact.visits" :key="v.visitId" class="flex gap-3 px-3 py-1"><span class="tabular w-10 text-slate-500">#{{ v.seqNo }}</span><span class="flex-1">{{ v.patientName }}</span><span class="tabular text-slate-500">{{ v.phone }}</span></li>
             </ul>
@@ -128,9 +128,9 @@ const reasonPresets = computed(() => (form.mode === 'substitute' ? ['請假', '�
                 hint="同科、在職、此時段沒有其他門診的醫師"
                 :error="fieldErr.doctorId"
               />
-              <p v-else class="rounded-md bg-amber-50 px-3 py-2 text-amber-900">{{ impact.session.deptName }}沒有其他醫師在這個時段有空，無法代診，只能停診。</p>
+              <UNotice v-else tone="amber">{{ impact.session.deptName }}沒有其他醫師在這個時段有空，無法代診，只能停診。</UNotice>
             </template>
-            <p v-else-if="impact.visits.length" class="rounded-md bg-red-50 px-3 py-2 text-red-800">停診後，上面 {{ impact.visits.length }} 筆掛號會退掛，並列入停診通知名單。</p>
+            <UNotice v-else-if="impact.visits.length" tone="red">停診後，上面 {{ impact.visits.length }} 筆掛號會退掛，並列入停診通知名單。</UNotice>
             <div class="flex flex-wrap gap-1.5">
               <UButton v-for="r in reasonPresets" :key="r" size="sm" variant="secondary" @click="form.reason = r">{{ r }}</UButton>
             </div>

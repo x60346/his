@@ -48,7 +48,7 @@ const undo = async (n: NoticeRow) => {
         <span class="ml-auto">
           <span v-if="n.notifiedAt" class="tabular flex items-center gap-2 text-xs">
             {{ n.notifiedAt.slice(5).replace('-', '/') }} {{ n.notifiedByName ?? '' }} 已通知
-            <button type="button" class="text-brand-600 underline-offset-2 hover:underline disabled:opacity-50" :disabled="unmark.pending.value || !can('schedule.notice')" @click="undo(n)">撤銷</button>
+            <button type="button" class="link underline-offset-2 disabled:opacity-50" :disabled="unmark.pending.value || !can('schedule.notice')" @click="undo(n)">撤銷</button>
           </span>
           <UButton v-else-if="can('schedule.notice')" size="sm" variant="secondary" :icon="Check" :loading="mark.pending.value" @click="mark.run(n.visitId)">已通知</UButton>
         </span>

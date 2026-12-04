@@ -49,7 +49,7 @@ async function stop() {
       <UBadge v-else-if="!v.hasCvc" tone="yellow">沒有中心靜脈導管：不能開</UBadge>
       <UButton v-if="v.canOrder && !v.dnrBlocked && v.hasCvc" class="ml-auto" size="sm" variant="secondary" @click="openOrder">開升壓劑</UButton>
     </div>
-    <p v-if="!v.items.length" class="mt-1 text-xs text-slate-500">沒有使用升壓劑（SOFA 心血管看 MAP）</p>
+    <p v-if="!v.items.length" class="mt-1 text-xs text-slate-400">沒有使用升壓劑（SOFA 心血管看 MAP）</p>
     <div v-for="x in v.items" :key="x.order.id" class="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
       <b class="text-slate-800">{{ x.drugName }}</b>
       <span v-if="x.current" class="tabular">目前 <b>{{ x.current.dose }}</b> {{ x.unit }}（{{ x.current.rateMlH }} ml/h）</span>

@@ -3,7 +3,7 @@
 // 以後在系統管理改項目設定，這裡自動跟著變。
 // 執行醫師：醫師登錄就是本人；護理師登錄要指定（從掛號帶入預設）。
 import { computed, reactive, watch } from 'vue'
-import { UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { calcBmi, FIELD_FORMATS, masterApi, preventApi, type PatientBrief } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { useAuth } from '@/stores/auth'
@@ -78,7 +78,7 @@ async function submit() {
         />
       </div>
       <!-- 待報告：結果還沒出來，不填數值；報告回來後由「待補登報告」補上 -->
-      <p v-if="form.result === '待報告'" class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">檢體送驗中，報告回來後請至「今日工作 → 待補登報告」補上結果。</p>
+      <UNotice v-if="form.result === '待報告'" tone="amber">檢體送驗中，報告回來後請至「今日工作 → 待補登報告」補上結果。</UNotice>
       <div v-else class="grid grid-cols-2 gap-3">
         <UInput v-for="f in item.fields" :key="f" v-model="form.data[f]" :label="f" :hint="hintOf(f)" :required="!!form.result" :error="save.fieldErrors.value[`data:${f}`]" />
       </div>

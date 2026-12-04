@@ -4,7 +4,7 @@
 // 醫師只能看。規則在服務層 specimen.ts
 import { computed, ref, watch } from 'vue'
 import { Printer, ScanLine } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState } from '@/components/ui'
 import Barcode39 from '@/components/Barcode39.vue'
 import FastingCollect from '@/components/FastingCollect.vue'
 import ScanDialog from '@/components/ScanDialog.vue'
@@ -64,10 +64,10 @@ const scanLabel = (s: SpecimenView) => (!s.scan ? '' : s.scan.mode === 'scanned'
 <template>
   <UQueryState :loading="loading && !v" :ready="!!v">
     <div v-if="v" class="space-y-3 text-sm">
-      <div v-if="v.recollect.length" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-900" role="alert">
+      <UNotice v-if="v.recollect.length" tone="red" role="alert">
         <b>檢體被退件，請重新採檢：</b>
         <span v-for="(s, i) in v.recollect" :key="s.id">{{ i ? '；' : '' }}{{ s.tests.join('、') }}（{{ s.rejected?.reason }}，{{ s.rejectedByName }} {{ s.rejected?.at.slice(11) }}）</span>
-      </div>
+      </UNotice>
 
       <section>
         <div class="mb-1 flex items-center gap-2">

@@ -5,7 +5,7 @@
 // 配血、發血在血庫頁；規則都在服務層（blood.ts、blood-rules）
 import { computed, reactive, ref } from 'vue'
 import { Droplet, Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import TransfusionStartDialog from './TransfusionStartDialog.vue'
 import TransfusionVitalsFields from './TransfusionVitalsFields.vue'
@@ -111,9 +111,9 @@ const toggleSymptom = (s: string, on: boolean) => (symptoms.value = on ? [...new
   <div class="space-y-4 p-4 text-sm">
     <UQueryState :loading="loading && !b" :ready="!!b">
       <template v-if="b">
-        <p v-if="b.reactionsUnacked" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 font-medium text-red-800" role="alert">
+        <UNotice v-if="b.reactionsUnacked" tone="red" class="font-medium" role="alert">
           有 {{ b.reactionsUnacked }} 筆輸血反應{{ isDoctor ? '待確認：請寫處置' : '，已通知醫師' }}
-        </p>
+        </UNotice>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
           <span class="flex items-center gap-1.5"><Droplet class="h-4 w-4 text-red-600" />本院血型：<b class="text-slate-800">{{ b.typingText ?? '未驗' }}</b>
             <span v-if="b.typingAt" class="tabular text-xs text-slate-500">（{{ b.typingAt.slice(0, 10) }}）</span></span>
@@ -122,14 +122,14 @@ const toggleSymptom = (s: string, on: boolean) => (symptoms.value = on ? [...new
           <UButton v-if="b.canOrder" size="sm" class="ml-auto" :icon="Plus" @click="openOrder">開備血單</UButton>
         </div>
 
-        <p v-if="!b.requests.length" class="text-slate-500">這次住院沒有備血單。</p>
+        <p v-if="!b.requests.length" class="text-slate-400">這次住院沒有備血單。</p>
         <section v-for="r in b.requests" :key="r.id" :class="['space-y-2 rounded-md border p-3', r.status === 'cancelled' ? 'border-slate-200 opacity-70' : 'border-slate-300']">
           <div class="flex flex-wrap items-center gap-2">
             <b class="text-slate-800">{{ r.productLabel }} {{ r.units }} 單位</b>
             <UBadge v-if="r.urgent" tone="red">急</UBadge>
             <UBadge :tone="statusTone(r)">{{ r.statusLabel }}</UBadge>
             <span class="tabular text-xs text-slate-500">{{ r.no }}・{{ r.orderedAt.slice(5).replace('-', '/') }}・{{ r.doctorName }}</span>
-            <UButton v-if="isDoctor && b.canOrder && ['typing', 'matching', 'ready'].includes(r.status)" size="sm" variant="ghost" class="ml-auto text-red-700" @click="cancelling = r">取消</UButton>
+            <UButton v-if="isDoctor && b.canOrder && ['typing', 'matching', 'ready'].includes(r.status)" size="sm" variant="danger-ghost" class="ml-auto" @click="cancelling = r">取消</UButton>
           </div>
           <div class="text-xs text-slate-600">
             適應症：{{ r.indication }}<span v-if="r.labText">・開立時 {{ r.labText }}</span>
@@ -198,10 +198,10 @@ const toggleSymptom = (s: string, on: boolean) => (symptoms.value = on ? [...new
         </div>
         <UInput v-model="form.indication" label="適應症" required :error="order.fieldErrors.value.indication" />
         <div class="flex flex-wrap gap-1.5">
-          <button v-for="p in BLOOD_INDICATIONS[form.product]" :key="p" type="button" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100" @click="form.indication = p">{{ p }}</button>
+          <UButton v-for="p in BLOOD_INDICATIONS[form.product]" :key="p" size="xs" variant="secondary" @click="form.indication = p">{{ p }}</UButton>
         </div>
         <template v-if="overHint || order.fieldErrors.value.overReason">
-          <p class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{{ overHint || order.fieldErrors.value.overReason }}：要寫輸血理由才能開（不擋）。</p>
+          <UNotice tone="amber">{{ overHint || order.fieldErrors.value.overReason }}：要寫輸血理由才能開（不擋）。</UNotice>
           <UTextarea v-model="form.overReason" label="輸血理由" :rows="2" required :error="order.fieldErrors.value.overReason" />
         </template>
         <p class="text-xs text-slate-500">血庫會重新抽血驗血型（和本院上次驗的不同會擋下重抽）、做交叉試驗。費用：交叉試驗每袋、血品發出才計。</p>

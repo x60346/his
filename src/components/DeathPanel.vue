@@ -4,7 +4,7 @@
 //   護理師：遺體護理檢核 → 送太平間（＝出院、床位釋放；帳單之後由家屬結）
 import { computed, reactive, ref } from 'vue'
 import { Printer } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, USelect, UTextarea } from '@/components/ui'
 import { BODY_CARE_ITEMS, CAUSE_LABELS, DEATH_MANNERS, deathApi, needsProsecutor } from '@/services'
 import type { BodyCareKey, DeathManner } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -74,8 +74,8 @@ async function morgue() {
 <template>
   <div v-if="v" class="space-y-4 p-4 text-sm">
     <template v-if="!d">
-      <p v-if="v.codeActive" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-800">急救進行中：請在「急救」分頁結束（宣告死亡）。</p>
-      <p v-else-if="v.fromCode" class="rounded-md border border-slate-300 bg-slate-50 px-3 py-2">急救在 {{ hm(v.fromCode.endedAt) }} 以「宣告死亡」結束：請寫死亡紀錄（死亡時間帶急救結束時間）。</p>
+      <UNotice v-if="v.codeActive" tone="red">急救進行中：請在「急救」分頁結束（宣告死亡）。</UNotice>
+      <UNotice v-else-if="v.fromCode" tone="slate">急救在 {{ hm(v.fromCode.endedAt) }} 以「宣告死亡」結束：請寫死亡紀錄（死亡時間帶急救結束時間）。</UNotice>
       <div class="flex flex-wrap items-center gap-2">
         <UBadge :tone="v.expected ? 'gray' : 'yellow'">{{ v.expected ? '預期死亡（有 DNR 或安寧收案）' : '非預期（沒有 DNR）：宣告後列入死亡病例審查' }}</UBadge>
         <UButton v-if="v.canDeclare" class="ml-auto" variant="danger" @click="openDeclare">宣告死亡</UButton>

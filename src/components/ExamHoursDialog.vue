@@ -47,10 +47,10 @@ const roomOptions = [{ value: '', label: '全部檢查室' }, ...EXAM_ROOMS.map(
               <td class="py-1.5 pr-2 font-semibold">{{ r.name }}</td>
               <td v-for="d in days" :key="d.weekday" class="py-1.5 pr-1">
                 <template v-if="cell(r.id, d.weekday)">
-                  <label class="flex items-center gap-1"><input v-model="cell(r.id, d.weekday).closed" type="checkbox" :disabled="!data.canEdit" />不開</label>
+                  <label class="flex items-center gap-1"><input v-model="cell(r.id, d.weekday).closed" type="checkbox" :disabled="!data.canEdit" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />不開</label>
                   <template v-if="!cell(r.id, d.weekday).closed">
-                    <input v-model="cell(r.id, d.weekday).start" type="time" class="form-control mt-0.5 w-full px-1 py-0.5 text-xs" :disabled="!data.canEdit" :aria-label="`${r.name}週${d.label}開始`" />
-                    <input v-model="cell(r.id, d.weekday).end" type="time" class="form-control mt-0.5 w-full px-1 py-0.5 text-xs" :disabled="!data.canEdit" :aria-label="`${r.name}週${d.label}結束`" />
+                    <input v-model="cell(r.id, d.weekday).start" type="time" class="form-control form-control-sm mt-0.5 w-full px-1" :disabled="!data.canEdit" :aria-label="`${r.name}週${d.label}開始`" />
+                    <input v-model="cell(r.id, d.weekday).end" type="time" class="form-control form-control-sm mt-0.5 w-full px-1" :disabled="!data.canEdit" :aria-label="`${r.name}週${d.label}結束`" />
                   </template>
                 </template>
               </td>

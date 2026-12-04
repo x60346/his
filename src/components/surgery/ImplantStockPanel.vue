@@ -92,7 +92,7 @@ async function submitNotify() {
             <UBadge :tone="TONE[l.state]">{{ l.stateLabel }}</UBadge>
             <b>{{ l.name }}</b>
             <span class="tabular text-xs text-slate-600">批號 {{ l.lot }}・效期 <span :class="l.expiring ? 'font-medium text-amber-700' : ''">{{ l.expiresOn }}</span>・剩 {{ l.left }}/{{ l.qty }}・收貨 {{ l.receivedText }}</span>
-            <UButton v-if="v.canManage && l.state !== 'recalled'" size="sm" variant="ghost" class="ml-auto text-red-700" @click="openRecall({ id: l.id, label: `${l.name} 批號 ${l.lot}` })">廠商召回</UButton>
+            <UButton v-if="v.canManage && l.state !== 'recalled'" size="sm" variant="danger-ghost" class="ml-auto" @click="openRecall({ id: l.id, label: `${l.name} 批號 ${l.lot}` })">廠商召回</UButton>
           </li>
         </ul>
       </section>

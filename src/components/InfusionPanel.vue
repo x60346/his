@@ -2,7 +2,7 @@
 // 點滴（護理站病人分頁「點滴」；醫師在住院醫囑也看得到）：每張點滴醫囑一張卡——正在滴第幾瓶、已滴入多少、預計幾點滴完（快到黃、過了紅）、
 // 調過的流速；接上（勾留置針通暢）、換瓶（可修正實際量）、調流速（要原因）、停止。醫囑已停止但還在滴的另外列出來請停止
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { INFUSION_RATE_REASONS, infusionApi, vasoDose, type InfusionView, type VasoDef } from '@/services'
 // 升壓劑：流速換算劑量（和服務層同一個公式）
@@ -68,8 +68,8 @@ async function onStop(reason: string) {
   <div class="space-y-3 p-4 text-sm">
     <UQueryState :loading="loading && !v" :ready="!!v">
       <template v-if="v">
-        <p v-if="!v.items.length && !v.orphans.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">沒有點滴醫囑（醫師在住院醫囑開給藥 → 勾「點滴」）</p>
-        <p v-if="v.canNurse && !v.hasIvLine && v.items.length" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">病人沒有周邊留置針或 CVC：接上前請先放置並在「管路」登錄。</p>
+        <UEmpty v-if="!v.items.length && !v.orphans.length" compact title="沒有點滴醫囑（醫師在住院醫囑開給藥 → 勾「點滴」）" />
+        <UNotice v-if="v.canNurse && !v.hasIvLine && v.items.length" tone="amber">病人沒有周邊留置針或 CVC：接上前請先放置並在「管路」登錄。</UNotice>
         <section v-for="x in [...v.items, ...v.orphans]" :key="x.order.id" class="space-y-1.5 rounded-md border border-slate-200 p-3">
           <div class="flex flex-wrap items-center gap-2">
             <b class="text-slate-800">{{ x.order.content }}</b>
@@ -121,7 +121,7 @@ async function onStop(reason: string) {
       <div class="space-y-3 text-sm">
         <UInput v-model="rf.rateMlH" type="number" step="any" label="新的流速 ml/小時" :error="adj.fieldErrors.value.rateMlH" :hint="rate?.vaso && doseAt(rate, rf.rateMlH) !== undefined ? `換算 ${doseAt(rate, rf.rateMlH)} ${rate.vaso.unit}（上限 ${rate.vaso.max}）` : undefined" />
         <UInput v-model="rf.reason" label="原因" required :error="adj.fieldErrors.value.reason" />
-        <div class="flex flex-wrap gap-1"><button v-for="r in rate?.vaso ? VASO_REASONS : INFUSION_RATE_REASONS" :key="r" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="rf.reason = r">{{ r }}</button></div>
+        <div class="flex flex-wrap gap-1"><UButton v-for="r in rate?.vaso ? VASO_REASONS : INFUSION_RATE_REASONS" :key="r" size="xs" variant="secondary" @click="rf.reason = r">{{ r }}</UButton></div>
         <p class="text-xs text-slate-500">醫師要改醫囑上的流速請開新的醫囑；這裡是護理師依病人狀況臨時調整（留紀錄）。</p>
       </div>
       <template #footer>

@@ -48,7 +48,7 @@ watch(t, async () => {
 <template>
   <UQueryState :loading="loading && !t" :ready="!!t">
     <div v-if="t" class="space-y-2">
-      <p v-if="!t.rows.length && !t.cultures.length" class="text-sm text-slate-500">這次住院沒有用過抗生素、也沒有細菌培養。</p>
+      <p v-if="!t.rows.length && !t.cultures.length" class="text-sm text-slate-400">這次住院沒有用過抗生素、也沒有細菌培養。</p>
       <div v-else ref="scroller" class="overflow-x-auto rounded border border-slate-200 bg-white">
         <svg :width="width" :height="height" :viewBox="`0 0 ${width} ${height}`" class="block text-[11px]" role="img" :aria-label="`抗生素時間軸 ${t.from} 到 ${t.to}`">
           <!-- 日期 -->

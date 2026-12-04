@@ -5,7 +5,7 @@
 // 排程與三段查核在「手術室」頁；規則都在服務層（surgery.ts、surgery-rules）
 import { computed, reactive, ref } from 'vue'
 import { Plus, Send } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import PacuPanel from './PacuPanel.vue'
 import PostopDialog from './PostopDialog.vue'
@@ -106,7 +106,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
           <p class="text-slate-500">手術室排程、三段安全查核在「手術室」頁；病房在這裡做術前準備、送手術室。</p>
           <UButton v-if="v.canRequest" size="sm" class="ml-auto" :icon="Plus" @click="openReq">申請手術</UButton>
         </div>
-        <p v-if="!v.list.length" class="text-slate-500">這次住院沒有手術。</p>
+        <p v-if="!v.list.length" class="text-slate-400">這次住院沒有手術。</p>
         <section v-for="s in v.list" :key="s.id" :class="['space-y-2 rounded-md border p-3', s.status === 'cancelled' ? 'border-slate-200 opacity-70' : 'border-slate-300']">
           <div class="flex flex-wrap items-center gap-2">
             <b class="text-slate-800">{{ s.procName }}</b>
@@ -181,7 +181,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
           <div v-if="isDoctor" class="flex gap-2">
             <UButton v-if="s.status === 'done' && !s.record" size="sm" @click="openRec(s)">寫手術紀錄</UButton>
             <UButton v-if="s.status === 'done'" size="sm" :variant="s.postopDue ? 'primary' : 'secondary'" @click="postopFor = s.id">術後醫囑</UButton>
-            <UButton v-if="v.canRequest && ['requested', 'scheduled'].includes(s.status)" size="sm" variant="ghost" class="text-red-700" @click="cancelling = s">取消手術</UButton>
+            <UButton v-if="v.canRequest && ['requested', 'scheduled'].includes(s.status)" size="sm" variant="danger-ghost" @click="cancelling = s">取消手術</UButton>
           </div>
         </section>
       </template>
@@ -239,7 +239,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
           <UInput v-if="!recording?.specimenStructured" v-model="rec.specimen" label="檢體" />
           <p v-else class="self-end pb-2 text-xs text-slate-600">檢體：{{ recording?.specimenRows.length ? recording.specimenRows.map((x) => x.text).join('；') : '無' }}（照手術室登記）</p>
         </div>
-        <p v-if="recording?.countMismatch" class="rounded bg-red-50 px-2 py-1 text-xs text-red-800">手術室紀錄紗布器械計數不符：{{ recording.counts?.mismatchReason }}</p>
+        <UNotice v-if="recording?.countMismatch" tone="red">手術室紀錄紗布器械計數不符：{{ recording.counts?.mismatchReason }}</UNotice>
       </div>
       <template #footer>
         <UButton variant="secondary" @click="recOpen = false">取消</UButton>
