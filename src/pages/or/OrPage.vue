@@ -155,7 +155,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
             </li>
           </ul>
         </UNotice>
-        <section v-if="board.requested.length" class="rounded-md border border-amber-300 bg-amber-50/50 p-3 text-sm">
+        <UNotice v-if="board.requested.length" tone="amber">
           <h3 class="mb-2 font-semibold text-amber-900">待排程 {{ board.requested.length }} 台<span class="ml-2 text-xs font-normal text-slate-500">急刀排最前面（依等級、申請時間）</span></h3>
           <ul class="divide-y divide-amber-100">
             <li v-for="s in board.requested" :key="s.id" class="flex flex-wrap items-center gap-2 py-1.5">
@@ -173,13 +173,13 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
             </li>
           </ul>
           <p v-if="!board.canSchedule" class="mt-1 text-xs text-slate-500">排程由有「手術排程」權限的人處理。</p>
-        </section>
+        </UNotice>
 
-        <section v-if="pacu?.length" class="rounded-md border border-violet-200 bg-violet-50/40 p-3 text-sm">
+        <UNotice v-if="pacu?.length" tone="violet">
           <h3 class="mb-1 font-semibold text-violet-900">恢復室 {{ pacu.filter((x) => x.stage === 'in').length }} 位<span class="ml-2 text-xs font-normal text-slate-500">每 15 分鐘評分；Aldrete ≥ 9、疼痛 ≤ 4、沒有噁心嘔吐才轉回病房</span></h3>
           <ul class="divide-y divide-violet-100">
             <li v-for="x in pacu" :key="x.surgeryId">
-              <button type="button" class="flex w-full flex-wrap items-center gap-2 py-1.5 text-left hover:bg-violet-50" @click="pacuId = x.surgeryId">
+              <button type="button" class="flex w-full flex-wrap items-center gap-2 py-1.5 text-left hover:bg-violet-100" @click="pacuId = x.surgeryId">
                 <UBadge :tone="x.stage === 'in' ? 'purple' : x.stage === 'out' ? 'yellow' : 'green'">{{ PACU_STAGE[x.stage] }}</UBadge>
                 <b>{{ x.bedNo }} {{ x.patientName }}</b><span class="text-xs text-slate-600">{{ x.procName }}</span>
                 <span class="tabular text-xs" :class="x.long ? 'font-semibold text-red-700' : 'text-slate-600'">{{ x.inAt.slice(11) }} 進入・{{ x.minutes }} 分</span>
@@ -189,7 +189,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
               </button>
             </li>
           </ul>
-        </section>
+        </UNotice>
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <span>急刀時效達成（30 天、已入刀房）：<b class="tabular" :class="board.emergencyStats.pct < 90 ? 'text-red-700' : 'text-emerald-700'">{{ board.emergencyStats.total ? `${board.emergencyStats.ontime}/${board.emergencyStats.total}（${board.emergencyStats.pct}%）` : '—' }}</b></span>
         </div>

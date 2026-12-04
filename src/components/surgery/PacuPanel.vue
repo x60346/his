@@ -52,7 +52,7 @@ const STAGE = { in: { label: '恢復室中', tone: 'purple' }, out: { label: '�
       </ul>
 
       <table v-if="p.scores.length" class="w-full text-xs">
-        <thead class="text-slate-500"><tr><th class="text-left font-normal">時間</th><th v-for="it in ALDRETE_ITEMS" :key="it.key" class="font-normal">{{ it.label }}</th><th class="font-normal">Aldrete</th><th class="font-normal">疼痛</th><th class="font-normal">噁吐</th><th class="text-right font-normal">評分者</th></tr></thead>
+        <thead class="text-slate-500"><tr><th class="text-left">時間</th><th v-for="it in ALDRETE_ITEMS" :key="it.key">{{ it.label }}</th><th>Aldrete</th><th>疼痛</th><th>噁吐</th><th class="text-right">評分者</th></tr></thead>
         <tbody class="tabular">
           <tr v-for="sc in p.scores" :key="sc.id" class="border-t border-slate-100 text-center">
             <td class="text-left">{{ sc.at.slice(11) }}</td>

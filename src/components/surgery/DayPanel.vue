@@ -5,7 +5,7 @@
 // 醫師在這裡申請日間手術。所有條件都在服務層（day.ts、day-rules、surgery.markPrep／sendToOr）
 import { computed, reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UNotice } from '@/components/ui'
 import { admissionApi, ANESTHESIA_LABEL, dayApi, masterApi, PADSS_ITEMS, PADSS_MIN, SIDE_LABEL, surgeryApi, type DayItem } from '@/services'
 import type { AnesthesiaType, SurgeryPrepKey, SurgerySide } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -122,7 +122,7 @@ async function followUp() {
     </div>
     <UQueryState :loading="loading && !board" :ready="!!board">
       <template v-if="board">
-        <section v-if="board.followUps.length" class="rounded-md border border-amber-300 bg-amber-50/50 p-3">
+        <UNotice v-if="board.followUps.length" tone="amber">
           <h3 class="mb-1 font-semibold text-amber-900">回家後待電話追蹤 {{ board.followUps.length }}</h3>
           <ul class="divide-y divide-amber-100">
             <li v-for="x in board.followUps" :key="x.admissionId" class="flex flex-wrap items-center gap-2 py-1.5">
@@ -131,7 +131,7 @@ async function followUp() {
               <UButton v-if="x.canFollowUp" size="sm" class="ml-auto" @click="openFu(x)">電話追蹤</UButton>
             </li>
           </ul>
-        </section>
+        </UNotice>
         <p v-if="!board.items.length" class="text-xs text-slate-400">這天沒有日間手術</p>
         <section v-for="x in board.items" :key="x.admissionId" class="space-y-1.5 rounded-md border border-slate-200 bg-white p-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -148,7 +148,7 @@ async function followUp() {
             {{ x.latest ? `最近評分 ${x.latest.at.slice(11)} ${x.latest.byName}・` : '' }}{{ x.padssUnmet.length ? `還不能回家：${x.padssUnmet.join('；')}` : '達到回家標準（回家時填陪同與衛教）' }}
           </div>
           <table v-if="x.padss.length && x.stage !== 'out'" class="text-xs">
-            <tr class="text-slate-500"><th class="pr-3 text-left font-normal">時間</th><th v-for="it in PADSS_ITEMS" :key="it.key" class="px-1 font-normal">{{ it.label }}</th><th class="px-1 font-normal">合計</th></tr>
+            <tr class="text-slate-500"><th class="pr-3 text-left">時間</th><th v-for="it in PADSS_ITEMS" :key="it.key" class="px-1">{{ it.label }}</th><th class="px-1">合計</th></tr>
             <tr v-for="p in x.padss" :key="p.id" class="tabular text-center"><td class="pr-3 text-left">{{ p.at.slice(11) }}</td><td v-for="it in PADSS_ITEMS" :key="it.key">{{ p[it.key] }}</td><td :class="p.total < PADSS_MIN ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'">{{ p.total }}</td></tr>
           </table>
           <form v-if="scoreFor === x.admissionId" class="grid grid-cols-2 gap-2 rounded bg-slate-50 p-2 sm:grid-cols-5" @submit.prevent="score">
