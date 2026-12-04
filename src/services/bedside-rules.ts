@@ -174,7 +174,7 @@ export function checkBedsideInput(x: BedsideInput, now: string, risks: string[] 
   if (!x.appearance?.trim()) e.appearance = '請寫外觀'
   if (m.volume) {
     const v = Number(x.volumeMl)
-    if (x.volumeMl === '' || x.volumeMl === undefined || !Number.isFinite(v) || v < 0 || v > 10000) e.volumeMl = '請填引流量（mL）'
+    if (x.volumeMl === '' || x.volumeMl == null || !Number.isFinite(v) || v < 0 || v > 10000) e.volumeMl = '請填引流量（mL）'
     else if (m.maxVolumeMl && v > m.maxVolumeMl && !x.volumeNote?.trim()) e.volumeNote = `單次超過 ${m.maxVolumeMl} mL：請寫原因與病人狀況`
   }
   if (m.pressure && x.openingPressure !== '' && x.openingPressure !== undefined) {
