@@ -4,9 +4,10 @@ import { db } from '@/mock/db'
 import { recentShifts } from './nursing-rules'
 import { NURSING_LOOKBACK_SHIFTS, noteDateOf, nursingGapShifts, progressGapDates, recordGaps, recordOverdue, stayProgressGaps, type RecordInput } from './record-audit-rules'
 import { nameOf } from './views'
+import { isInpatientStay, isWardInpatient } from './bed-work'
 
 /** 出院的住院（急診留觀沒轉住院的不算） */
-export const discharged = () => db.admissions.filter((a) => a.status === 'discharged' && a.dischargedAt && !(a.obs && a.obs.outcome !== 'admit'))
+export const discharged = () => db.admissions.filter((a) => a.status === 'discharged' && a.dischargedAt && isInpatientStay(a))
 
 /** 一般病程紀錄（不含轉科摘要、會診等系統寫的） */
 const soapNotes = (admissionId: string) => db.progressNotes.filter((n) => n.admissionId === admissionId && !n.kind)
@@ -36,7 +37,7 @@ export function recordCounts(t: string, doctorId?: string) {
 
 /** 住院中（不含急診留觀中、日間手術）每日病程紀錄缺的日期 */
 export function progressGapsOf(a: Admission, t: string): string[] {
-  if (a.status !== 'admitted' || !a.admittedAt || (a.obs && !a.obs.endAt) || (a.day && !a.day.converted)) return []
+  if (!isWardInpatient(a) || !a.admittedAt || (a.day && !a.day.converted)) return []
   return progressGapDates(a.admittedAt, soapNotes(a.id).map(noteDateOf), t)
 }
 /** 首頁（主治）：我主治、住院中、最近 7 天有缺病程紀錄的病人數 */
@@ -44,8 +45,6 @@ export const progressMissingCount = (t: string, doctorId: string) => db.admissio
 
 /** 住院中最近 6 個已結束的班，哪幾班沒有護理紀錄（現在這一班不算） */
 export function nursingGapsOf(a: Admission, now: string): string[] {
-  if (a.status !== 'admitted' || !a.admittedAt || (a.obs && !a.obs.endAt) || (a.day && !a.day.converted)) return []
+  if (!isWardInpatient(a) || !a.admittedAt || (a.day && !a.day.converted)) return []
   return nursingGapShifts(a.admittedAt, db.nursingNotes.filter((n) => n.admissionId === a.id).map((n) => n.at), now, recentShifts(now, NURSING_LOOKBACK_SHIFTS + 1).slice(1))
 }
-/** 首頁（護理師）：最近 6 班有缺護理紀錄的住院病人數 */
-export const nursingMissingCount = (now: string) => db.admissions.filter((a) => nursingGapsOf(a, now).length).length

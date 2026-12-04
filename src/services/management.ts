@@ -8,7 +8,7 @@ import { failField, query, requirePermission } from './http'
 import { buildDailyReport, type DailyReport } from './daily-report'
 import { monthRange, shiftMonth } from './management-rules'
 import { nameOf } from './views'
-import { isObsBed } from './bed-work'
+import { isInpatientStay, isObsBed } from './bed-work'
 import { givenAbxDoses } from './abx-metrics-work'
 import { perThousand } from './abx-metrics-rules'
 import { ipdItemOf } from './claim-work'
@@ -64,7 +64,7 @@ export interface MonthMetrics {
 
 const round1 = (x: number) => Math.round(x * 10) / 10
 /** 病房的住院與床位：急診留觀不算住院（留觀轉住院的算；住院日從入院起算的簡化，見 README） */
-const wardAdmissions = () => db.admissions.filter((a) => !a.obs || a.obs.outcome === 'admit')
+const wardAdmissions = () => db.admissions.filter(isInpatientStay)
 const wardBeds = () => db.beds.filter((b) => !isObsBed(b)).length
 const inR = (at: string | undefined, from: string, to: string) => !!at && at.slice(0, 10) >= from && at.slice(0, 10) <= to
 
