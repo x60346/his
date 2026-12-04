@@ -7413,8 +7413,8 @@ try {
     const N = { temp: 36.8, pulse: 80, resp: 16, sbp: 120, dbp: 75, spo2: 98 }
 
     // 規則
-    ok(api.vitalsLevel({ ...N, spo2: 85 }).level === 2 && api.vitalsLevel({ ...N, sbp: 65 }).level === 1 && api.vitalsLevel({ ...N, temp: 39.2 }).level === 3 && api.vitalsLevel(N).level === 5, '生命徵象判級：血氧 85 → 2 級、收縮壓 65 → 1 級、發燒 39.2 → 3 級、正常 → 5 級')
-    ok(api.suggestLevel('胸痛', N).level === 2 && api.suggestLevel('喉嚨痛、咳嗽', { ...N, spo2: 88 }).level === 2 && api.suggestLevel('自己寫的主訴', N).level === 3, '建議級數：主訴與生命徵象取嚴重的；清單外的主訴預設 3 級')
+    ok(api.vitalsLevel({ ...N, spo2: 85 }).level === 1 && api.vitalsLevel({ ...N, spo2: 91 }).level === 2 && api.vitalsLevel({ ...N, sbp: 65 }).level === 1 && api.vitalsLevel({ ...N, temp: 39.2 }).level === 3 && api.vitalsLevel(N).level === 5, '生命徵象判級：血氧 85 → 1 級、91 → 2 級、收縮壓 65 → 1 級、發燒 39.2 → 3 級、正常 → 5 級')
+    ok(api.suggestLevel('胸痛', N).level === 2 && api.suggestLevel('喉嚨痛、咳嗽', { ...N, spo2: 91 }).level === 2 && api.suggestLevel('自己寫的主訴', N).level === 3, '建議級數：主訴與生命徵象取嚴重的；清單外的主訴預設 3 級')
     let e = api.checkTriageInput({ complaint: '胸痛', vitals: N, level: 3 })
     ok(e.level?.includes('不能比建議輕'), `不能比建議輕：「${e.level}」`)
     e = api.checkTriageInput({ complaint: '腹痛', vitals: N, level: 2 })
@@ -7450,7 +7450,7 @@ try {
     ok(msg.includes('住院中'), '住院中的病人不能掛急診')
     let f = await fieldsOf(() => E.triageAndRegister({ patientId: p1.id, complaint: '胸痛', vitals: N, level: 4 }))
     ok(f.level?.includes('不能比建議輕'), '服務層：不能比建議輕')
-    const v1 = await E.triageAndRegister({ patientId: p1.id, complaint: '呼吸困難', vitals: { ...N, spo2: 86, pulse: 126 }, level: 1, reason: '冒冷汗、意識變差' })
+    const v1 = await E.triageAndRegister({ patientId: p1.id, complaint: '呼吸困難', vitals: { ...N, spo2: 93, pulse: 126 }, level: 1, reason: '冒冷汗、意識變差' })
     ok(v1.er.level === 1 && v1.er.suggested === 2 && v1.er.reason && v1.caseType === 'E1' && v1.checkedInAt && v1.period === 'ER', '檢傷掛號：建議 2 級、調升 1 級（有原因），急診案件、已報到')
     msg = await errOf(() => E.triageAndRegister({ patientId: p1.id, complaint: '胸痛', vitals: N, level: 2 }))
     ok(msg.includes('還在急診'), '同一位病人在急診中不能重複掛')
@@ -21615,11 +21615,9 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
         ok(!w.length, `${msg}${w.length ? `（${w.join('、')} 不對）` : ''}`)
       }
       chk('gcs', [[3, 1], [8, 1], [9, 2], [13, 2], [14, 5], [15, 5]], '檢傷 GCS：3–8 第 1 級、9–13 第 2 級、14–15 不升級')
-      chk('spo2', [[79, 1], [92, 3], [93, 3], [95, 5], [100, 5]], '檢傷血氧：<80% 第 1 級、92–93% 第 3 級、≥95% 不升級')
-      // 已知問題：血氧分界比台灣急診五級檢傷（TTAS，沿用加拿大 CTAS）寬鬆——TTAS 重度呼吸窘迫 SpO2 <90% 是第 1 級、中度 90–91%（CTAS <92%）是第 2 級、
-      // 輕度 92–94% 是第 3 級；程式是 <80% 才第 1 級、80–89% 第 2 級、90–93% 第 3 級、94% 不升級（低估檢傷級數）。待確認是否刻意簡化
-      // chk('spo2', [[85, 1], [89, 1], [90, 2], [91, 2], [94, 3]], '檢傷血氧：<90% 第 1 級、90–91% 第 2 級、92–94% 第 3 級（TTAS）')
-      chk('sbp', [[69, 1], [70, 2], [89, 2], [90, 5], [200, 5], [201, 3], [221, 2]], '檢傷收縮壓：<70 第 1 級、70–89 第 2 級、>200 第 3 級、>220 第 2 級、90–200 不升級')
+      chk('spo2', [[79, 1], [85, 1], [89, 1], [90, 2], [91, 2], [92, 3], [94, 3], [95, 5], [100, 5]], '檢傷血氧（TTAS）：<90% 第 1 級、90–91% 第 2 級、92–94% 第 3 級、≥95% 不升級')
+      chk('sbp', [[69, 1], [70, 2], [89, 2], [90, 5], [199, 5], [200, 3], [219, 3], [220, 2]], '檢傷收縮壓：<70 第 1 級、70–89 第 2 級、200–219 第 3 級、≥220 第 2 級（TTAS）、90–199 不升級')
+      chk('dbp', [[109, 5], [110, 3], [129, 3], [130, 2]], '檢傷舒張壓（TTAS）：110–129 第 3 級、≥130 第 2 級')
       chk('pulse', [[29, 1], [30, 2], [39, 2], [40, 5], [120, 5], [121, 3], [140, 3], [141, 2]], '檢傷脈搏：<30 第 1 級、30–39 或 >140 第 2 級、121–140 第 3 級')
       chk('resp', [[7, 1], [8, 5], [24, 5], [25, 3], [30, 3], [31, 2]], '檢傷呼吸：<8 第 1 級、25–30 第 3 級、>30 第 2 級')
       chk('temp', [[35, 2], [35.1, 5], [38.9, 5], [39, 3], [40.9, 3], [41, 2]], '檢傷體溫：≤35 或 ≥41 第 2 級、39–40.9 第 3 級')
