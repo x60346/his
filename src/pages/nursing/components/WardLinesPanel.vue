@@ -17,7 +17,8 @@ const { data, loading } = useQuery(async () => ({ ward: props.ward, s: await lin
           <span class="font-semibold text-slate-700">品質指標・{{ ward }}</span>
           <span class="tabular text-xs text-slate-500">{{ data.s.from }} ～ {{ data.s.to }}・住院人日 {{ data.s.patientDays }}</span>
         </div>
-        <table class="w-full rounded-md border border-slate-200 text-left">
+        <div class="overflow-x-auto rounded-md border border-slate-200">
+        <table class="w-full text-left">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
             <tr><th class="px-3 py-1.5">管路</th><th class="px-3 py-1.5 text-right">管路日</th><th class="px-3 py-1.5 text-right">使用率</th><th class="px-3 py-1.5 text-right">目前</th><th class="px-3 py-1.5 text-right">感染（每千管路日）</th><th class="px-3 py-1.5">期間內移除原因</th></tr>
           </thead>
@@ -32,6 +33,7 @@ const { data, loading } = useQuery(async () => ({ ward: props.ward, s: await lin
             </tr>
           </tbody>
         </table>
+        </div>
         <div class="mt-4 mb-2 font-semibold text-slate-700">約束、譫妄、壓傷</div>
         <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div class="rounded-md border border-slate-200 px-3 py-2"><dt class="text-xs text-slate-500">約束次數（緊急）</dt><dd class="tabular text-lg font-semibold">{{ data.q.restraints }}<span class="text-sm font-normal text-slate-500">（{{ data.q.emergency }}）</span></dd></div>

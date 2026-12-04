@@ -346,11 +346,11 @@ function openIdentity(v: VisitView) {
       <UButton size="sm" variant="ghost" :icon="PhoneCall" @click="noShowOpen = true">預約未到（{{ noShows.length }}）</UButton>
     </div>
     <UDialog v-model="noShowOpen" title="預約未到追蹤" size="xl"><NoShowList /></UDialog>
-    <div v-if="advicesDue.length" class="flex items-center gap-3 rounded-lg border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-sm text-indigo-900">
+    <UNotice v-if="advicesDue.length" class="flex items-center gap-3">
       <CalendarPlus class="h-4 w-4 shrink-0" />
       <span class="min-w-0 flex-1">醫師建議回診待預約 <b class="tabular">{{ advicesDue.length }}</b> 位<span v-if="advicesDue.some((a) => a.state === 'overdue')" class="text-xs font-semibold text-red-700">（{{ advicesDue.filter((a) => a.state === 'overdue').length }} 位過期）</span></span>
       <UButton size="sm" variant="secondary" @click="adviceOpen = true">開啟名單</UButton>
-    </div>
+    </UNotice>
     <div v-else-if="canNotify && advices?.length" class="flex justify-end">
       <UButton size="sm" variant="ghost" :icon="CalendarPlus" @click="adviceOpen = true">建議回診（{{ advices.length }}）</UButton>
     </div>

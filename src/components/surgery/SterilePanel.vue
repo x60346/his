@@ -3,7 +3,7 @@
 // 召回（沒用的收回、用過的逐台通知主刀與感控）、過期待收回。能不能做、能不能用由服務層判斷（sterile.ts、sterile-rules）
 import { reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UNotice } from '@/components/ui'
 import { PACK_CONTENTS, PACK_SET_LABEL, PACK_SETS, STERILIZERS, sterileApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -50,7 +50,7 @@ const wdAct = useAction(sterileApi.withdrawPack, { success: (r) => `${r.no} 已�
         <UButton v-if="v.canManage" size="sm" class="ml-auto" :icon="Plus" @click="openReg">登記滅菌鍋次</UButton>
       </div>
 
-      <section v-for="r in v.recalls" :key="r.batchId" class="rounded-md border border-red-300 bg-red-50 p-3">
+      <UNotice v-for="r in v.recalls" :key="r.batchId" tone="red">
         <h3 class="font-semibold text-red-800">召回：{{ r.batchNo }}<span class="ml-2 text-xs font-normal text-red-700">{{ r.recalledAt.slice(5).replace('-', '/') }} 生物指示劑陽性，整鍋召回</span></h3>
         <div v-if="r.affected.length" class="mt-1">
           <div class="text-xs font-medium text-red-800">用過的手術（逐台通知主刀與感控）</div>
@@ -73,7 +73,7 @@ const wdAct = useAction(sterileApi.withdrawPack, { success: (r) => `${r.no} 已�
           </div>
         </div>
         <p v-if="!r.affected.length && !r.toWithdraw.length" class="mt-1 text-xs text-slate-600">已全部收回，沒有用在手術上。</p>
-      </section>
+      </UNotice>
 
       <section class="rounded-md border border-slate-200 bg-white p-3">
         <h3 class="mb-2 font-semibold text-slate-700">庫存</h3>
@@ -91,7 +91,7 @@ const wdAct = useAction(sterileApi.withdrawPack, { success: (r) => `${r.no} 已�
         </div>
       </section>
 
-      <section v-if="v.expired.length" class="rounded-md border border-amber-300 bg-amber-50 p-3">
+      <UNotice v-if="v.expired.length" tone="amber">
         <h3 class="font-semibold text-amber-900">過期待收回 {{ v.expired.length }} 包<span class="ml-2 text-xs font-normal text-slate-600">收回重新滅菌（新的鍋次、新的包號）</span></h3>
         <ul class="mt-1 space-y-0.5">
           <li v-for="p in v.expired" :key="p.id" class="flex flex-wrap items-center gap-2">
@@ -99,7 +99,7 @@ const wdAct = useAction(sterileApi.withdrawPack, { success: (r) => `${r.no} 已�
             <UButton v-if="v.canManage" size="sm" variant="secondary" class="ml-auto" :loading="wdAct.pending.value" @click="wdAct.run(p.id, '過期，重新滅菌')">收回</UButton>
           </li>
         </ul>
-      </section>
+      </UNotice>
 
       <section class="rounded-md border border-slate-200 bg-white p-3">
         <h3 class="mb-1 font-semibold text-slate-700">滅菌鍋次<span class="ml-2 text-xs font-normal text-slate-500">最近 7 天與還沒判讀的</span></h3>

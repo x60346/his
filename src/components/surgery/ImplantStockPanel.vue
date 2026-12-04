@@ -3,7 +3,7 @@
 // 能不能收、能不能召回由服務層判斷（implant.ts、implant-rules）
 import { reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UNotice } from '@/components/ui'
 import { implantApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { addDays, today } from '@/utils/date'
@@ -60,7 +60,7 @@ async function submitNotify() {
         <UButton v-if="v.canManage" size="sm" class="ml-auto" :icon="Plus" @click="openRecv">收貨</UButton>
       </div>
 
-      <section v-for="r in v.recalls" :key="r.lotId" class="rounded-md border border-red-300 bg-red-50 p-3">
+      <UNotice v-for="r in v.recalls" :key="r.lotId" tone="red">
         <h3 class="font-semibold text-red-800">召回：{{ r.name }} 批號 {{ r.lot }}<span class="ml-2 text-xs font-normal text-red-700">{{ r.recalledText }}・{{ r.reason }}</span></h3>
         <p v-if="r.left" class="text-xs text-red-800">架上還有 {{ r.left }} 個：不能再用，退回廠商。</p>
         <ul v-if="r.affected.length" class="mt-1 divide-y divide-red-100">
@@ -72,7 +72,7 @@ async function submitNotify() {
           </li>
         </ul>
         <p v-else class="mt-1 text-xs text-slate-600">這批沒有用在手術上。</p>
-      </section>
+      </UNotice>
 
       <section class="rounded-md border border-slate-200 bg-white p-3">
         <h3 class="mb-2 font-semibold text-slate-700">品項</h3>
