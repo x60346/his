@@ -7,7 +7,7 @@ import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { AlertTriangle, ListChecks } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UQueryState, USegmented, UTabs } from '@/components/ui'
+import { UBadge, UButton, UCard, UNotice, UQueryState, USegmented, UTabs } from '@/components/ui'
 import PatientBanner from '@/components/PatientBanner.vue'
 import IpdFeeStrip from '@/components/IpdFeeStrip.vue'
 import DrgStrip from '@/components/DrgStrip.vue'
@@ -227,7 +227,7 @@ const wardTotals = computed(() => ({
     <div class="flex flex-wrap items-center gap-2">
       <USegmented v-model="ward" label="病房" :options="wards.map((w) => ({ key: w, label: w }))" />
       <!-- 「本班待辦」是一個檢視，不是動作：選中時用藍框，不用實心藍底 -->
-      <UButton size="sm" variant="secondary" :icon="ListChecks" :aria-pressed="!admissionId && tab !== 'handover'" :class="!admissionId && tab !== 'handover' && '!border-brand-500 !text-brand-700 ring-1 ring-brand-500'" @click="showTasks">本班待辦</UButton>
+      <UButton size="sm" variant="secondary" :icon="ListChecks" :aria-pressed="!admissionId && tab !== 'handover'" :active="!admissionId && tab !== 'handover'" @click="showTasks">本班待辦</UButton>
       <UBadge v-if="wardTotals.overdue" tone="red">全病房逾時給藥 {{ wardTotals.overdue }}</UBadge>
       <UBadge v-if="wardTotals.stat" tone="yellow">待執行臨時醫囑 {{ wardTotals.stat }}</UBadge>
       <UBadge v-if="wardTotals.unacked" tone="cyan">待核對醫囑 {{ wardTotals.unacked }}</UBadge>
@@ -269,7 +269,7 @@ const wardTotals = computed(() => ({
         <UQueryState :loading="loading && !patients" :ready="!!patients?.length" empty-title="這個病房目前沒有住院病人">
           <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
             <li v-for="p in patients" :key="p.id">
-              <button :class="['w-full px-3 py-2.5 text-left hover:bg-slate-50', p.id === admissionId && '!bg-brand-50']" @click="admissionId = p.id">
+              <button :class="['list-row', p.id === admissionId && 'list-row-active']" @click="admissionId = p.id">
                 <div class="flex items-center gap-2">
                   <span class="tabular shrink-0 whitespace-nowrap rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">{{ p.bed?.bedNo ?? '日間' }}</span>
                   <span class="shrink-0 whitespace-nowrap font-medium text-slate-800">{{ p.patientName }}</span>
@@ -330,12 +330,12 @@ const wardTotals = computed(() => ({
             <UButton size="sm" :variant="adm.wristband ? 'ghost' : 'secondary'" :class="!adm.wristband && 'text-red-700'" @click="wristbandOpen = true">{{ adm.wristband ? '重印腕帶' : '未印腕帶：列印' }}</UButton>
           </PatientBanner>
           <WristbandDialog v-model="wristbandOpen" :admission-id="adm.id" />
-          <p v-if="adm.ppe.length" class="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-800">隔離中：進病室前穿戴 {{ adm.ppe.join('、') }}</p>
+          <UNotice tone="red" v-if="adm.ppe.length" class="font-semibold">隔離中：進病室前穿戴 {{ adm.ppe.join('、') }}</UNotice>
           <!-- 家屬常問「到今天多少錢」：護理站看得到、可印明細，繳費在櫃台 -->
           <!-- 留觀中不顯示住院費用：留觀結束才算（離院在批價、收住院併入住院帳單） -->
           <IpdFeeStrip v-if="adm.obsStage !== 'open'" :admission-id="adm.id" />
           <DrgStrip v-if="adm.obsStage !== 'open'" :admission-id="adm.id" />
-          <p v-else class="rounded-md bg-sky-50 px-3 py-1.5 text-xs text-sky-800">急診留觀：費用等急診醫師結束留觀後再算（離院在批價結、收住院併入住院帳單）</p>
+          <UNotice tone="sky" v-else>急診留觀：費用等急診醫師結束留觀後再算（離院在批價結、收住院併入住院帳單）</UNotice>
           <!-- 醫師約好的出院後回診（有約才顯示）：出院衛教時提醒病人 -->
           <AfterDischargePanel :admission-id="adm.id" class="bg-white" />
         </template>

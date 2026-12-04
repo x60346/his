@@ -4,7 +4,7 @@
 // 這一科已有未來的掛號：列出來，要勾「仍要再約」才送（服務層也會擋）。規則都在 booking.ts（followUpOptions、bookFollowUp）
 import { computed, ref, watch } from 'vue'
 import { CalendarPlus } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState } from '@/components/ui'
 import RegistrationSlip from '@/components/RegistrationSlip.vue'
 import FollowUpAdviceForm from './FollowUpAdviceForm.vue'
 import { bookingApi, type VisitView } from '@/services'
@@ -45,12 +45,12 @@ async function onBook(sessionId: string) {
   <UDialog v-model="open" :title="`預約回診${opts ? `：${opts.patientName}（${opts.deptName}）` : ''}`" size="lg">
     <UQueryState :loading="loading && !opts" :ready="!!opts">
       <div v-if="opts" class="space-y-4 text-sm">
-        <div v-if="hasExisting" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900" role="status">
+        <UNotice tone="amber" v-if="hasExisting" role="status">
           這一科已有未來的掛號：
           <span v-for="(x, i) in opts.existing" :key="x.visitId"><template v-if="i">、</template>{{ md(x.date) }} {{ periodLabel[x.period] }} {{ x.doctorName }} #{{ x.seqNo }}<template v-if="x.byFollowUp">（醫師預約）</template></span>
-          <label class="mt-1 flex items-center gap-1.5"><input v-model="again" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" />仍要再約一次（例：一週後看報告、一個月後追蹤）</label>
+          <label class="mt-1 flex items-center gap-1.5"><input v-model="again" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />仍要再約一次（例：一週後看報告、一個月後追蹤）</label>
           <p v-if="book.fieldErrors.value.confirmDuplicate" class="text-xs text-red-600">{{ book.fieldErrors.value.confirmDuplicate }}</p>
-        </div>
+        </UNotice>
 
         <section>
           <h4 class="mb-1.5 text-xs font-semibold text-slate-500">快速預約（自己的門診）</h4>

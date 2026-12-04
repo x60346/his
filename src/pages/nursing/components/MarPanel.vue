@@ -349,7 +349,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
                 <div class="tabular w-40 text-right text-xs">
                   {{ m.executedAt?.slice(11) }}<span v-if="m.recordedAt" class="text-amber-700">（{{ m.recordedAt.slice(11) }} 補登）</span>・{{ m.nurseName }}
                   <div v-if="m.scan" :class="m.scan.mode === 'scanned' ? 'text-emerald-700' : 'text-amber-700'">{{ scanLabel(m.scan) }}</div>
-                  <div v-if="m.residual" class="text-purple-700">殘餘 {{ m.residual.qty }} {{ m.unit }} 銷毀・見證 {{ m.residualWitnessName }}</div>
+                  <div v-if="m.residual" class="text-violet-700">殘餘 {{ m.residual.qty }} {{ m.unit }} 銷毀・見證 {{ m.residualWitnessName }}</div>
                 </div>
                 <UButton v-if="m.correction" size="sm" variant="ghost" :icon="PenLine" :title="m.correction.to.length ? '更正這筆給藥紀錄' : m.correction.why" @click="openCorrect(m)">更正</UButton>
               </template>

@@ -8,7 +8,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { UBadge, UButton, UInput, ULineChart, UQueryState, USelect, UTable, type Column, type LinePoint } from '@/components/ui'
 import NewsPanel from '@/components/NewsPanel.vue'
 import { AVPU_LEVELS, checkNewsExtra, isAbnormal, isNews, NEWS_LEVEL_LABEL, newsScore, O2_RANGE, nursingApi, PAIN_ACT_FROM, PAIN_ACTIONS, PAIN_REASSESS_MIN, vitalInputProblem, vitalSpecs, type AdmissionView, type VitalKey } from '@/services'
-import { UTextarea } from '@/components/ui'
+import { UNotice, UTextarea } from '@/components/ui'
 import { useAction, useQuery } from '@/composables/useService'
 import type { Avpu, VitalRecord } from '@/types'
 
@@ -102,8 +102,7 @@ const history = computed(() => [...(vitals.value ?? [])].reverse())
       </div>
       <!-- 欄數依「這個區塊實際的寬度」決定（auto-fill），不看視窗寬：護理站右側在病人清單旁邊，視窗寬不代表這裡寬 -->
       <div class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-2">
-        <!-- 異常標紅：UInput 把 class 直接給 <input>（inheritAttrs: false），所以寫 !border-red-400 本身；
-             以前寫成 [&_input]:（「裡面的 input」），input 裡面沒有東西，紅框從來沒出現過 -->
+        <!-- 異常標紅：用 UInput 的 warn（數值異常、不是填錯），填錯時以 error 為準 -->
         <UInput
           v-for="k in fields"
           :key="k"
@@ -113,15 +112,15 @@ const history = computed(() => [...(vitals.value ?? [])].reverse())
           :label="vitalSpecs[k].label"
           :error="errorOf(k)"
           :hint="hintOf(k)"
-          :class="!vitalInputProblem(k, form[k]) && isAbnormal(k, form[k]) && '!border-red-400 !text-red-700'"
+          :warn="!vitalInputProblem(k, form[k]) && isAbnormal(k, form[k])"
         />
         <UInput v-model="o2" type="number" step="any" label="給氧" :error="o2Error" :hint="`L/min・0＝室內空氣（≤${O2_RANGE[1]}）`" />
         <USelect v-model="avpu" label="意識" :options="[{ label: '—', value: '' }, ...AVPU_LEVELS.map((l) => ({ label: l.label, value: l.value }))]" :error="save.fieldErrors.value.avpu" />
       </div>
-      <div v-if="needAction" class="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2">
+      <UNotice tone="amber" v-if="needAction" class="mt-2">
         <UTextarea v-model="painAction" :label="`疼痛 ${form.pain} 分的處置（${PAIN_REASSESS_MIN} 分鐘內重評）`" :rows="2" required :error="save.fieldErrors.value.painAction" />
-        <div class="mt-1 flex flex-wrap gap-1"><button v-for="x in PAIN_ACTIONS" :key="x" type="button" class="rounded border border-amber-300 bg-white px-1.5 text-xs hover:bg-amber-100" @click="painAction = painAction ? `${painAction}；${x}` : x">{{ x }}</button></div>
-      </div>
+        <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="x in PAIN_ACTIONS" :key="x" size="xs" variant="secondary" @click="painAction = painAction ? `${painAction}；${x}` : x">{{ x }}</UButton></div>
+      </UNotice>
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2 text-xs">
         <span v-if="isNews(preview)" class="text-slate-600">NEWS2 <UBadge :tone="preview.level === 'high' ? 'red' : preview.level === 'medium' ? 'yellow' : 'green'" class="tabular">{{ preview.total }} 分・{{ NEWS_LEVEL_LABEL[preview.level] }}</UBadge><template v-if="preview.level === 'high'">　存檔會自動呼叫快速反應小組</template></span>
         <span v-else-if="preview.missing.length < 7" class="text-slate-500">要算 NEWS2 還缺：{{ preview.missing.join('、') }}</span>
