@@ -5,7 +5,7 @@ import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Ban, CreditCard, Printer, ShieldCheck, Smartphone, Undo2, Wallet } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UQueryState, USelect, UStatusBadge, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState, USelect, UStatusBadge, UTabs, UTextarea } from '@/components/ui'
 import WitnessDialog from '@/components/WitnessDialog.vue'
 import PatientBanner from '@/components/PatientBanner.vue'
 import IdentityCorrectDialog from '@/components/IdentityCorrectDialog.vue'
@@ -268,7 +268,7 @@ const identityOpen = ref(false)
         <UQueryState :loading="listLoading" :ready="!!shown.length" :empty-title="kw.trim() ? `沒有符合「${kw.trim()}」的病人` : '沒有看診完成的病人'">
         <ul class="max-h-[calc(100vh-16rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="v in shown" :key="v.id">
-            <button :class="['flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50', v.id === visitId && '!bg-brand-50']" @click="visitId = v.id">
+            <button :class="['list-row flex items-center gap-3', v.id === visitId && 'list-row-active']" @click="visitId = v.id">
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-slate-800">{{ v.patientName }} <span class="tabular text-xs font-normal text-slate-500">{{ v.chartNo }}</span></span>
                 <span class="block truncate text-xs text-slate-500">{{ v.refillOf ? `慢箋第 ${v.refillSeq} 次` : periodLabel[v.period] }}・{{ v.deptName }} {{ v.doctorName }}</span>
@@ -291,7 +291,7 @@ const identityOpen = ref(false)
       <div v-else data-detail class="min-w-0 space-y-4">
         <PatientBanner :patient="item" show-debt class="no-print">
           <UBadge tone="blue">{{ item.identityName }}</UBadge>
-          <button v-if="item.status === 'consulted'" type="button" class="text-xs text-brand-600 underline-offset-2 hover:underline" @click="identityOpen = true">更正身分</button>
+          <button v-if="item.status === 'consulted'" type="button" class="text-xs link" @click="identityOpen = true">更正身分</button>
           <UBadge>案件 {{ item.caseType }}</UBadge>
           <UBadge v-if="item.refillOf" tone="purple">慢箋第 {{ item.refillSeq }} 次領藥</UBadge>
         </PatientBanner>
@@ -325,11 +325,11 @@ const identityOpen = ref(false)
                 <button
                   v-if="lastDiscount && discountCode !== lastDiscount.code"
                   type="button"
-                  class="text-xs text-brand-600 underline-offset-2 hover:underline"
+                  class="text-xs link"
                   @click="discountCode = lastDiscount.code"
                 >上次使用：{{ lastDiscount.name }}（{{ lastDiscount.date.slice(5).replace('-', '/') }}），按此套用</button>
                 <UInput v-if="rule?.needsReason" v-model="discountReason" label="優免原因" required placeholder="例：院長特准、社工轉介" :error="pay.fieldErrors.value.discountReason" />
-                <div v-if="rule?.needsApproval" :class="['flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm', approvalNow || reqApproved ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900']">
+                <UNotice v-if="rule?.needsApproval" :tone="approvalNow || reqApproved ? 'emerald' : 'amber'" class="flex flex-wrap items-center gap-2">
                   <ShieldCheck class="h-4 w-4 shrink-0" />
                   <span v-if="approvalNow" class="flex-1">已由 <b>{{ approvalNow.name }}</b> 核准</span>
                   <span v-else-if="reqApproved" class="flex-1">送簽已由 <b>{{ reqNow?.decidedByName }}</b> 核准</span>
@@ -343,7 +343,7 @@ const identityOpen = ref(false)
                   <UButton size="sm" :variant="approvalNow || reqApproved ? 'ghost' : 'primary'" @click="apOpen = true">{{ approvalNow ? '重新核准' : '當場核准' }}</UButton>
                   <p v-if="sendReq.fieldErrors.value.discountReason" class="w-full text-xs text-red-600">{{ sendReq.fieldErrors.value.discountReason }}</p>
                   <p v-if="pay.fieldErrors.value.approval" class="w-full text-xs text-red-600">{{ pay.fieldErrors.value.approval }}</p>
-                </div>
+                </UNotice>
                 <p v-if="rule" class="text-xs text-slate-500">部分負擔依健保規定不能減免，優免只減掛號費與自費項目。</p>
               </div>
               <div class="rounded-md bg-slate-900 px-4 py-3 text-right text-white">
@@ -351,7 +351,7 @@ const identityOpen = ref(false)
                 <div class="tabular text-3xl font-bold">{{ money(total) }}</div>
                 <div v-if="preview?.prepaid" class="tabular text-xs text-slate-300">應收 {{ preview.patientTotal.toLocaleString() }} − 掛號預收 {{ preview.prepaid.applied.toLocaleString() }}（{{ preview.prepaid.receiptNo }}）</div>
               </div>
-              <p v-if="preview?.prepaid?.excess" class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">預收多收 <b class="tabular">{{ preview.prepaid.excess }}</b> 元：結帳時開退款單，當場退還病人（依預收時的付款方式）</p>
+              <UNotice v-if="preview?.prepaid?.excess">預收多收 <b class="tabular">{{ preview.prepaid.excess }}</b> 元：結帳時開退款單，當場退還病人（依預收時的付款方式）</UNotice>
 
               <div class="grid grid-cols-3 gap-2">
                 <button
@@ -401,7 +401,7 @@ const identityOpen = ref(false)
         <!-- 已批價：收據 -->
         <template v-else-if="receipt">
           <div class="no-print flex flex-wrap items-center gap-2">
-            <UBadge v-if="receipt.cancel?.blocked" tone="green" class="!whitespace-normal">{{ receipt.cancel.blocked }}</UBadge>
+            <UBadge v-if="receipt.cancel?.blocked" tone="green" wrap>{{ receipt.cancel.blocked }}</UBadge>
             <span v-else-if="receipt.cancel?.mode === 'refund'" class="text-xs text-slate-500">{{ receipt.paidAt.slice(0, 10) === todayStr ? '收回過欠款的收據' : `${receipt.paidAt.slice(0, 10)} 的收據已算進那天的日結` }}：不能作廢，只能退費</span>
             <div class="ml-auto flex gap-2">
               <UButton v-if="receipt.cancel?.mode === 'void'" variant="danger" :icon="Ban" :disabled="!!receipt.cancel?.blocked" :title="receipt.cancel?.blocked ?? ''" @click="openVoid">作廢</UButton>
@@ -411,14 +411,14 @@ const identityOpen = ref(false)
           </div>
           <!-- 這次看診開的診斷證明書：已收費，櫃台在這裡印給病人 -->
           <div v-if="receipt.encounterId" class="no-print rounded-lg border border-slate-200 bg-white px-4 py-3"><CertificatePanel :encounter-id="receipt.encounterId" /></div>
-          <div v-if="receipt.pendingRefund" class="no-print flex flex-wrap items-center gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <UNotice v-if="receipt.pendingRefund" tone="red" class="no-print flex flex-wrap items-center gap-3">
             <Undo2 class="h-4 w-4 shrink-0" />
             <span class="min-w-0 flex-[1_1_10rem]">
               <b>待退費</b>：{{ receipt.pendingRefund.items.join('、') }}
               <span class="block text-xs text-red-800">用病人實際拿走的藥重算：應付 {{ receipt.pendingRefund.patientTotalAfter.toLocaleString() }} 元<template v-if="receipt.pendingRefund.nhiPoints">、申報點數 −{{ receipt.pendingRefund.nhiPoints }}</template></span>
             </span>
             <UButton variant="danger" @click="partialOpen = true">{{ receipt.pendingRefund.amount ? `退費 ${money(receipt.pendingRefund.amount)}` : '更正申報點數' }}</UButton>
-          </div>
+          </UNotice>
           <!-- 檢驗、處置：病人沒做就離開，標「未執行」（醫令照留，櫃台退差額；健保項目通常只更正申報點數） -->
           <div v-if="receipt.procedures.length && !receipt.voided" class="no-print rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
             <div class="mb-1 text-xs font-semibold text-slate-600">檢驗、處置（沒做的標「未執行」，退差額）</div>
@@ -475,13 +475,13 @@ const identityOpen = ref(false)
         <p class="text-slate-600">
           收據 <span class="tabular font-medium">{{ receipt.receiptNo }}</span>（{{ receipt.paidAt.slice(0, 10) }}）照算在原本那天的日結；退款另開退款單、算在今天。退費後病人回到「待批價」，醫師可以修改後重新批價。
         </p>
-        <div class="rounded-md bg-red-50 px-3 py-2">
+        <UNotice tone="red">
           <div class="flex justify-between font-semibold text-red-800"><span>退還病人</span><span class="tabular">{{ money(receipt.cancel?.refundAmount ?? 0) }}</span></div>
           <div class="text-xs text-red-700">依原付款方式：結帳時 {{ PM_LABEL[receipt.payMethod] }}<template v-if="receipt.repayments?.length">；收回的欠款依當時的方式</template></div>
           <div v-if="receipt.owed && receipt.owed - (receipt.repayments ?? []).reduce((n, r) => n + r.amount, 0) - (receipt.partialRefunds ?? []).reduce((n, r) => n + r.owedOffset, 0) > 0" class="text-xs text-red-700">還沒收回的欠款一併取消</div>
           <div v-if="receipt.partialRefunds?.length" class="text-xs text-red-700">已部分退費的不再退（已扣掉）</div>
           <div v-if="receipt.prepaidApplied" class="text-xs text-red-700">掛號預收的 {{ receipt.prepaidApplied }} 元不在這裡退：留在這次就醫，重新批價時再扣抵（退掛才退還）</div>
-        </div>
+        </UNotice>
         <UTextarea v-model="refundReason" label="退費原因" required placeholder="例：醫師改處方、病人過敏回診" :rows="2" :error="refundAction.fieldErrors.value.reason" />
       </div>
       <template #footer>
@@ -507,13 +507,13 @@ const identityOpen = ref(false)
     <UDialog v-model="partialOpen" title="部分退費" size="sm">
       <div v-if="receipt?.pendingRefund" class="space-y-3 text-sm">
         <p class="text-slate-600">{{ receipt.pendingRefund.items.join('、') }}。收據 <span class="tabular font-medium">{{ receipt.receiptNo }}</span> 不作廢、原本那天的帳不動<template v-if="receipt.pendingRefund.amount">；差額另開退款單、算在今天</template>。</p>
-        <div class="space-y-1 rounded-md bg-red-50 px-3 py-2">
+        <UNotice tone="red" class="space-y-1">
           <div class="flex justify-between text-red-800"><span>應付減少</span><span class="tabular">{{ money(receipt.pendingRefund.amount) }}</span></div>
           <div v-if="receipt.pendingRefund.owedOffset" class="flex justify-between text-xs text-red-700"><span>先抵還沒收回的欠款</span><span class="tabular">− {{ receipt.pendingRefund.owedOffset.toLocaleString() }}</span></div>
           <div class="flex justify-between font-semibold text-red-800"><span>退還病人</span><span class="tabular">{{ money(receipt.pendingRefund.cash) }}</span></div>
           <div v-for="x in receipt.pendingRefund.parts" :key="x.payMethod" class="text-xs text-red-700">{{ PM_LABEL[x.payMethod] }} {{ x.amount.toLocaleString() }} 元</div>
           <div v-if="!receipt.pendingRefund.amount" class="text-xs text-red-700">部分負擔沒有變：不需退款，只更正健保申報點數（−{{ receipt.pendingRefund.nhiPoints }}）</div>
-        </div>
+        </UNotice>
       </div>
       <template #footer>
         <UButton variant="secondary" @click="partialOpen = false">取消</UButton>

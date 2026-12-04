@@ -3,7 +3,7 @@
 // 並記成「差點發錯」。全部打勾才能繼續（確認領藥人）。掃不了可以略過（選原因）——發藥紀錄標「未掃描」。真正發藥時服務層再核對一次
 import { computed, nextTick, ref, watch } from 'vue'
 import { CheckCircle2, Circle, ScanLine, XCircle } from 'lucide-vue-next'
-import { UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { pharmacyApi, SCAN_SKIP_LABEL, type DispenseScanInput } from '@/services'
 import type { ScanSkipReason } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -90,7 +90,7 @@ const SKIPS: ScanSkipReason[] = ['barcode', 'scanner', 'emergency']
         <button type="button" class="text-xs text-slate-500 underline hover:text-slate-700" @click="skipping = true">掃描不了？略過掃描</button>
       </template>
       <template v-else>
-        <p class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">略過掃描要靠人工核對：逐項再看一次藥名、規格、數量。發藥紀錄會標「未掃描」，藥局的掃描統計會列出來。</p>
+        <UNotice>略過掃描要靠人工核對：逐項再看一次藥名、規格、數量。發藥紀錄會標「未掃描」，藥局的掃描統計會列出來。</UNotice>
         <USelect v-model="skipReason" label="略過原因" placeholder="請選擇" :options="SKIPS.map((r) => ({ value: r, label: SCAN_SKIP_LABEL[r] }))" />
         <UInput v-model="skipNote" label="說明（選填）" placeholder="例：條碼貼紙破損" />
         <button type="button" class="text-xs text-slate-500 underline hover:text-slate-700" @click="skipping = false">回到掃描</button>

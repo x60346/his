@@ -41,7 +41,7 @@ const total = computed(() => data.value?.stats.at(-1))
         <UQueryState :loading="loading && !data" :ready="!!data?.patients.length" empty-title="沒有住院中的病人">
           <ul class="divide-y divide-slate-100">
             <li v-for="p in data?.patients ?? []" :key="p.admissionId">
-              <button type="button" :class="['w-full px-4 py-2 text-left text-sm hover:bg-slate-50', p.admissionId === selId && '!bg-brand-50']" @click="selId = p.admissionId">
+              <button type="button" :class="['list-row text-sm', p.admissionId === selId && 'list-row-active']" @click="selId = p.admissionId">
                 <div class="flex items-center gap-2">
                   <span class="tabular rounded bg-slate-100 px-1.5 text-xs">{{ p.bedNo }}</span>
                   <span class="font-medium text-slate-800">{{ p.patientName }}</span>

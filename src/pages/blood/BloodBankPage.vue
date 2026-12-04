@@ -103,7 +103,7 @@ const shownUnits = computed(() => (data.value?.units ?? []).filter((u) => !produ
       <template v-if="data">
         <!-- 備血單 -->
         <div v-if="tab === 'requests'" class="space-y-3">
-          <p v-if="!data.requests.length" class="text-sm text-slate-500">目前沒有待處理的備血單。</p>
+          <p v-if="!data.requests.length" class="text-sm text-slate-400">目前沒有待處理的備血單。</p>
           <section v-for="r in data.requests" :key="r.id" class="space-y-2 rounded-md border border-slate-300 bg-white p-3 text-sm">
             <div class="flex flex-wrap items-center gap-2">
               <b class="text-slate-800">{{ r.bedNo }} {{ r.patientName }}</b>
@@ -186,7 +186,7 @@ const shownUnits = computed(() => (data.value?.units ?? []).filter((u) => !produ
                     <UBadge v-if="u.expired" tone="red">已過期</UBadge><UBadge v-else-if="u.expiringSoon" tone="yellow">快到期</UBadge>
                   </td>
                   <td class="px-3 py-1.5">{{ UNIT_STATUS[u.status] }}<span v-if="u.forText" class="text-xs text-slate-500">（{{ u.forText }}）</span></td>
-                  <td class="px-3 py-1.5 text-right"><UButton size="sm" variant="ghost" class="text-red-700" @click="scrapping = u">報廢</UButton></td>
+                  <td class="px-3 py-1.5 text-right"><UButton size="sm" variant="danger-ghost" @click="scrapping = u">報廢</UButton></td>
                 </tr>
               </tbody>
             </table>
@@ -219,7 +219,7 @@ const shownUnits = computed(() => (data.value?.units ?? []).filter((u) => !produ
       <div class="space-y-3">
         <fieldset class="flex flex-wrap gap-4 text-sm">
           <label v-for="p in BLOOD_PRODUCTS" :key="p" class="flex items-center gap-1.5">
-            <input :checked="recv.product === p" type="radio" name="recv-product" class="h-4 w-4 text-brand-600" @change="pickProduct(p)" />{{ BLOOD_PRODUCT_LABEL[p] }}
+            <input :checked="recv.product === p" type="radio" name="recv-product" class="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500" @change="pickProduct(p)" />{{ BLOOD_PRODUCT_LABEL[p] }}
           </label>
         </fieldset>
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">

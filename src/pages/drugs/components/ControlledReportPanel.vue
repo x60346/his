@@ -80,7 +80,7 @@ function exportCsv() {
                 <td class="px-2 text-right">{{ r.opening }}</td>
                 <td class="px-2 text-right text-emerald-700">{{ r.totalIn ? `+${r.totalIn}` : 0 }}</td>
                 <td class="px-2 text-right text-sky-700">{{ r.totalOut ? `−${r.totalOut}` : 0 }}</td>
-                <td class="px-2 text-right text-purple-700">{{ r.residualTotal || '' }}</td>
+                <td class="px-2 text-right text-violet-700">{{ r.residualTotal || '' }}</td>
                 <td class="px-3 text-right font-semibold">{{ r.closing }}</td>
               </tr>
               <tr v-if="!data.rows.length"><td colspan="7" class="px-3 py-4 text-center text-sm text-slate-400">這段期間沒有管制藥品的帳</td></tr>
