@@ -5,7 +5,7 @@
 // 住進來之後才開的隔離，目前的床可能不合（同房有沒隔離的人、空氣隔離不在單人房）：上方紅條提醒安排轉床
 import { computed, reactive, ref } from 'vue'
 import { ShieldPlus, FileSignature } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import ReasonDialog from './ReasonDialog.vue'
 import {
   DNR_DOC_LABEL, DNR_ITEMS, DNR_CPR_ITEMS, DNR_RELATIONS, flagApi, ipcApi, ISOLATION_KIND_LABEL, ISOLATION_PRESETS, ISOLATION_REVIEW_TEXT, masterApi,
@@ -110,7 +110,7 @@ const docWho = (d: DnrView) =>
   <div class="space-y-4 p-4 text-sm">
     <UQueryState :loading="loading && !f" :ready="!!f">
       <template v-if="f">
-        <p v-if="f.placementWarning" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 font-medium text-red-800" role="alert">請安排轉床：{{ f.placementWarning }}</p>
+        <UNotice v-if="f.placementWarning" tone="red" class="font-medium" role="alert">請安排轉床：{{ f.placementWarning }}</UNotice>
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <!-- 隔離 -->
           <section class="space-y-2 rounded-md border border-slate-200 p-3">
@@ -119,16 +119,16 @@ const docWho = (d: DnrView) =>
               <UBadge v-if="!f.isolations.length" tone="gray">沒有隔離</UBadge>
               <UButton v-if="canIsolate" size="sm" class="ml-auto" :icon="ShieldPlus" @click="openIso">開始隔離</UButton>
             </div>
-            <div v-for="m in f.mdroAlerts" :key="m.mdro" class="flex flex-wrap items-center gap-2 rounded border border-red-300 bg-red-50 px-3 py-2">
+            <UNotice v-for="m in f.mdroAlerts" :key="m.mdro" tone="red" class="flex flex-wrap items-center gap-2">
               <b class="text-red-800">培養出 {{ m.mdro }}（{{ m.organism }}）：請開接觸隔離</b>
               <span class="text-xs text-slate-600">{{ m.no }}・{{ m.at.slice(5, 16).replace('-', '/') }}</span>
               <UButton v-if="canIsolate" class="ml-auto" size="sm" @click="iso.kind = 'contact'; iso.organism = m.mdro; iso.note = `${m.no} 培養`; start.fieldErrors.value = {}; isoOpen = true">開接觸隔離</UButton>
-            </div>
-            <div v-for="p in nf?.pending ?? []" :key="p.disease" :class="['flex flex-wrap items-center gap-2 rounded border px-3 py-2', p.state === 'overdue' ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50']">
+            </UNotice>
+            <UNotice v-for="p in nf?.pending ?? []" :key="p.disease" :tone="p.state === 'overdue' ? 'red' : 'amber'" class="flex flex-wrap items-center gap-2">
               <b class="text-red-800">法定傳染病待通報：{{ p.label }}</b>
               <span class="text-xs text-slate-600">{{ p.basis }}・時限 {{ p.dueAt.slice(5, 16).replace('-', '/') }}{{ p.state === 'overdue' ? '（已逾時）' : p.state === 'soon' ? '（快到期）' : '' }}</span>
               <UButton v-if="nf?.canReport" class="ml-auto" size="sm" :loading="reportAct.pending.value" @click="report(p.disease)">通報</UButton>
-            </div>
+            </UNotice>
             <p v-for="r in nf?.reported ?? []" :key="r.id" class="text-xs text-slate-600">已通報 {{ r.label }}：模擬單號 {{ r.cdcNo }}（{{ r.reportedAt.slice(5, 16).replace('-', '/') }}）</p>
             <ul v-if="f.isolations.length" class="space-y-2">
               <li v-for="i in f.isolations" :key="i.id" class="rounded border border-amber-200 bg-amber-50/50 px-3 py-2">
@@ -176,7 +176,7 @@ const docWho = (d: DnrView) =>
               <div class="text-xs text-slate-600">{{ f.dnr.title }}</div>
               <div class="tabular text-xs text-slate-500">{{ f.dnr.signedAt?.slice(5).replace('-', '/') }} 簽署・{{ docWho(f.dnr) }}・健保卡{{ f.dnr.nhiCard ? '已註記' : '未註記' }}</div>
               <div class="text-xs text-slate-500">{{ f.dnr.recordedAt.slice(5).replace('-', '/') }} {{ f.dnr.recordedByName }} 登錄</div>
-              <UButton v-if="isDoctor" size="sm" variant="ghost" class="mt-1 text-red-700" @click="revoking = f.dnr">撤回</UButton>
+              <UButton v-if="isDoctor" size="sm" variant="danger-ghost" class="mt-1" @click="revoking = f.dnr">撤回</UButton>
             </div>
             <p v-if="!isDoctor" class="text-xs text-slate-500">DNR 由醫師登錄、撤回。</p>
             <ul v-if="f.dnrHistory.length" class="divide-y divide-slate-100 rounded border border-slate-100 text-xs text-slate-400">
@@ -200,7 +200,7 @@ const docWho = (d: DnrView) =>
         <p v-if="iso.kind === 'airborne'" class="text-xs text-red-700">空氣隔離優先排負壓隔離室；沒有空的負壓床時排單人房（加護病房只有負壓床能收）。</p>
         <UInput v-model="iso.organism" label="原因或菌種" required :error="start.fieldErrors.value.organism" />
         <div class="flex flex-wrap gap-1.5">
-          <button v-for="p in ISOLATION_PRESETS[iso.kind]" :key="p" type="button" class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100" @click="iso.organism = p">{{ p }}</button>
+          <UButton v-for="p in ISOLATION_PRESETS[iso.kind]" :key="p" size="xs" variant="secondary" @click="iso.organism = p">{{ p }}</UButton>
         </div>
         <UInput v-model="iso.note" label="備註（選填，例：傷口培養、門診驗出）" />
         <p class="text-xs text-slate-500">同房的病人要隔離完全一樣才能住一起；出院不會自動解除（下次住院要確認是否延續）。</p>
@@ -218,7 +218,7 @@ const docWho = (d: DnrView) =>
             <input v-model="dnr.doc" type="radio" name="dnr-doc" :value="d" class="h-4 w-4 text-brand-600" />{{ DNR_DOC_LABEL[d] }}
           </label>
         </fieldset>
-        <p v-if="f?.dnr" class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">已有一份有效的（{{ f.dnr.label }}），登錄後由新文件取代。</p>
+        <UNotice v-if="f?.dnr" tone="amber">已有一份有效的（{{ f.dnr.label }}），登錄後由新文件取代。</UNotice>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <UInput v-model="dnr.signedAt" type="date" label="簽署日期" required :error="save.fieldErrors.value.signedAt" />
           <UInput v-if="dnr.doc === 'ad'" v-model="dnr.acpDate" type="date" label="預立醫療照護諮商日期" required :error="save.fieldErrors.value.acpDate" />
@@ -237,7 +237,7 @@ const docWho = (d: DnrView) =>
         <fieldset class="rounded-md border border-slate-200 px-3 py-2">
           <legend class="px-1 font-medium text-slate-700">不施行的項目</legend>
           <div class="mb-1 flex gap-3 text-xs">
-            <button type="button" class="text-brand-700 underline" @click="dnr.withhold = [...DNR_CPR_ITEMS]">全部（完整 DNR）</button>
+            <button type="button" class="link" @click="dnr.withhold = [...DNR_CPR_ITEMS]">全部（完整 DNR）</button>
             <button type="button" class="text-slate-500 underline" @click="dnr.withhold = []">清除</button>
           </div>
           <div class="flex flex-wrap gap-x-4 gap-y-1">

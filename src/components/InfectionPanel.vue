@@ -2,7 +2,7 @@
 // 院內感染（護理站病人分頁、住院醫囑分頁、感染管制頁共用）：這次住院的感染個案；醫師、護理師「通報」
 // （管路相關選管路：放不到 3 天的標出來不能選；手術部位選手術）；有「感染管制」權限的人判定成立或不成立；成立時提醒可以開接觸隔離
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UEmpty, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { INFECTION_KINDS, infectionApi, lineRelated, type InfectionView } from '@/services'
 import type { InfectionKind } from '@/types'
@@ -52,7 +52,7 @@ async function onDecide(reason: string) {
           <span class="font-semibold text-slate-700">院內感染</span>
           <UButton v-if="v.canReport" class="ml-auto" size="sm" variant="secondary" @click="openReport">通報</UButton>
         </div>
-        <p v-if="!v.cases.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">這次住院沒有通報的院內感染</p>
+        <UEmpty v-if="!v.cases.length" compact title="這次住院沒有通報的院內感染" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
           <li v-for="c in v.cases" :key="c.id" class="space-y-1 px-3 py-2">
             <div class="flex flex-wrap items-center gap-2">

@@ -4,7 +4,7 @@
 // 那一科已有未來掛號要勾「仍要再約」（服務層也會擋）。規則在 booking.ts（afterDischargeOptions、bookAfterDischarge）
 import { computed, ref, watch } from 'vue'
 import { CalendarPlus } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import { bookingApi, masterApi, type VisitView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { addDays, periodLabel, today, weekdayLabel } from '@/utils/date'
@@ -51,11 +51,11 @@ async function onBook(sessionId: string) {
     <UQueryState :loading="loading && !opts" :ready="!!opts">
       <div v-if="opts" class="space-y-4 text-sm">
         <p class="text-xs text-slate-500">出院後 30 天內第一次回診，門診基本部分負擔比照經轉診。病人沒來時，櫃台的「預約未到追蹤」會優先追。</p>
-        <div v-if="needAgain" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900" role="status">
+        <UNotice v-if="needAgain" tone="amber" role="status">
           <template v-if="existing.length">這一科已約：<span v-for="(x, i) in existing" :key="x.id"><template v-if="i">、</template>{{ md(x.date) }} {{ periodLabel[x.period] }} {{ x.doctorName }} #{{ x.seqNo }}</span></template>
           <template v-else>{{ book.fieldErrors.value.confirmDuplicate }}</template>
-          <label class="mt-1 flex items-center gap-1.5"><input v-model="again" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" />仍要再約一次（例：一週後看報告、一個月後追蹤）</label>
-        </div>
+          <label class="mt-1 flex items-center gap-1.5"><input v-model="again" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />仍要再約一次（例：一週後看報告、一個月後追蹤）</label>
+        </UNotice>
 
         <section v-if="deptId === opts.deptId">
           <h4 class="mb-1.5 text-xs font-semibold text-slate-500">快速預約（主治醫師的門診）</h4>

@@ -115,11 +115,11 @@ const e = (k: string) => addAct.fieldErrors.value[k]
             <span v-if="c.startAt" class="text-xs text-slate-600">輸液 {{ c.totals.fluid }}・血品 {{ c.totals.blood }}・失血 {{ c.totals.bloodLoss }}・尿量 {{ c.totals.urine }} mL</span>
             <span class="ml-auto flex flex-wrap items-end gap-2">
               <template v-if="c.canEdit && !c.startAt">
-                <input v-model="startAt" type="datetime-local" class="form-control w-48 py-1 text-xs" aria-label="麻醉開始時間（空白＝現在）" />
+                <input v-model="startAt" type="datetime-local" class="form-control form-control-sm w-48" aria-label="麻醉開始時間（空白＝現在）" />
                 <UButton size="sm" :loading="startAct.pending.value" @click="start">麻醉開始</UButton>
               </template>
               <template v-if="c.canEdit && c.startAt && !c.endAt">
-                <input v-model="endAt" type="datetime-local" class="form-control w-48 py-1 text-xs" aria-label="麻醉結束時間（空白＝現在）" />
+                <input v-model="endAt" type="datetime-local" class="form-control form-control-sm w-48" aria-label="麻醉結束時間（空白＝現在）" />
                 <UButton size="sm" variant="secondary" :loading="endAct.pending.value" @click="end">麻醉結束</UButton>
               </template>
             </span>

@@ -64,7 +64,7 @@ const TONE = { continue: 'green', hold: 'yellow', change: 'blue' } as const
           <p class="text-sm text-slate-600">系統從最近 90 天的院內門診處方帶出（同一個藥取最近一次）；病人沒在吃的取消勾選，院外的藥（含保健食品）另外加。</p>
           <ul class="divide-y divide-slate-100 rounded border border-slate-200 text-sm">
             <li v-for="x in v.draft" :key="x.id" class="flex flex-wrap items-center gap-2 px-3 py-1.5">
-              <input v-model="picked[x.id]" type="checkbox" class="h-4 w-4" :aria-label="x.drugName" />
+              <input v-model="picked[x.id]" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" :aria-label="x.drugName" />
               <b>{{ x.drugName }}</b><span class="text-xs text-slate-600">{{ x.doseText }}</span>
               <span class="ml-auto text-xs text-slate-500">門診 {{ x.lastDate }}</span>
             </li>

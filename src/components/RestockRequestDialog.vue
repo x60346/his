@@ -4,7 +4,7 @@
 // 申請是「門診藥局的需求」：小型醫院由採購單滿足（開單時勾選帶入），大型醫院由藥庫撥補滿足（請領時勾選帶入）。
 // 以前窗口的「補貨」直接開進貨單，病人在窗口等，藥師得憑空編一個批號和效期。
 import { reactive, ref, watch } from 'vue'
-import { UButton, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, UQueryState } from '@/components/ui'
 import { inventoryApi, type RestockPlan } from '@/services'
 import { useAction } from '@/composables/useService'
 import { useWorkLocation } from '@/composables/useWorkLocation'
@@ -70,11 +70,11 @@ const hm = (t: string) => t.slice(5, 16).replace('-', '/')
           </div>
         </dl>
 
-        <div v-if="plan.open" class="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sky-900">
+        <UNotice v-if="plan.open" tone="sky">
           已有一張待到貨的申請：<b class="tabular">{{ plan.open.qty }}</b> {{ plan.unit }}<template v-if="plan.open.receivedQty">（已到 {{ plan.open.receivedQty }}，尚欠 {{ plan.open.outstanding }}）</template>，
           {{ plan.open.requestedByName }} {{ hm(plan.open.requestedAt) }} 申請。
-          <div class="text-xs text-sky-800">這次填的數量會<b>加到這張申請</b>，不另開一張<template v-if="pickupNo">；領藥號 {{ pickupNo }} 會加入等待名單</template>。</div>
-        </div>
+          <div class="text-xs">這次填的數量會<b>加到這張申請</b>，不另開一張<template v-if="pickupNo">；領藥號 {{ pickupNo }} 會加入等待名單</template>。</div>
+        </UNotice>
 
         <UInput
           v-model="form.qty"

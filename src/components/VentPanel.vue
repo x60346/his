@@ -4,7 +4,7 @@
 //   - 鎮靜：醫師設 RASS 目標範圍；最近一次與趨勢（護理師記在重症流程表，每 4 小時）
 //   - 每日脫離評估：插管接呼吸器的病人每天做 SAT（停鎮靜）→ 通過才做 SBT（自發呼吸）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { checkVentSetting, RASS_LEVELS, rassLabel, VENT_CHANGE_REASONS, VENT_FIELD, VENT_MODES, ventApi, WEAN_LABEL } from '@/services'
 import type { VentMode, VentSetting, WeanResult } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -93,7 +93,7 @@ async function submitWean() {
           <UButton v-if="v.canNurse" class="ml-auto" size="sm" variant="secondary" @click="emit('openFlowsheet')">到重症流程表記實測與 RASS</UButton>
         </div>
         <p v-if="!v.inIcu" class="rounded-md bg-slate-50 px-3 py-1.5 text-xs text-slate-600">病人目前不在加護病房：呼吸器醫囑與鎮靜目標限加護病房</p>
-        <p v-if="v.dnrProblem" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900">{{ v.dnrProblem }}</p>
+        <UNotice v-if="v.dnrProblem" tone="amber">{{ v.dnrProblem }}</UNotice>
 
         <!-- 呼吸器 -->
         <section class="rounded-md border border-slate-200 p-3">
@@ -101,7 +101,7 @@ async function submitWean() {
             <span class="font-semibold text-slate-700">呼吸器</span>
             <template v-if="v.canDoctor && v.inIcu">
               <UButton class="ml-auto" size="sm" variant="secondary" @click="openVent">{{ v.order ? '改設定' : '開呼吸器' }}</UButton>
-              <UButton v-if="v.order" size="sm" variant="ghost" class="text-red-700" @click="Object.assign(stopF, { reason: '', extubate: true }); stopAct.fieldErrors.value = {}; stopOpen = true">停止</UButton>
+              <UButton v-if="v.order" size="sm" variant="danger-ghost" @click="Object.assign(stopF, { reason: '', extubate: true }); stopAct.fieldErrors.value = {}; stopOpen = true">停止</UButton>
             </template>
           </div>
           <template v-if="v.order">

@@ -4,7 +4,7 @@
 // 提醒只提醒不擋；判斷都在 line-rules（服務層回 state，畫面只顯示）
 import { computed, reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { CHEST_APPEARANCES, CHEST_BLEED_MLH, CONSENT_LINE_KINDS, LINE_CONSENT_WAIVERS, lineApi, LINE_KINDS, LINE_REMOVE_REASONS, lineKind, type LineView } from '@/services'
 import type { LineKind } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -84,7 +84,7 @@ async function submitRm() {
     </div>
     <UQueryState :loading="loading && !lines" :ready="!!lines" >
       <template v-if="lines">
-        <p v-if="!lines.active.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">目前沒有管路</p>
+        <UEmpty v-if="!lines.active.length" compact title="目前沒有管路" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
           <li v-for="l in lines.active" :key="l.id" class="space-y-1 px-3 py-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -139,21 +139,21 @@ async function submitRm() {
             <input v-model="form.kind" type="radio" :value="k.kind" class="sr-only" @change="(form.site = ''), (form.size = ''), (form.consentWaiver = '')" />{{ k.label }}
           </label>
         </div>
-        <div v-if="needConsent" :class="['rounded-md border px-3 py-2', consentReady ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50']">
-          <p v-if="consentReady" class="text-green-800">侵入性處置同意書已簽，登錄後這張同意書就算用掉了。</p>
+        <UNotice v-if="needConsent" :tone="consentReady ? 'emerald' : 'amber'">
+          <p v-if="consentReady">侵入性處置同意書已簽，登錄後這張同意書就算用掉了。</p>
           <template v-else>
-            <p class="text-amber-800">{{ meta.label }}要先有侵入性處置同意書（醫師在病患資料「同意書」分頁記錄）。緊急或外院已放置的，選原因才能登錄：</p>
+            <p>{{ meta.label }}要先有侵入性處置同意書（醫師在病患資料「同意書」分頁記錄）。緊急或外院已放置的，選原因才能登錄：</p>
             <USelect v-model="form.consentWaiver" class="mt-1" label="沒有同意書的原因" :options="[{ label: '（請選）', value: '' }, ...LINE_CONSENT_WAIVERS.map((w) => ({ label: w, value: w }))]" :error="add.fieldErrors.value.consentWaiver" />
           </template>
-        </div>
+        </UNotice>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <UInput v-model="form.site" label="部位" required :error="add.fieldErrors.value.site" />
-            <div class="mt-1 flex flex-wrap gap-1"><button v-for="s in meta.sites" :key="s" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="form.site = s">{{ s }}</button></div>
+            <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="s in meta.sites" :key="s" size="xs" variant="secondary" @click="form.site = s">{{ s }}</UButton></div>
           </div>
           <div>
             <UInput v-model="form.size" label="尺寸" required :error="add.fieldErrors.value.size" />
-            <div class="mt-1 flex flex-wrap gap-1"><button v-for="s in meta.sizes" :key="s" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="form.size = s">{{ s }}</button></div>
+            <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="s in meta.sizes" :key="s" size="xs" variant="secondary" @click="form.size = s">{{ s }}</UButton></div>
           </div>
           <UInput v-model="form.insertedAt" type="datetime-local" label="放置時間" required :error="add.fieldErrors.value.insertedAt" />
           <UInput v-model="form.placedBy" label="放置者" required hint="醫師、外院放的寫實際的人或醫院" :error="add.fieldErrors.value.placedBy" />

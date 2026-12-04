@@ -5,7 +5,7 @@
 // 流程表的數值就是生命徵象：生命徵象分頁、趨勢圖、本班未量都算得到
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { UBadge, UButton, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { GCS_LABEL, GCS_MAX, HOURLY_LATE_MIN, icuApi, PPEAK_HIGH, RASS_LEVELS, rassLabel, isAbnormal, MAP_LOW, PAIN_ACT_FROM, PAIN_ACTIONS, PUPIL_LIGHT_LABEL, PUPIL_LIGHT_SHORT, vitalInputProblem, vitalSpecs, type FlowCell, type VitalKey } from '@/services'
 import type { PupilLight } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -112,7 +112,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n))
             <span class="text-xs text-slate-500">輸入量只記口服等；點滴依流速、管灌依紀錄自動算進去</span>
           </div>
           <div class="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-2">
-            <UInput v-for="k in fields" :key="k" v-model="form.v[k]" type="number" step="any" :label="vitalSpecs[k].label" :error="errorOf(k)" :hint="k === 'dbp' && liveMap !== undefined ? `MAP ${liveMap}${liveMap < MAP_LOW ? ' ⚠' : ''}` : vitalSpecs[k].unit" :class="!vitalInputProblem(k, form.v[k]) && isAbnormal(k, form.v[k]) && '!border-red-400 !text-red-700'" />
+            <UInput v-for="k in fields" :key="k" v-model="form.v[k]" type="number" step="any" :label="vitalSpecs[k].label" :error="errorOf(k)" :hint="k === 'dbp' && liveMap !== undefined ? `MAP ${liveMap}${liveMap < MAP_LOW ? ' ⚠' : ''}` : vitalSpecs[k].unit" :warn="!vitalInputProblem(k, form.v[k]) && isAbnormal(k, form.v[k])" />
           </div>
           <div class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-2">
             <div><USelect v-model="form.e" :label="GCS_LABEL.e" :options="gcsOpts('e')" :error="save.fieldErrors.value.gcsE" /></div>
@@ -126,14 +126,14 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n))
           </div>
           <!-- 呼吸器實測：有使用中的呼吸器醫囑才出現（每 4 小時） -->
           <div v-if="fs.vent" class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-2">
-            <UInput v-model="form.ppeak" type="number" label="尖峰壓" :error="save.fieldErrors.value.ventPpeak" hint="cmH2O" :class="(form.ppeak ?? 0) > PPEAK_HIGH && '!border-red-400 !text-red-700'" />
+            <UInput v-model="form.ppeak" type="number" label="尖峰壓" :error="save.fieldErrors.value.ventPpeak" hint="cmH2O" :warn="(form.ppeak ?? 0) > PPEAK_HIGH" />
             <UInput v-model="form.vvt" type="number" label="實際潮氣量" :error="save.fieldErrors.value.ventVt" hint="ml" />
             <UInput v-model="form.vrr" type="number" label="實際呼吸次數" :error="save.fieldErrors.value.ventRr" hint="次/分" />
           </div>
-          <div v-if="needAction" class="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2">
+          <UNotice v-if="needAction" tone="amber" class="mt-2">
             <UTextarea v-model="form.painAction" :label="`疼痛 ${form.v.pain} 分的處置`" :rows="2" required :error="save.fieldErrors.value.painAction" />
-            <div class="mt-1 flex flex-wrap gap-1"><button v-for="x in PAIN_ACTIONS" :key="x" type="button" class="rounded border border-amber-300 bg-white px-1.5 text-xs hover:bg-amber-100" @click="form.painAction = form.painAction ? `${form.painAction}；${x}` : x">{{ x }}</button></div>
-          </div>
+            <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="x in PAIN_ACTIONS" :key="x" size="xs" variant="secondary" @click="form.painAction = form.painAction ? `${form.painAction}；${x}` : x">{{ x }}</UButton></div>
+          </UNotice>
           <div class="mt-2 text-right"><UButton type="submit" size="sm" :loading="save.pending.value">儲存</UButton></div>
         </form>
 
