@@ -20544,6 +20544,374 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
 
   // ======== 補測 T3：金額與純計分表（開始）========
   // （這一段專用；新測試寫在開始與結束兩行之間，各自用 { } 包起來）
+  {
+    console.log('\n[補測 T3：金額與計分表]')
+    resetDb('small')
+    const db = () => dbm.db
+    const C = api.chargeApi
+    const errOf = async (fn) => {
+      try {
+        await fn()
+        return ''
+      } catch (e) {
+        return e.name === 'ServiceError' ? e.message : `（非預期的錯誤）${e.message}`
+      }
+    }
+    const codeOf = async (fn) => {
+      try {
+        await fn()
+        return ''
+      } catch (e) {
+        return e.code ?? `（非預期的錯誤）${e.message}`
+      }
+    }
+    // 自己掛號、看完診（可帶檢驗處置），回到櫃台 clerk01
+    const openSlot = async () => {
+      await as('clerk01')
+      const ss = [...(await api.scheduleApi.listSessions({ date: T })), ...(await api.scheduleApi.listSessions({ date: addDaysT(1) }))]
+      const sess = ss.find((x) => !x.full && !x.closed && !x.suspended)
+      const pt = db().patients.find((x) => !x.allergies.length && !x.deceasedAt && !db().visits.some((v) => v.date === sess.date && v.patientId === x.id))
+      return { sess, pt }
+    }
+    const makeConsulted = async (procedures = []) => {
+      const { sess, pt } = await openSlot()
+      const v = await api.bookingApi.register({ patientId: pt.id, sessionId: sess.id, identityCode: '01', caseType: '01' })
+      await as(db().users.find((u) => u.doctorId === sess.doctorId).username)
+      const e = await api.opdApi.startConsult(v.id, { allowParallel: true, allowNotCheckedIn: true })
+      await api.opdApi.completeEncounter(e.id, { subjective: '測試', objective: '', assessment: '', plan: '', vitals: {}, diagnoses: [{ icd: 'J06.9', name: '急性上呼吸道感染', primary: true }], medications: [], procedures, refillTimes: 0, admissionRequested: false })
+      await as('clerk01')
+      return v
+    }
+    const payFull = async (v) => C.pay(v.id, { payMethod: 'cash', received: (await C.previewCharge(v.id)).patientTotal })
+    let m
+
+    // ---- 作廢、退費的把關 ----
+    // 部分退費過（標未執行退差額）的收據不能作廢，只能退費（扣掉已退的）
+    const v1 = await makeConsulted([{ procId: 'P003', qty: 1, selfPay: false }])
+    const c1 = await payFull(v1)
+    await C.markProcedureNotDone(c1.id, 0, '病人未抽血即離開')
+    await C.refundReturnedDrugs(c1.id)
+    m = await errOf(() => C.voidCharge(c1.id, '測試'))
+    ok(m.includes('部分退費過') && !db().charges.find((c) => c.id === c1.id).voided, `部分退費過的收據不能作廢 → 「${m}」`)
+    const rf1 = await C.refundCharge(c1.id, '測試：整張退費')
+    const partial1 = db().charges.find((c) => c.id === c1.id).partialRefunds.reduce((n, x) => n + x.amount, 0)
+    ok(rf1.voided && rf1.refund.amount === c1.patientTotal - partial1, `改走退費：退 ${rf1.refund?.amount} 元（扣掉已部分退的 ${partial1} 元）`)
+    // 當天的收據不能退費（要作廢）；作廢要寫原因；已作廢的不能再作廢、退費、收回欠款
+    const v2 = await makeConsulted()
+    const c2 = await payFull(v2)
+    m = await errOf(() => C.refundCharge(c2.id, '測試'))
+    ok(m.includes('請用「作廢」'), `當天、沒收回欠款的收據退費 → 「${m}」`)
+    m = await errOf(() => C.voidCharge(c2.id, '  '))
+    ok(m === '請輸入作廢原因', `作廢沒寫原因 → 「${m}」`)
+    await C.voidCharge(c2.id, '測試作廢')
+    m = await errOf(() => C.voidCharge(c2.id, '再作廢一次'))
+    ok(m === '此收據已作廢', `已作廢的收據再作廢 → 「${m}」`)
+    m = await errOf(() => C.refundCharge(c2.id, '測試'))
+    ok(m === '此收據已作廢', `已作廢的收據退費 → 「${m}」`)
+    m = await errOf(() => C.repayDebt(c2.id, { payMethod: 'cash', amount: 1 }))
+    ok(m === '此收據已作廢', `已作廢的收據收回欠款 → 「${m}」`)
+    ok(db().charges.filter((c) => c.visitId === v2.id).length === 1 && db().visits.find((v) => v.id === v2.id).status === 'consulted', '作廢失敗的幾次沒有多出收據，掛號仍是待批價')
+    await payFull(v2)
+    // 退費已退過的
+    m = await errOf(() => C.refundCharge(c1.id, '再退'))
+    ok(m === '這張已經退費了', `已退費的收據再退費 → 「${m}」`)
+
+    // ---- 優免送簽：只有送簽的櫃台能撤回 ----
+    const v3 = await makeConsulted()
+    const r3 = await C.requestDiscountApproval({ visitId: v3.id, code: 'DC05', reason: '專案' })
+    await as('clerk02')
+    m = await errOf(() => C.cancelDiscountRequest(r3.id))
+    ok((await codeOf(() => C.cancelDiscountRequest(r3.id))) === 'FORBIDDEN' && m.includes('只有送簽的櫃台') && db().discountRequests.find((x) => x.id === r3.id).status === 'pending', `別的櫃台（主管 clerk02）撤回送簽：FORBIDDEN「${m}」，仍待核准`)
+    await as('nurse01')
+    ok((await codeOf(() => C.cancelDiscountRequest(r3.id))) === 'FORBIDDEN', '護理師撤回送簽：沒有批價權限')
+    await as('clerk01')
+    await C.cancelDiscountRequest(r3.id)
+    m = await errOf(() => C.cancelDiscountRequest(r3.id))
+    ok(db().discountRequests.find((x) => x.id === r3.id).status === 'cancelled' && m.includes('已經處理了'), `送簽的櫃台撤回成功；再撤回一次 → 「${m}」`)
+    ok((await codeOf(() => C.cancelDiscountRequest('DRQ-T3-NONE'))) === 'NOT_FOUND', '撤回不存在的送簽單：NOT_FOUND')
+
+    // ---- 掛號預收 ----
+    const M = await load('/src/services/money.ts')
+    ok(M.checkPrepay(1) === null && M.checkPrepay(99999) === null && M.checkPrepay(100000) === '預收金額太大，請確認' && [0, -5, 1.5, '300', undefined, NaN].every((x) => M.checkPrepay(x) === '預收金額需為正整數'),
+      '預收金額：1–99,999 的整數；100,000 太大；0、負數、小數、字串都不行')
+    {
+      const { sess, pt } = await openSlot()
+      const n0 = db().visits.length
+      for (const [prepay, want] of [[{ amount: 300, payMethod: 'bitcoin' }, '付款方式不正確'], [{ amount: 100000, payMethod: 'cash' }, '預收金額太大，請確認']]) {
+        try {
+          await api.bookingApi.register({ patientId: pt.id, sessionId: sess.id, identityCode: '01', caseType: '01', prepay })
+          ok(false, `預收 ${prepay.payMethod} ${prepay.amount} 應被擋下`)
+        } catch (e) {
+          ok(e.field === 'prepay' && e.message === want && db().visits.length === n0, `掛號預收 ${prepay.amount} 元（${prepay.payMethod}）→ 「${e.message}」，掛號沒有建立`)
+        }
+      }
+    }
+    // 同一筆掛號第二次預收（服務層內部函式；掛號 API 每次都是新掛號，碰不到）
+    const preV = { id: 'V-T3-PRE', prepay: { amount: 300, payMethod: 'cash', receiptNo: 'R-T3', at: nowStr(), cashierId: 'U401', refunds: [] } }
+    const cnt0 = JSON.stringify(db().counters ?? {})
+    m = await errOf(() => M.takePrepay(preV, { amount: 200, payMethod: 'card' }, 'U401'))
+    ok(m === '這筆掛號已經預收過了' && preV.prepay.amount === 300 && JSON.stringify(db().counters ?? {}) === cnt0, `同一筆掛號第二次預收 → 「${m}」（原預收不變、不耗收據號）`)
+    m = await errOf(() => M.takePrepay({ id: 'V-T3-PRE2' }, { amount: 200, payMethod: 'cheque' }, 'U401'))
+    ok(m === '付款方式不正確', `預收付款方式不是現金、刷卡、行動支付 → 「${m}」`)
+
+    // ---- 現金收款、收回欠款的輸入檢查（純函式） ----
+    const B = await load('/src/services/billing.ts')
+    ok([undefined, null, NaN].every((x) => B.checkCash(100, x) === '請輸入實收金額') && B.checkCash(100, 100.5) === '實收金額需為整數' && B.checkCash(100, -1) === '實收金額不能是負數', '現金實收：空白、不是數字、小數、負數都擋')
+    ok(B.checkCash(100, 100) === null && B.checkCash(100, 99) === '實收金額不足，應收 100 元' && B.checkCash(100, 100 + B.MAX_CASH_CHANGE - 1) === null && B.checkCash(100, 100 + B.MAX_CASH_CHANGE)?.includes('金額異常'), '現金實收：剛好足額可以、少 1 元不足；找零 9,999 可以、10,000 視為打錯')
+    ok(B.checkCash(100, 0, true) === null && B.checkCash(100, 99, true) === null && B.checkCash(100, 100, true) === '實收已足額，不需記欠款' && B.checkCash(100, undefined, true) === '請輸入實收金額', '記欠款：0～應收−1 可以；足額不用記欠款；空白仍要填')
+    ok([undefined, null, NaN].every((x) => B.checkRepay(100, x) === '請輸入收回金額') && [0, -1, 1.5].every((x) => B.checkRepay(100, x) === '收回金額需為大於 0 的整數') && B.checkRepay(100, 101) === '超過尚欠金額 100 元' && B.checkRepay(100, 100) === null && B.checkRepay(100, 1) === null, '收回欠款：空白、0、負數、小數、超過尚欠都擋；1 元到全部都可以')
+
+    // ---- 自費身分、免部分負擔身分的批價明細（calcChargeLines） ----
+    {
+      const V = await load('/src/services/views.ts')
+      const DR = await load('/src/services/drug-rules.ts')
+      const drug = db().drugs.find((d) => DR.drugPriceOn(d, T).selfPrice > 0 && DR.drugPriceOn(d, T).nhiPrice > 0)
+      const dp = DR.drugPriceOn(drug, T)
+      const proc = (id) => db().procedures.find((p) => p.id === id)
+      const pp = (id) => B.procPriceOn(proc(id), T)
+      const pt = db().patients[0]
+      const vis = (identityCode, extra = {}) => ({ id: 'V-T3-CALC', date: T, patientId: pt.id, caseType: '01', identityCode, ...extra })
+      const enc = { medications: [{ drugId: drug.id, qty: 10, selfPay: false }], procedures: [{ procId: 'P003', qty: 1, selfPay: false }] }
+      const selfId = db().identities.find((i) => i.selfPay)
+      const self = B.calcChargeLines(vis(selfId.code), enc, V.billingLookup(selfId.code))
+      const sum = B.summarize(self)
+      ok(self.every((l) => l.patientPay) && !self.some((l) => l.kind.startsWith('copay')) && self.find((l) => l.kind === 'reg')?.amount === B.regFeeOn(selfId, T),
+        `自費身分：全部病人付、沒有基本與藥品部分負擔，掛號費 ${B.regFeeOn(selfId, T)}`)
+      ok(self.find((l) => l.kind === 'consult')?.amount === pp('P001').selfPrice && self.find((l) => l.kind === 'self' && l.name === `${drug.name}（自費）`)?.amount === Math.round(dp.selfPrice * 10 * 10) / 10 && self.find((l) => l.kind === 'self' && l.name === `${proc('P003').name}（自費）`)?.amount === pp('P003').selfPrice,
+        '自費身分：診察費、藥、檢驗都用自費價（藥、檢驗列為自費項目）')
+      ok(sum.nhiPoints === 0 && sum.patientTotal === Math.round(self.reduce((n, l) => n + l.amount, 0)), `自費身分：申報 0 點、病人付 ${sum.patientTotal} 元`)
+      // 急診：自費身分觀察床費列自費、沒有急診部分負擔；健保身分對照
+      const er = { arrivedAt: `${T} 06:00`, level: 2 }
+      const erEnc = { ...enc, medications: [], procedures: [], completedAt: `${T} 13:00` }
+      const erSelf = B.calcChargeLines(vis(selfId.code, { er }), erEnc, V.billingLookup(selfId.code))
+      const erNhi = B.calcChargeLines(vis('01', { er }), erEnc, V.billingLookup('01'))
+      ok(erSelf.find((l) => l.kind === 'self' && l.name === `${proc('P045').name}（自費）`)?.amount === pp('P045').selfPrice && erSelf.find((l) => l.kind === 'consult')?.amount === pp('P044').selfPrice && !erSelf.some((l) => l.kind.startsWith('copay')),
+        '急診自費：急診診察費、觀察床費（7 小時＝1 單位）用自費價，沒有急診部分負擔')
+      ok(erNhi.find((l) => l.kind === 'procedure' && l.name === proc('P045').name)?.qty === 1 && erNhi.some((l) => l.kind === 'copay-basic' && l.name.includes('檢傷 2 級')), '急診健保：觀察床費申報、收急診部分負擔（檢傷 2 級）')
+      // 留觀期間的藥與處置：自費身分全部自費
+      const obs = { drugs: [{ drug, qty: 2, date: `${T} 08:00` }], procedures: [{ proc: proc('P003'), qty: 1, date: `${T} 08:00` }] }
+      const obsSelf = B.calcChargeLines(vis(selfId.code, { er }), erEnc, V.billingLookup(selfId.code), obs)
+      const obsNhi = B.calcChargeLines(vis('01', { er }), erEnc, V.billingLookup('01'), obs)
+      ok(obsSelf.some((l) => l.kind === 'self' && l.name === `${drug.name}（留觀，自費）`) && obsSelf.some((l) => l.kind === 'self' && l.name === `${proc('P003').name}（留觀，自費）`) && obsNhi.some((l) => l.kind === 'drug' && l.name === `${drug.name}（留觀）`),
+        '留觀期間的藥、檢驗：自費身分列自費（留觀，自費），健保身分列健保')
+      // 免部分負擔身分：健保申報，但沒有任何部分負擔
+      const exId = db().identities.find((i) => i.copayExempt && !i.selfPay)
+      const ex = B.calcChargeLines(vis(exId.code), { ...enc, medications: [{ drugId: drug.id, qty: 500, selfPay: false }] }, V.billingLookup(exId.code))
+      ok(!ex.some((l) => l.kind.startsWith('copay')) && ex.find((l) => l.kind === 'consult')?.patientPay === false && ex.some((l) => l.kind === 'drug'), `免部分負擔身分（${exId.name}）：藥費再高也不收部分負擔，診察費申報健保`)
+    }
+
+    // ---- 住院帳單：床位分段的退路（沒有床位紀錄）----
+    const IB = await load('/src/services/ipd-bill.ts')
+    const G = await load('/src/utils/ipd-bill-groups.ts')
+    const CR = await load('/src/services/claim-rules.ts')
+    {
+      const adm = db().admissions.find((a) => a.status === 'admitted' && a.bedId && !a.day && a.admittedAt)
+      const b0 = IB.ipdBillOf({ ...adm, bedHistory: undefined, bedId: undefined }, T)
+      ok(b0.meta.beds.length === 1 && b0.meta.beds[0].bedNo === '—' && b0.meta.beds[0].bedClass === '健保床' && b0.meta.beds[0].extraFee === 0 && b0.meta.beds[0].days === b0.meta.days && b0.lines.some((l) => l.kind === 'ward'),
+        `沒有床位也沒有床位紀錄：整段算一張健保床（${b0.meta.days} 天、無差額），照收病房費`)
+      const bed = db().beds.find((b) => b.id === adm.bedId)
+      const b1 = IB.ipdBillOf({ ...adm, bedHistory: [] }, T)
+      ok(b1.meta.beds.length === 1 && b1.meta.beds[0].bedNo === bed.bedNo && b1.meta.beds[0].days === b1.meta.days, `舊資料只有目前床位：整段算住 ${bed.bedNo}`)
+    }
+
+    // ---- 住院帳單分組（結帳畫面、費用明細表）：每一列剛好在一組、各組小計加起來等於帳單 ----
+    {
+      const handled = new Set(G.IPD_BILL_GROUPS.flatMap((g) => g.kinds))
+      const kindsSeen = new Set()
+      const bad = []
+      let billed = 0
+      const checkBill = (a, bill) => {
+        billed++
+        const gs = G.groupIpdLines(bill.lines)
+        const lost = bill.lines.filter((l) => gs.filter((g) => g.lines.includes(l)).length !== 1)
+        const raw = (ls) => ls.reduce((n, l) => n + l.amount, 0)
+        const pp = gs.reduce((s, g) => s + (g.lines.some((l) => l.patientPay) ? G.sumLines(g.lines.filter((l) => l.patientPay)) : 0), 0)
+        const cats = CR.ipdCategories(bill.lines, (name) => db().procedures.find((p) => p.name === name))
+        const catSum = Object.values(cats).reduce((n, x) => n + x, 0)
+        if (lost.length || Math.abs(raw(gs.flatMap((g) => g.lines)) - raw(bill.lines)) > 0.01 || pp !== bill.patientTotal || Math.abs(catSum - CR.linePoints(bill.lines).points) > 0.05) bad.push(`${a.id}${lost.length ? `（漏列 ${lost.map((l) => `${l.kind}:${l.name}`).join('、')}）` : ''}`)
+        for (const l of bill.lines) if (!l.name.startsWith('急診：') && !l.name.startsWith('伙食費')) kindsSeen.add(l.kind)
+        return gs
+      }
+      for (const a of db().admissions.filter((x) => x.status === 'admitted' || x.status === 'discharged')) checkBill(a, IB.ipdBillOf(a, IB.billEndOf(a)))
+      ok(billed >= 10 && !bad.length, `種子 ${billed} 筆住院帳單：每一列剛好在一組、自付小計合計＝自付合計、申報類別合計＝健保點數${bad.length ? `（不符：${bad.join('；')}）` : ''}`)
+      ok([...kindsSeen].every((k) => handled.has(k)), `住院帳單（急診段、伙食費以外）只有 ${[...kindsSeen].join('、')}：分組都接得住`)
+      // 急診留觀轉住院：急診那段（掛號費、診察費、觀察床費…）整段進「急診」組。暫時把種子的留觀改成「結束留觀收住院」算帳單，算完放回
+      const erA = db().admissions.find((a) => a.id === 'A-ER-OBS')
+      const erV = erA && db().visits.find((v) => v.id === erA.fromVisitId)
+      ok(!!erV, '種子有急診留觀住院（A-ER-OBS）')
+      if (erV) {
+        const keepEnd = erV.er.obsEnd, keepObs = erA.obs
+        const t = nowStr().slice(0, 16)
+        erV.er.obsEnd = { kind: 'admit', at: t, by: 'U101' }
+        erA.obs = { ...erA.obs, outcome: 'admit', endAt: t }
+        try {
+          const bill = IB.ipdBillOf(erA, T)
+          const gs = checkBill(erA, bill)
+          const erG = gs.find((g) => g.match && g.lines.some((l) => l.name.startsWith('急診：')))
+          const erKinds = new Set(bill.lines.filter((l) => l.name.startsWith('急診：')).map((l) => l.kind))
+          ok(!bad.length && erG === gs[0] && erG.lines.length === bill.lines.filter((l) => l.name.startsWith('急診：')).length && erKinds.has('reg') && erKinds.has('consult') && !erKinds.has('copay-basic'),
+            `急診收住院：急診段（${[...erKinds].join('、')}）整段在第一組，不收急診部分負擔，沒有漏列`)
+        } finally {
+          if (keepEnd === undefined) delete erV.er.obsEnd
+          else erV.er.obsEnd = keepEnd
+          erA.obs = keepObs
+        }
+      }
+      // 分組只認 ward、drug、procedure、self、copay-ipd（另加急診、伙食費兩組）：門診才有的種類若不帶「急診：」會被漏掉。
+      // 住院帳單算法（calcIpdChargeLines＋證明書費）只產生這幾種、急診段一律加前綴，所以實際帳單不會漏（上面已驗證）
+      const missing = ['reg', 'copay-basic', 'copay-drug', 'consult', 'discount'].filter((k) => !handled.has(k))
+      ok(missing.length === 5 && G.groupIpdLines(missing.map((k) => ({ kind: k, name: `急診：${k}`, qty: 1, unitPrice: 1, amount: 1, patientPay: true })))[0]?.lines.length === 5, `門診種類（${missing.join('、')}）只會以「急診：」出現在住院帳單，都進急診組`)
+    }
+
+    // ---- 申報：住院帳單一列的類別、住院送件前檢核 ----
+    {
+      const P = (x) => ({ id: 'PX', code: 'X', name: 'X', category: '處置', points: 1, selfPrice: 1, active: true, ...x })
+      const cat = CR.lineCategory
+      ok(cat({ kind: 'ward', name: '住院診察費（每日）' }) === 'consult' && cat({ kind: 'ward', name: '病房費（急性一般病床，每日）' }) === 'ward' && cat({ kind: 'drug', name: 'X' }) === 'drug' && cat({ kind: 'consult', name: 'X' }) === 'consult', '申報類別：每日的住院診察費歸診察、病房費護理費歸病房；藥、診察')
+      ok(cat({ kind: 'procedure', name: '急診：急診觀察床費' }, undefined) === 'er' && cat({ kind: 'procedure', name: '找不到的項目' }, undefined) === 'other', '主檔找不到：名稱有「急診」歸急診，其他歸其他')
+      ok(cat({ kind: 'procedure', name: 'X' }, P({ dailyFee: true, name: '住院診察費' })) === 'consult' && cat({ kind: 'procedure', name: 'X' }, P({ dailyFee: true, name: '病房費' })) === 'ward' && cat({ kind: 'procedure', name: 'X' }, P({ er: 'obs' })) === 'er', '主檔每日計費：診察費歸診察、其他歸病房；急診項目歸急診')
+      ok(cat({ kind: 'procedure', name: 'X' }, P({ surgery: { minutes: 60, implant: true } })) === 'surgery' && cat({ kind: 'procedure', name: 'X' }, P({ anesthesiaFee: true })) === 'surgery' && cat({ kind: 'procedure', name: 'X' }, P({ implant: true })) === 'implant' && cat({ kind: 'procedure', name: 'X' }, P({ blood: 'rbc' })) === 'blood',
+        '手術（會放植入物的也算手術）、麻醉費歸手術麻醉；植入物本身歸特材；血品歸輸血')
+      ok(cat({ kind: 'procedure', name: 'X' }, P({ category: '檢驗' })) === 'lab' && cat({ kind: 'procedure', name: 'X' }, P({ category: '影像' })) === 'lab' && cat({ kind: 'procedure', name: 'X' }, P({ category: '診察' })) === 'consult' && cat({ kind: 'procedure', name: 'X' }, P({})) === 'procedure', '檢驗、影像歸檢驗檢查；診察類歸診察；其他歸處置')
+      const okIpd = { coded: true, day: false, diagnosis: 'I63.9', signed: true, implantMissing: [], preAuth: [], daysBill: 5, daysActual: 5, points: 1000 }
+      const pr = (x) => CR.ipdClaimProblems({ ...okIpd, ...x })
+      ok(pr({}).length === 0 && pr({ coded: undefined }).length === 0 && pr({ daysBill: undefined, daysActual: 9 }).length === 0, '住院檢核：資料齊全沒有問題；沒做編碼審查（undefined）、沒帶帳單天數不算問題')
+      ok(pr({ coded: false })[0] === '疾病分類編碼還沒審查（病歷室）' && pr({ diagnosis: '' })[0] === '沒有出院主診斷（出院病摘）' && pr({ diagnosis: '', day: true })[0] === '沒有診斷' && pr({ signed: false })[0] === '出院病摘還沒有醫師簽署' && pr({ signed: false, day: true }).length === 0,
+        '住院檢核：未編碼審查、沒主診斷（日間手術寫「沒有診斷」）、病摘沒簽（日間手術不用簽）')
+      ok(pr({ implantMissing: ['骨板', '骨釘'] })[0] === '用了植入物但沒有登記批號：骨板、骨釘' && pr({ preAuth: ['人工水晶體'] })[0] === '用了需事前審查的項目、還沒核准：人工水晶體' && pr({ daysBill: 6 })[0] === '住院天數不符（帳單 6 天、實際 5 天）' && pr({ points: 0 })[0] === '健保點數是 0' && pr({ points: -1 })[0] === '健保點數是 0',
+        '住院檢核：植入物沒批號、事前審查未核准、天數不符、點數 0 以下')
+      ok(pr({ coded: false, diagnosis: undefined, implantMissing: ['骨板'], points: 0 }).length === 4, '住院檢核：多個問題一次列出')
+    }
+
+    // ---- 加護病房 SOFA（每一項的分界）----
+    {
+      const S = await load('/src/services/icu-score-rules.ts')
+      const part = (x, k) => S.sofaScore(x).parts[k]
+      const bands = (k, mk, rows) => rows.every(([v, want]) => part(mk(v), k) === want)
+      ok(bands('resp', (r) => ({ pf: { ratio: r, vent: true } }), [[400, 0], [399, 1], [300, 1], [299, 2], [200, 2], [199, 3], [100, 3], [99, 4]]) && part({ pf: { ratio: 199, vent: false } }, 'resp') === 2 && part({ pf: { ratio: 50, vent: false } }, 'resp') === 2,
+        'SOFA 呼吸 P/F：≥400 0、300–399 1、200–299 2、100–199 3、<100 4；沒接呼吸器最多 2 分')
+      ok(bands('coag', (v) => ({ plt: v }), [[150, 0], [149, 1], [100, 1], [99, 2], [50, 2], [49, 3], [20, 3], [19, 4]]), 'SOFA 血小板：≥150 0、<150 1、<100 2、<50 3、<20 4')
+      ok(bands('liver', (v) => ({ bili: v }), [[1.1, 0], [1.2, 1], [1.9, 1], [2, 2], [5.9, 2], [6, 3], [11.9, 3], [12, 4]]), 'SOFA 膽紅素：<1.2 0、1.2–1.9 1、2–5.9 2、6–11.9 3、≥12 4')
+      ok(part({ map: 70 }, 'cardio') === 0 && part({ map: 69 }, 'cardio') === 1 && part({ map: 90, vaso: { dopa: 5 } }, 'cardio') === 2 && part({ vaso: { dopa: 5.1 } }, 'cardio') === 3 && part({ vaso: { dopa: 15 } }, 'cardio') === 3 && part({ vaso: { dopa: 15.1 } }, 'cardio') === 4 && part({ map: 90, vaso: { ne: 0.1 } }, 'cardio') === 3 && part({ vaso: { ne: 0.11 } }, 'cardio') === 4 && part({ map: 60, vaso: {} }, 'cardio') === 1,
+        'SOFA 心血管：MAP<70 1 分；Dopamine ≤5 2、>5 3、>15 4；Norepinephrine ≤0.1 3、>0.1 4（用升壓劑就不看 MAP）')
+      ok(bands('cns', (v) => ({ gcs: v }), [[15, 0], [14, 1], [13, 1], [12, 2], [10, 2], [9, 3], [6, 3], [5, 4]]), 'SOFA GCS：15 0、13–14 1、10–12 2、6–9 3、<6 4')
+      ok(bands('renal', (v) => ({ cre: v }), [[1.1, 0], [1.2, 1], [1.9, 1], [2, 2], [3.4, 2], [3.5, 3], [4.9, 3], [5, 4]]) && bands('renal', (v) => ({ urine: v }), [[500, 0], [499, 3], [200, 3], [199, 4]]) && part({ cre: 1, urine: 150 }, 'renal') === 4 && part({ cre: 3.6, urine: 2000 }, 'renal') === 3,
+        'SOFA 腎臟：肌酸酐 <1.2 0…≥5 4；尿量 <500 3、<200 4；兩者取較高')
+      const empty = S.sofaScore({})
+      const full = S.sofaScore({ pf: { ratio: 150, vent: true }, plt: 80, bili: 2.5, map: 65, gcs: 12, cre: 1.5 })
+      ok(empty.total === 0 && empty.missing.length === 6 && full.total === 3 + 2 + 2 + 1 + 2 + 1 && !full.missing.length, `SOFA 總分：各項相加（${full.total}）；沒資料的列缺、以 0 計`)
+    }
+
+    // ---- APACHE II（每一項的分界，對照原始量表）----
+    {
+      const S = await load('/src/services/icu-score-rules.ts')
+      const none = { temp: [], map: [], hr: [], rr: [], oxy: [], ph: [], na: [], k: [], cre: [], hct: [], wbc: [], gcs: [], age: 40, chronic: false, surgery: 'none' }
+      const band = (k, rows) => {
+        const wrong = rows.filter(([v, want]) => S.apacheScore({ ...none, [k]: [v] }).parts[k] !== want)
+        return wrong.length ? `（${wrong.map(([v]) => v).join('、')} 不對）` : ''
+      }
+      const tables = {
+        temp: [[41, 4], [40.9, 3], [39, 3], [38.9, 1], [38.5, 1], [38.4, 0], [36, 0], [35.9, 1], [34, 1], [33.9, 2], [32, 2], [31.9, 3], [30, 3], [29.9, 4]],
+        map: [[160, 4], [159, 3], [130, 3], [129, 2], [110, 2], [109, 0], [70, 0], [69, 2], [50, 2], [49, 4]],
+        hr: [[180, 4], [179, 3], [140, 3], [139, 2], [110, 2], [109, 0], [70, 0], [69, 2], [55, 2], [54, 3], [40, 3], [39, 4]],
+        rr: [[50, 4], [49, 3], [35, 3], [34, 1], [25, 1], [24, 0], [12, 0], [11, 1], [10, 1], [9, 2], [6, 2], [5, 4]],
+        ph: [[7.7, 4], [7.69, 3], [7.6, 3], [7.59, 1], [7.5, 1], [7.49, 0], [7.33, 0], [7.32, 2], [7.25, 2], [7.24, 3], [7.15, 3], [7.14, 4]],
+        na: [[180, 4], [179, 3], [160, 3], [159, 2], [155, 2], [154, 1], [150, 1], [149, 0], [130, 0], [129, 2], [120, 2], [119, 3], [111, 3], [110, 4]],
+        k: [[7, 4], [6.9, 3], [6, 3], [5.9, 1], [5.5, 1], [5.4, 0], [3.5, 0], [3.4, 1], [3, 1], [2.9, 2], [2.5, 2], [2.4, 4]],
+        cre: [[3.5, 4], [3.4, 3], [2, 3], [1.9, 2], [1.5, 2], [1.4, 0], [0.6, 0], [0.5, 2]],
+        hct: [[60, 4], [59.9, 2], [50, 2], [49.9, 1], [46, 1], [45.9, 0], [30, 0], [29.9, 2], [20, 2], [19.9, 4]],
+        wbc: [[40, 4], [39.9, 2], [20, 2], [19.9, 1], [15, 1], [14.9, 0], [3, 0], [2.9, 2], [1, 2], [0.9, 4]],
+        gcs: [[15, 0], [14, 1], [8, 7], [3, 12]],
+      }
+      for (const [k, rows] of Object.entries(tables)) {
+        const w = band(k, rows)
+        ok(!w, `APACHE II ${S.APACHE_LABEL[k]}：${rows.length} 個分界值都和原始量表一致${w}`)
+      }
+      // 氧合：FiO2 < 0.5 看 PaO2；≥ 0.5 看 A-a（FiO2 1.0、PaCO2 40：A-a＝663 − PaO2）
+      const ox = (fio2, pao2) => S.oxyPoints({ fio2, pao2, paco2: 40 })
+      ok(S.aaGradient(1, 100, 40) === 563 && [[71, 0], [70, 1], [61, 1], [60, 3], [55, 3], [54, 4]].every(([p, w]) => ox(0.4, p) === w) && [[163, 4], [164, 3], [313, 3], [314, 2], [463, 2], [464, 0]].every(([p, w]) => ox(1, p) === w) && ox(0.5, 400) === 0 && ox(0.49, 60) === 3,
+        'APACHE II 氧合：FiO2<0.5 PaO2 >70 0、61–70 1、55–60 3、<55 4；FiO2≥0.5 A-a ≥500 4、350–499 3、200–349 2、<200 0')
+      ok([[44, 0], [45, 2], [54, 2], [55, 3], [64, 3], [65, 5], [74, 5], [75, 6]].every(([a, w]) => S.agePoints(a) === w) && S.chronicPoints(false, 'elective') === 0 && S.chronicPoints(true, 'none') === 5 && S.chronicPoints(true, 'emergency') === 5 && S.chronicPoints(true, 'elective') === 2,
+        'APACHE II 年齡 ≤44 0、45–54 2、55–64 3、65–74 5、≥75 6；慢性病：內科或急刀 5、擇期手術 2')
+      const r = S.apacheScore({ ...none, temp: [37, 41, 33], hr: [120], gcs: [13, 10], age: 70, chronic: true, surgery: 'elective' })
+      ok(r.parts.temp === 4 && r.aps === 4 + 2 + 5 && r.total === r.aps + 5 + 2 && r.missing.length === 9 && !r.missing.includes('temp'), `APACHE II：24 小時內每項取最差（體溫 41 → 4 分），總分 ${r.total}＝APS ${r.aps}＋年齡 5＋慢性病 2；沒抽的列缺`)
+    }
+
+    // ---- 急診檢傷：生命徵象判級（台灣急診五級檢傷的簡化）----
+    {
+      const E = await load('/src/services/er-rules.ts')
+      const lv = (v) => E.vitalsLevel(v).level
+      const rows = (key, list) => list.filter(([v, want]) => lv({ [key]: v }) !== want).map(([v]) => v)
+      const chk = (key, list, msg) => {
+        const w = rows(key, list)
+        ok(!w.length, `${msg}${w.length ? `（${w.join('、')} 不對）` : ''}`)
+      }
+      chk('gcs', [[3, 1], [8, 1], [9, 2], [13, 2], [14, 5], [15, 5]], '檢傷 GCS：3–8 第 1 級、9–13 第 2 級、14–15 不升級')
+      chk('spo2', [[79, 1], [92, 3], [93, 3], [95, 5], [100, 5]], '檢傷血氧：<80% 第 1 級、92–93% 第 3 級、≥95% 不升級')
+      // 已知問題：血氧分界比台灣急診五級檢傷（TTAS，沿用加拿大 CTAS）寬鬆——TTAS 重度呼吸窘迫 SpO2 <90% 是第 1 級、中度 90–91%（CTAS <92%）是第 2 級、
+      // 輕度 92–94% 是第 3 級；程式是 <80% 才第 1 級、80–89% 第 2 級、90–93% 第 3 級、94% 不升級（低估檢傷級數）。待確認是否刻意簡化
+      // chk('spo2', [[85, 1], [89, 1], [90, 2], [91, 2], [94, 3]], '檢傷血氧：<90% 第 1 級、90–91% 第 2 級、92–94% 第 3 級（TTAS）')
+      chk('sbp', [[69, 1], [70, 2], [89, 2], [90, 5], [200, 5], [201, 3], [221, 2]], '檢傷收縮壓：<70 第 1 級、70–89 第 2 級、>200 第 3 級、>220 第 2 級、90–200 不升級')
+      chk('pulse', [[29, 1], [30, 2], [39, 2], [40, 5], [120, 5], [121, 3], [140, 3], [141, 2]], '檢傷脈搏：<30 第 1 級、30–39 或 >140 第 2 級、121–140 第 3 級')
+      chk('resp', [[7, 1], [8, 5], [24, 5], [25, 3], [30, 3], [31, 2]], '檢傷呼吸：<8 第 1 級、25–30 第 3 級、>30 第 2 級')
+      chk('temp', [[35, 2], [35.1, 5], [38.9, 5], [39, 3], [40.9, 3], [41, 2]], '檢傷體溫：≤35 或 ≥41 第 2 級、39–40.9 第 3 級')
+      const multi = E.vitalsLevel({ gcs: 12, sbp: 80, pulse: 130, temp: Number.NaN })
+      ok(multi.level === 2 && multi.reasons.length === 2 && multi.reasons.includes('GCS 12') && multi.reasons.includes('收縮壓 80') && lv({}) === 5, `多項異常取最嚴重、列出同級的原因（${multi.reasons.join('、')}）；沒填、NaN 不算`)
+      const s1 = E.suggestLevel('喉嚨痛、咳嗽', { sbp: 65 })
+      const s2 = E.suggestLevel('胸痛', { sbp: 120, spo2: 98 })
+      ok(s1.level === 1 && s1.why.includes('收縮壓 65') && s2.level === 2 && s2.why.includes('胸痛'), '建議級數：主訴與生命徵象取較嚴重的，寫出依據')
+    }
+
+    // ---- 管灌計畫、麻醉紀錄、床邊處置的欄位檢查 ----
+    {
+      const N = await load('/src/services/nutrition-rules.ts')
+      const tube = (x) => Object.keys(N.checkTubePlan({ formulaId: 'F1', totalMl: 1500, mode: 'bolus', feeds: 6, ...x }))
+      const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+      ok(eq(tube({}), []) && eq(tube({ totalMl: 200, feeds: 1 }), []) && eq(tube({ totalMl: 3000, feeds: 6 }), []) && eq(tube({ totalMl: 199 }), ['totalMl']) && eq(tube({ totalMl: 3001, feeds: 8 }), ['totalMl']) && eq(tube({ totalMl: 1500.5 }), ['totalMl']),
+        '管灌每天總量：200–3000 ml 整數')
+      ok(eq(tube({ feeds: 0 }), ['feeds']) && eq(tube({ feeds: 9 }), ['feeds']) && eq(tube({ totalMl: 2000, feeds: 4 }), []) && N.checkTubePlan({ formulaId: 'F1', totalMl: 2004, mode: 'bolus', feeds: 4 }).feeds === '每餐超過 500 ml：請多分幾餐',
+        '分次灌食：1–8 餐；每餐 500 ml 可以、501 ml 要多分幾餐')
+      ok(eq(tube({ mode: 'continuous', feeds: undefined, rateMlH: 10 }), []) && eq(tube({ mode: 'continuous', rateMlH: 150 }), []) && eq(tube({ mode: 'continuous', rateMlH: 9 }), ['rateMlH']) && eq(tube({ mode: 'continuous', rateMlH: 151 }), ['rateMlH']) && eq(tube({ mode: 'drip' }), ['mode']) && eq(Object.keys(N.checkTubePlan(undefined)), ['formulaId', 'totalMl', 'mode']),
+        '連續灌食：每小時 10–150 ml；沒選灌法、整個沒填都標出來')
+
+      const A = await load('/src/services/anesthesia-rules.ts')
+      const ctx = { startAt: `${T} 10:00`, now: `${T} 12:00` }
+      const an = (x, c = ctx) => A.checkAnesEntry({ type: 'vital', at: `${T} 11:00`, sbp: 120, ...x }, c)
+      ok(!Object.keys(an({})).length && an({ at: '' }).at === '請填時間' && an({ at: `${T} 09:59` }).at === '不能早於麻醉開始' && !an({ at: `${T} 10:00` }).at && !an({ at: `${T} 12:00` }).at && an({ at: `${T} 12:01` }).at === '不能在未來' && an({ at: `${T} 11:01` }, { ...ctx, endAt: `${T} 11:00` }).at === '不能晚於麻醉結束',
+        '麻醉紀錄時間：麻醉開始到現在（結束了到結束）之間，兩端都可以')
+      const vk = (x) => Object.keys(an({ sbp: undefined, ...x }))
+      ok(vk({}).join() === 'sbp' && !vk({ sbp: 30 }).length && !vk({ sbp: 260 }).length && vk({ sbp: 29 }).join() === 'sbp' && vk({ sbp: 261 }).join() === 'sbp' && !vk({ spo2: 50 }).length && vk({ spo2: 49 }).join() === 'spo2' && vk({ spo2: 101 }).join() === 'spo2' && !vk({ hr: 20 }).length && !vk({ hr: 220 }).length && vk({ hr: 221 }).join() === 'hr' && !vk({ etco2: 5 }).length && vk({ etco2: 4 }).join() === 'etco2' && vk({ sbp: 80, dbp: 80 }).join() === 'dbp' && !vk({ sbp: 80, dbp: 79 }).length,
+        '麻醉生命徵象：至少一項；收縮壓 30–260、血氧 50–100、心跳 20–220、EtCO2 5–100 的兩端；舒張壓要小於收縮壓')
+      const ak = (x) => A.checkAnesEntry({ at: `${T} 11:00`, ...x }, ctx)
+      ok(!Object.keys(ak({ type: 'drug', drug: 'propofol', dose: 500 })).length && ak({ type: 'drug', drug: 'propofol', dose: 501 }).dose === 'Propofol 一次最多 500 mg' && ak({ type: 'drug', drug: 'propofol', dose: 0 }).dose === '請填劑量' && ak({ type: 'drug', drug: 'aspirin', dose: 1 }).drug === '請選藥品' && !Object.keys(ak({ type: 'drug', drug: 'atropine', dose: 3 })).length && ak({ type: 'drug', drug: 'atropine', dose: 3.1 }).dose,
+        '麻醉用藥：劑量要大於 0、不超過每種藥的單次上限（Propofol 500 mg、Atropine 3 mg）')
+      ok(!Object.keys(ak({ type: 'fluid', fluid: 'crystalloid', ml: 5000 })).length && ak({ type: 'fluid', fluid: 'crystalloid', ml: 5001 }).ml && ak({ type: 'fluid', fluid: 'crystalloid', ml: 0 }).ml && ak({ type: 'fluid', ml: 100 }).fluid === '請選種類' && !Object.keys(ak({ type: 'output', output: 'urine', ml: 1 })).length && ak({ type: 'output', output: 'sweat', ml: 1 }).output && ak({ type: 'event', event: 'other' }).note === '其他事件要寫內容' && !Object.keys(ak({ type: 'event', event: 'intubation' })).length && ak({}).type === '請選紀錄類別',
+        '麻醉輸液、輸出 1–5000 mL 要選種類；「其他」事件要寫內容；沒選類別擋下')
+      // 已知問題：藥品、輸液、輸出、事件的種類用 `in` 或物件取值檢查，物件原型上的名字（toString、constructor）也會通過，
+      // 例如藥品送 'toString' 時 ANES_DRUGS['toString'] 是函式、上限 undefined，劑量怎麼填都過，會存成一筆不存在的藥
+      // ok(ak({ type: 'drug', drug: 'toString', dose: 1 }).drug && ak({ type: 'fluid', fluid: 'toString', ml: 100 }).fluid && ak({ type: 'event', event: 'constructor' }).event, '麻醉紀錄種類不認物件原型上的名字')
+
+      const BS = await load('/src/services/bedside-rules.ts')
+      const now = `${T} 12:00`
+      const base = { kind: 'thoracentesis', side: 'left', indication: '肋膜積液待診斷', timeOut: { identity: true, site: true }, performedAt: `${T} 10:00`, appearance: '淡黃清澈', volumeMl: 1500, complication: '無' }
+      const bk = (x, risks) => Object.keys(BS.checkBedsideInput({ ...base, ...x }, now, risks))
+      ok(!bk({}).length && bk({ volumeMl: 1501 }).join() === 'volumeNote' && !bk({ volumeMl: 1501, volumeNote: '病人喘，抽到 1600 停' }).length && bk({ volumeMl: '' }).join() === 'volumeMl' && bk({ volumeMl: -1 }).join() === 'volumeMl' && bk({ volumeMl: 10001 }).join() === 'volumeMl' && bk({ volumeMl: 'abc' }).join() === 'volumeMl',
+        '胸腔穿刺：引流量必填 0–10000 mL；超過 1500 mL 要寫原因')
+      ok(!bk({ kind: 'paracentesis', side: undefined, volumeMl: 5000 }).length && bk({ kind: 'paracentesis', volumeMl: 5001 }).join() === 'volumeNote' && bk({ side: undefined }).join() === 'side' && bk({ side: 'both' }).join() === 'side',
+        '腹腔穿刺不用側別、超過 5000 mL 要寫原因；胸腔穿刺要選左或右')
+      const lp = { kind: 'lp', side: undefined, volumeMl: undefined, appearance: '清澈無色' }
+      ok(!bk({ ...lp, openingPressure: '' }).length && !bk({ ...lp, openingPressure: 0 }).length && !bk({ ...lp, openingPressure: 60 }).length && bk({ ...lp, openingPressure: 61 }).join() === 'openingPressure' && bk({ ...lp, openingPressure: -1 }).join() === 'openingPressure',
+        '腰椎穿刺：不用引流量；開口壓可空白，有填要 0–60 cmH2O')
+      ok(bk({ performedAt: `${T} 12:01` }).join() === 'performedAt' && !bk({ performedAt: now }).length && bk({ performedAt: '2026/12/01 10:00' }).join() === 'performedAt' && bk({ timeOut: { identity: true } }).join() === 'timeOut' && bk({ complication: ' ' }).join() === 'complication' && bk({ indication: '' }).join() === 'indication' && BS.checkBedsideInput({ kind: 'biopsy' }, now).kind === '請選處置',
+        '床邊處置：執行時間不能在未來、格式要對；處置前暫停兩項都要確認；適應症、併發症必填；不認得的種類只標種類')
+      const ct = { kind: 'chestTube', side: 'right', appearance: '氣體（無液體）', volumeMl: 0, tubeSize: '28Fr' }
+      ok(!bk(ct).length && bk({ ...ct, tubeSize: '' }).join() === 'tubeSize' && bk({ ...ct, labs: ['P072'] }).join() === 'labs' && !bk({ ...ct, volumeMl: 100, labs: ['P072', 'P059'] }).length && bk({ labs: ['P999'] }).join() === 'labs' && bk({}, ['血小板 30']).join() === 'bleedingNote' && !bk({ bleedingNote: '已輸血小板 12U' }, ['血小板 30']).length,
+        '胸管要選尺寸；沒有引流液不能送檢、送檢項目要對；有出血風險要寫評估')
+      // 已知問題：引流量送 null 時 Number(null)＝0，會當成 0 mL 通過（只擋空字串與 undefined），胸腔穿刺可以沒填引流量就存
+      // ok(bk({ volumeMl: null }).join() === 'volumeMl', '胸腔穿刺引流量 null 也算沒填')
+    }
+    await as('clerk01')
+  }
   // ======== 補測 T3（結束）========
   // ----
   // ----
