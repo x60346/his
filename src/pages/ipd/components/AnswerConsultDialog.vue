@@ -4,7 +4,7 @@
 // 只能停止自己開的；已回覆的打開是「會診追蹤」：看回覆、開醫囑，不能再回覆。誰能寫由服務層 care-team 把關。
 import { computed, reactive, ref, watch } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UTextarea, UNotice } from '@/components/ui'
 import OrderDialog from './OrderDialog.vue'
 import { consultApi, ipdApi, type IncomingConsult } from '@/services'
 import { useAction } from '@/composables/useService'
@@ -66,11 +66,11 @@ async function submit() {
           <span class="text-xs text-slate-500">會診醫師開的醫囑標「會診」，主治要按已閱；只能停止自己開的。回覆後 72 小時內都能開</span>
         </div>
       </section>
-      <section v-if="answered" class="space-y-1 rounded-md border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-sm">
+      <UNotice v-if="answered" tone="emerald" class="space-y-1">
         <div class="text-xs text-slate-500">{{ item.consult.answeredAt?.slice(5).replace('-', '/') }} {{ item.consult.answeredByName }} 回覆</div>
         <div><b>評估：</b>{{ item.consult.findings }}</div>
         <div><b>建議：</b>{{ item.consult.recommendation }}</div>
-      </section>
+      </UNotice>
       <template v-else>
       <UTextarea v-model="form.findings" label="評估（看診所見）" required :rows="3" :error="save.fieldErrors.value.findings" />
       <UTextarea v-model="form.recommendation" label="建議" required :rows="2" placeholder="例：續用目前抗生素；三天後未改善請再會診" :error="save.fieldErrors.value.recommendation" />

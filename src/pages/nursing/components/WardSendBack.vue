@@ -4,7 +4,7 @@
 // 把藥放進退藥袋、勾選、按「送回藥局」；藥局點收時再核實數量（短少由藥師寫原因）。
 import { computed, reactive } from 'vue'
 import { Undo2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UNotice } from '@/components/ui'
 import { udApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -24,7 +24,7 @@ async function onSend() {
 </script>
 
 <template>
-  <section v-if="rows.length" class="mb-4 rounded-md border border-amber-300 bg-amber-50/60 p-3">
+  <UNotice v-if="rows.length" class="mb-4">
     <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
       <Undo2 class="h-4 w-4 text-amber-700" />
       <span class="font-semibold text-amber-900">待送回藥局（{{ rows.length }} 項）</span>
@@ -43,5 +43,5 @@ async function onSend() {
         <span class="tabular">{{ r.expected }} <span class="text-xs text-slate-500">{{ r.unit }}</span></span>
       </li>
     </ul>
-  </section>
+  </UNotice>
 </template>

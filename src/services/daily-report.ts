@@ -3,6 +3,7 @@
 import type { Charge, PayMethod } from '@/types'
 import { db } from '@/mock/db'
 import { addDays, diffDays } from '@/utils/date'
+import { payMethodLabel } from '@/utils/labels'
 import { find, nameOf, visitView } from './views'
 import { erBillMode } from './er-rules'
 
@@ -134,7 +135,6 @@ export function buildDailyReport(date: string, to: string, estimate: (visitId: s
   }
   repayments.sort((a, b) => a.receiptNo.localeCompare(b.receiptNo))
   // 退款：算在退款那天（負數），依原付款方式從各自的錢箱、刷卡機扣
-  const PM: Record<PayMethod, string> = { cash: '現金', card: '刷卡', mobile: '行動支付' }
   const refunds: DailyReport['refunds'] = []
   for (const c of db.charges) {
     const rf = c.refund
@@ -144,7 +144,7 @@ export function buildDailyReport(date: string, to: string, estimate: (visitId: s
     row.refundCount++
     row.collected -= rf.amount
     const p = find.patient(c.patientId)
-    refunds.push({ receiptNo: rf.receiptNo, at: rf.at, kind: '退費', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: rf.amount, payMethods: rf.parts.map((x) => `${PM[x.payMethod]} ${x.amount}`).join('、'), originalReceiptNo: c.receiptNo, originalDate: c.paidAt.slice(0, 10), reason: rf.reason, cashierName: nameOf.user(rf.cashierId) })
+    refunds.push({ receiptNo: rf.receiptNo, at: rf.at, kind: '退費', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: rf.amount, payMethods: rf.parts.map((x) => `${payMethodLabel[x.payMethod]} ${x.amount}`).join('、'), originalReceiptNo: c.receiptNo, originalDate: c.paidAt.slice(0, 10), reason: rf.reason, cashierName: nameOf.user(rf.cashierId) })
   }
   // 部分退費：退還的錢算在退費那天；抵欠款的部分不是現金（只是少收），不算進退款
   for (const c of db.charges) {
@@ -156,7 +156,7 @@ export function buildDailyReport(date: string, to: string, estimate: (visitId: s
       row.refundCount++
       row.collected -= cash
       const p = find.patient(c.patientId)
-      refunds.push({ receiptNo: pr.receiptNo, at: pr.at, kind: '部分退費', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: cash, payMethods: pr.parts.map((x) => `${PM[x.payMethod]} ${x.amount}`).join('、') + (pr.owedOffset ? `（另抵欠款 ${pr.owedOffset}）` : ''), originalReceiptNo: c.receiptNo, originalDate: c.paidAt.slice(0, 10), reason: pr.reason, cashierName: nameOf.user(pr.cashierId) })
+      refunds.push({ receiptNo: pr.receiptNo, at: pr.at, kind: '部分退費', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: cash, payMethods: pr.parts.map((x) => `${payMethodLabel[x.payMethod]} ${x.amount}`).join('、') + (pr.owedOffset ? `（另抵欠款 ${pr.owedOffset}）` : ''), originalReceiptNo: c.receiptNo, originalDate: c.paidAt.slice(0, 10), reason: pr.reason, cashierName: nameOf.user(pr.cashierId) })
     }
   }
   // 掛號預收：算在收的那天；退還（退掛、停診、多收的差額）算在退的那天，從原付款方式扣
@@ -178,7 +178,7 @@ export function buildDailyReport(date: string, to: string, estimate: (visitId: s
       const row = cashierRow(r.cashierId)
       row.refundCount++
       row.collected -= r.amount
-      refunds.push({ receiptNo: r.receiptNo, at: r.at, kind: '退預收', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: r.amount, payMethods: `${PM[pp.payMethod]} ${r.amount}`, originalReceiptNo: pp.receiptNo, originalDate: pp.at.slice(0, 10), reason: r.reason, cashierName: nameOf.user(r.cashierId) })
+      refunds.push({ receiptNo: r.receiptNo, at: r.at, kind: '退預收', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: r.amount, payMethods: `${payMethodLabel[pp.payMethod]} ${r.amount}`, originalReceiptNo: pp.receiptNo, originalDate: pp.at.slice(0, 10), reason: r.reason, cashierName: nameOf.user(r.cashierId) })
     }
   }
   // 住院期中繳款：同上（作廢的不算：只有當天能作廢）；出院結帳多繳的退還算在退的那天
@@ -199,7 +199,7 @@ export function buildDailyReport(date: string, to: string, estimate: (visitId: s
       row.refundCount++
       row.collected -= r.amount
       const src = (a.interim ?? []).filter((x) => !x.voided).map((x) => x.receiptNo)
-      refunds.push({ receiptNo: r.receiptNo, at: r.at, kind: '退期中繳款', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: r.amount, payMethods: r.parts.map((x) => `${PM[x.payMethod]} ${x.amount}`).join('、'), originalReceiptNo: src.join('、'), originalDate: (a.interim ?? []).find((x) => !x.voided)?.at.slice(0, 10) ?? r.at.slice(0, 10), reason: r.reason, cashierName: nameOf.user(r.cashierId) })
+      refunds.push({ receiptNo: r.receiptNo, at: r.at, kind: '退期中繳款', patientName: p?.name ?? '', chartNo: p?.chartNo ?? '', amount: r.amount, payMethods: r.parts.map((x) => `${payMethodLabel[x.payMethod]} ${x.amount}`).join('、'), originalReceiptNo: src.join('、'), originalDate: (a.interim ?? []).find((x) => !x.voided)?.at.slice(0, 10) ?? r.at.slice(0, 10), reason: r.reason, cashierName: nameOf.user(r.cashierId) })
     }
   }
   prepays.sort((a, b) => a.receiptNo.localeCompare(b.receiptNo))

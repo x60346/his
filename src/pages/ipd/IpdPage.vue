@@ -474,13 +474,13 @@ async function submitNote() {
         <UButton v-if="!isAdmin && transfer?.status !== 'pending' && !adm.dischargeReady" size="sm" variant="secondary" :icon="ArrowRightLeft" @click="openTransfer()">申請轉科</UButton>
       </PatientBanner>
       <!-- 值班紀錄：昨晚值班醫師處理的事，主治看過按「已看」；值班醫師（下班時間）在這裡寫 -->
-      <div v-if="duty?.id === adm.id && (duty.v.unread.length || duty.v.canWrite)" class="space-y-1 rounded-lg border border-indigo-300 bg-indigo-50 px-4 py-2 text-sm text-indigo-900">
+      <UNotice v-if="duty?.id === adm.id && (duty.v.unread.length || duty.v.canWrite)" tone="indigo" class="space-y-1">
         <div v-for="n in duty.v.unread" :key="n.id"><b>值班紀錄 {{ n.at.slice(5).replace('-', '/') }} {{ n.doctorName }}：</b>{{ (n.items ?? []).map((i) => `${i.label} ${i.text}`).join('；') }}</div>
         <div class="flex flex-wrap gap-2">
           <UButton v-if="duty.v.unread.length && duty.v.canAck" size="sm" :loading="ackDuty.pending.value" @click="ackDuty.run(adm.id)">已看（接手後續）</UButton>
           <UButton v-if="duty.v.canWrite" size="sm" variant="secondary" @click="openDutyNote">寫值班紀錄</UButton>
         </div>
-      </div>
+      </UNotice>
       <UNotice tone="red" v-if="labAlerts.length" class="flex flex-wrap items-center gap-2" role="alert">
         <FlaskConical class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>檢驗{{ labAlerts.some((r) => r.hasCritical) ? '危急值' : '報告更正' }}待確認：</b>{{ labAlerts.map((r) => `${r.procName}（${r.values.filter((v) => v.critical || v.flag).map((v) => `${v.name} ${v.value}`).join('、') || '已更正'}）`).join('；') }}</span>

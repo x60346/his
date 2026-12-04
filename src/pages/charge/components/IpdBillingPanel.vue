@@ -5,7 +5,7 @@
 // 住很久的可以先收期中繳款（出院結帳時扣抵，多繳的退還）；費用明細表可以印給家屬
 import { computed, ref, watch } from 'vue'
 import { BedDouble, CreditCard, Printer, Smartphone, Wallet } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState, USegmented } from '@/components/ui'
 import { checkCash, chargeApi, ipdChargeApi, type IpdInterimView, type IpdStatement } from '@/services'
 import type { ChargeLine, PayMethod } from '@/types'
 import { groupIpdLines, sumLines as sumOf } from '@/utils/ipd-bill-groups'
@@ -200,7 +200,7 @@ async function openStatement() {
         <form v-else class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="onPayInterim">
           <div class="w-40"><UInput v-model="iAmount" type="number" min="1" :max="view.interim.max" label="本次繳款" :hint="`最多 ${view.interim.max.toLocaleString()}（到今天的費用 − 已繳）`" :error="payI.fieldErrors.value.amount" /></div>
           <div class="flex gap-1">
-            <button v-for="m in methods" :key="m.key" type="button" :class="['rounded-md border px-2.5 py-1.5 text-xs', iMethod === m.key ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50']" @click="iMethod = m.key">{{ m.label }}</button>
+            <USegmented v-model="iMethod" size="sm" label="期中繳款付款方式" :options="methods.map((x) => ({ key: x.key, label: x.label }))" />
           </div>
           <UButton type="submit" :disabled="!iAmount" :loading="payI.pending.value">收期中繳款</UButton>
         </form>

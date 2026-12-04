@@ -6,6 +6,7 @@ import type { ReceiptView } from '@/services/charge'
 import { toRoc } from '@/utils/date'
 import { payMethodLabel } from '@/utils/labels'
 import ChargeLinesTable from './ChargeLinesTable.vue'
+import { UNotice } from '@/components/ui'
 
 const props = defineProps<{ receipt: ReceiptView }>()
 const repaidTotal = computed(() => (props.receipt.repayments ?? []).reduce((s, x) => s + x.amount, 0))
@@ -38,30 +39,30 @@ const repaidTotal = computed(() => (props.receipt.repayments ?? []).reduce((s, x
       <div><div class="text-xs text-slate-500">找零</div><div class="tabular font-medium">{{ receipt.change.toLocaleString() }}</div></div>
     </div>
 
-    <div v-if="receipt.discount" class="mt-2 flex justify-between rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+    <UNotice v-if="receipt.discount" tone="emerald" class="mt-2 flex justify-between">
       <span>優免：{{ receipt.discount.name }}<template v-if="receipt.discount.reason">（{{ receipt.discount.reason }}）</template><template v-if="receipt.discount.approverName">・{{ receipt.discount.approverName }} 核准</template></span>
       <span class="tabular font-semibold">−{{ receipt.discount.amount.toLocaleString() }}</span>
-    </div>
+    </UNotice>
 
-    <div v-if="receipt.prepaidApplied" class="mt-2 flex justify-between rounded border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+    <UNotice v-if="receipt.prepaidApplied" tone="sky" class="mt-2 flex justify-between">
       <span>掛號預收扣抵<template v-if="receipt.visit?.prepaid">（{{ receipt.visit.prepaid.receiptNo }}）</template></span>
       <span class="tabular font-semibold">−{{ receipt.prepaidApplied.toLocaleString() }}</span>
-    </div>
+    </UNotice>
     <!-- 已退費：原收據照算在原本那天，退款單另開、算在退款那天 -->
-    <div v-if="receipt.refund" class="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+    <UNotice v-if="receipt.refund" tone="red" class="mt-2">
       <div class="flex justify-between"><span>已退費（退款單 {{ receipt.refund.receiptNo }}，{{ receipt.refund.at.slice(0, 16) }}）</span><span class="tabular font-semibold">−{{ receipt.refund.amount.toLocaleString() }}</span></div>
       <div class="text-xs">{{ receipt.refund.reason }}</div>
-    </div>
+    </UNotice>
     <!-- 部分退費（部分退藥後的差額）：收據不作廢，每次差額一張退款單 -->
-    <div v-for="(pr, i) in receipt.partialRefunds ?? []" :key="i" class="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+    <UNotice v-for="(pr, i) in receipt.partialRefunds ?? []" :key="i" tone="red" class="mt-2">
       <div class="flex justify-between"><span>部分退費<template v-if="pr.receiptNo">（退款單 {{ pr.receiptNo }}，{{ pr.at.slice(0, 16) }}）</template><template v-else>（{{ pr.at.slice(0, 16) }}，不需退款）</template></span><span class="tabular font-semibold">−{{ pr.amount.toLocaleString() }}</span></div>
       <div class="text-xs">{{ pr.reason }}<template v-if="pr.owedOffset">；抵欠款 {{ pr.owedOffset }} 元</template><template v-if="pr.nhiPoints">；申報點數 −{{ pr.nhiPoints }}</template></div>
-    </div>
+    </UNotice>
     <!-- 記欠款的收據：印出欠多少，病人帶回去也知道下次要補多少 -->
-    <div v-if="receipt.owed" class="mt-2 flex justify-between rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <UNotice v-if="receipt.owed" class="mt-2 flex justify-between">
       <span>欠款（{{ receipt.oweReason }}）</span>
       <span class="tabular font-semibold">{{ receipt.owed.toLocaleString() }}<template v-if="repaidTotal">・已收回 {{ repaidTotal.toLocaleString() }}</template></span>
-    </div>
+    </UNotice>
 
     <div v-if="receipt.pickupNo" class="mt-4 rounded border-2 border-brand-500 p-3 text-center">
       <div class="text-xs text-brand-700">請至門診藥局領藥・領藥號</div>

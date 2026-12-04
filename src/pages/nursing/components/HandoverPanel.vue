@@ -78,7 +78,7 @@ async function submit() {
     </div>
 
     <!-- 值班紀錄（最近 24 小時） -->
-    <section v-if="dutyRows.length" class="rounded-md border border-indigo-200 bg-indigo-50/60 p-3 text-sm">
+    <UNotice v-if="dutyRows.length" tone="indigo">
       <div class="mb-1 font-semibold text-indigo-900">值班紀錄（最近 24 小時）</div>
       <ul class="space-y-1.5">
         <li v-for="d in dutyRows" :key="d.id" class="flex flex-wrap items-start gap-2">
@@ -89,7 +89,7 @@ async function submit() {
           </div>
         </li>
       </ul>
-    </section>
+    </UNotice>
 
     <!-- 呼叫醫師（本班） -->
     <section v-if="callStats?.calls" class="rounded-md border border-slate-200 p-3 text-sm">

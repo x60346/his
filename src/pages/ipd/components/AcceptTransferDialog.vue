@@ -2,7 +2,7 @@
 // 轉入申請（新科醫師）：接受＝成為主治；逐筆決定原醫囑延續或停止（預設全部延續），可一併轉到本科病房的空床。
 // 也可以婉拒（寫原因，原科醫師會看到）。送出的是「這個畫面列出的醫囑」：原科在這之後又開的，服務層會擋下要求重新整理。
 import { computed, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UCheckbox, UDialog, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, USelect, UTextarea, UNotice } from '@/components/ui'
 import { admissionApi, masterApi } from '@/services'
 import type { IncomingTransfer } from '@/services/admission'
 import { useAction, useQuery } from '@/composables/useService'
@@ -77,12 +77,12 @@ async function onDecline() {
         <div class="text-xs text-slate-500">{{ item.transfer.requestedAt.slice(5).replace('-', '/') }} {{ item.transfer.requestedByName }} 申請</div>
       </div>
       <!-- 轉出摘要：原科寫的交接（決定接不接之前先看） -->
-      <section v-if="item.transfer.summary" class="space-y-1 rounded-md border border-sky-200 bg-sky-50/60 px-3 py-2">
+      <UNotice v-if="item.transfer.summary" tone="sky" class="space-y-1">
         <h3 class="text-xs font-semibold text-sky-800">轉出摘要</h3>
         <p><span class="text-xs text-slate-500">住院經過　</span>{{ item.transfer.summary.course }}</p>
         <p><span class="text-xs text-slate-500">目前問題　</span>{{ item.transfer.summary.problems }}</p>
         <p v-if="item.transfer.summary.pending"><span class="text-xs text-slate-500">待追蹤　</span>{{ item.transfer.summary.pending }}</p>
-      </section>
+      </UNotice>
 
       <template v-if="!declining">
         <section>

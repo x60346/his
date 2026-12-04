@@ -234,11 +234,11 @@ const wardTotals = computed(() => ({
       <span class="tabular ml-auto text-sm text-slate-500">現在 {{ clock.slice(11) }}</span>
     </div>
     <!-- 下班時間：這個病房病人各科的值班醫師（找人用） -->
-    <div v-if="onCall?.offHours" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-900">
+    <UNotice v-if="onCall?.offHours" tone="indigo" class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="font-medium">值班醫師</span>
       <span v-for="x in wardOnCall" :key="x.deptId">{{ x.deptName }} {{ x.name }}</span>
       <span v-if="!wardOnCall.length" class="text-amber-800">這個病房病人的科今晚沒有排值班（請找主治）</span>
-    </div>
+    </UNotice>
     <!-- 這一班的人力與分床 -->
     <div v-if="asg && ward !== masterApi.staticCodes.obsWard" class="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm">
       <span class="font-medium text-slate-700">{{ asg.shift }}</span>

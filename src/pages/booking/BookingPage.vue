@@ -4,7 +4,7 @@ import { useCan } from '@/composables/useCan'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { CreditCard, List as ListIcon, PhoneCall, Printer, Ticket, UserPlus, X, CalendarX, CalendarPlus } from 'lucide-vue-next'
 import {
-  UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, USearchSelect, USelect, UStatusBadge, UTable, UTabs, type Column,
+  UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UInput, UNotice, USearchSelect, USegmented, USelect, UStatusBadge, UTable, UTabs, type Column,
 } from '@/components/ui'
 import PatientEditDialog from '@/components/PatientEditDialog.vue'
 import RegistrationSlip from '@/components/RegistrationSlip.vue'
@@ -24,7 +24,7 @@ import { followToday } from '@/composables/useClock'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { ageText, periodLabel, today, weekdayLabel } from '@/utils/date'
-import { genderLabel, visitStatus } from '@/utils/labels'
+import { genderLabel, payMethodLabel, visitStatus } from '@/utils/labels'
 import type { Patient, Period, VisitStatus } from '@/types'
 
 const ui = useUi()
@@ -151,6 +151,7 @@ const canPrepay = computed(() => auth.user?.role === 'clerk')
 const prepayOn = ref(false)
 const prepayAmount = ref<number | undefined>()
 const prepayMethod = ref<'cash' | 'card' | 'mobile'>('cash')
+const PAY_OPTIONS = (['cash', 'card', 'mobile'] as const).map((k) => ({ key: k, label: payMethodLabel[k] }))
 function togglePrepay(on: boolean) {
   prepayOn.value = on
   if (on && prepayAmount.value === undefined) prepayAmount.value = estimate.value?.total
@@ -529,7 +530,7 @@ function openIdentity(v: VisitView) {
               <div v-if="prepayOn" class="flex flex-wrap items-end gap-2 pl-6">
                 <div class="w-28"><UInput v-model="prepayAmount" type="number" min="1" label="預收金額" :error="register.fieldErrors.value.prepay" /></div>
                 <div class="flex gap-1 pb-0.5">
-                  <button v-for="m in ([{ k: 'cash', l: '現金' }, { k: 'card', l: '刷卡' }, { k: 'mobile', l: '行動支付' }] as const)" :key="m.k" type="button" :class="['rounded border px-2 py-1 text-xs', prepayMethod === m.k ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600']" @click="prepayMethod = m.k">{{ m.l }}</button>
+                  <USegmented v-model="prepayMethod" size="sm" label="預收付款方式" :options="PAY_OPTIONS" />
                 </div>
                 <p class="w-full text-xs text-slate-500">開一張預收收據；批價時扣抵，多收的當場退還、不夠的補收。退掛會退還。</p>
               </div>
