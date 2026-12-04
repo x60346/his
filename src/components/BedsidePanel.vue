@@ -4,7 +4,7 @@
 // 要有這次住院、這種處置（同側）還沒用掉的同意書；緊急選原因。存檔自動開處置醫令。判斷都在服務層（bedside.ts）
 import { computed, reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState, UTextarea } from '@/components/ui'
 import { BEDSIDE_CONSENT_WAIVERS, BEDSIDE_FLUID, BEDSIDE_KINDS, BEDSIDE_LABS, bedsideApi, bedsideKind, CHEST_TUBE_SIZES, SIDE_TEXT } from '@/services'
 import type { BedsideKind } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -61,8 +61,8 @@ async function submit() {
     </div>
     <UQueryState :loading="loading && !v" :ready="!!v">
       <template v-if="v">
-        <div v-if="v.risks.length" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800">出血風險：{{ v.risks.join('、') }}</div>
-        <p v-if="!v.items.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">這次住院沒有床邊處置紀錄</p>
+        <UNotice v-if="v.risks.length" tone="amber">出血風險：{{ v.risks.join('、') }}</UNotice>
+        <UEmpty v-if="!v.items.length" compact title="這次住院沒有床邊處置紀錄" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
           <li v-for="p in v.items" :key="p.id" class="space-y-1 px-3 py-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -108,17 +108,17 @@ async function submit() {
           </div>
           <p v-if="act.fieldErrors.value.side" class="mt-1 text-xs text-red-600">{{ act.fieldErrors.value.side }}</p>
         </div>
-        <div :class="['rounded-md border px-3 py-2', ready ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50']">
-          <p v-if="ready" class="text-green-800">同意書已簽，登錄後這張就算用掉了。</p>
+        <UNotice :tone="ready ? 'emerald' : 'amber'">
+          <p v-if="ready">同意書已簽，登錄後這張就算用掉了。</p>
           <template v-else>
-            <p class="text-amber-800">
+            <p>
               {{ meta.label }}{{ meta.sided && f.side ? `（${SIDE_TEXT[f.side]}）` : '' }}要先有侵入性處置同意書（醫師在病患資料「同意書」分頁記錄）<template v-if="readySides.length">；目前簽的是{{ readySides.join('、') }}</template>。緊急的選原因才能登錄：
             </p>
-            <label class="mt-1 flex items-start gap-2 text-amber-900">
-              <input v-model="f.consentWaiver" type="checkbox" :true-value="BEDSIDE_CONSENT_WAIVERS[0]" false-value="" class="mt-0.5 h-4 w-4" />{{ BEDSIDE_CONSENT_WAIVERS[0] }}
+            <label class="mt-1 flex items-start gap-2">
+              <input v-model="f.consentWaiver" type="checkbox" :true-value="BEDSIDE_CONSENT_WAIVERS[0]" false-value="" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />{{ BEDSIDE_CONSENT_WAIVERS[0] }}
             </label>
           </template>
-        </div>
+        </UNotice>
         <UTextarea v-model="f.indication" label="適應症" :rows="2" required :error="act.fieldErrors.value.indication" />
         <div class="rounded-md border border-slate-200 px-3 py-2">
           <div class="mb-1 font-medium text-slate-700">處置前暫停</div>
@@ -133,7 +133,7 @@ async function submit() {
           <UInput v-model="f.performedAt" type="datetime-local" label="執行時間" required :error="act.fieldErrors.value.performedAt" />
           <div>
             <UInput v-model="f.appearance" label="外觀" required :error="act.fieldErrors.value.appearance" />
-            <div class="mt-1 flex flex-wrap gap-1"><button v-for="s in meta.appearances" :key="s" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="f.appearance = s">{{ s }}</button></div>
+            <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="s in meta.appearances" :key="s" size="xs" variant="secondary" @click="f.appearance = s">{{ s }}</UButton></div>
           </div>
           <UInput v-if="meta.volume" v-model="f.volumeMl" type="number" label="引流量（mL）" required :hint="meta.maxVolumeMl ? `建議單次不超過 ${meta.maxVolumeMl} mL` : undefined" :error="act.fieldErrors.value.volumeMl" />
           <UInput v-if="meta.pressure" v-model="f.openingPressure" type="number" label="開口壓（cmH2O，選填）" :error="act.fieldErrors.value.openingPressure" />
@@ -149,7 +149,7 @@ async function submit() {
         <div class="rounded-md border border-slate-200 px-3 py-2">
           <div class="mb-1 font-medium text-slate-700">送檢（{{ BEDSIDE_FLUID[f.kind] }}；自動開臨時檢驗，護理師貼條碼送檢）</div>
           <div class="flex flex-wrap gap-x-4 gap-y-1">
-            <label v-for="l in BEDSIDE_LABS" :key="l.procId" class="inline-flex items-center gap-2"><input v-model="f.labs" type="checkbox" :value="l.procId" class="h-4 w-4" />{{ l.label }}</label>
+            <label v-for="l in BEDSIDE_LABS" :key="l.procId" class="inline-flex items-center gap-2"><input v-model="f.labs" type="checkbox" :value="l.procId" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />{{ l.label }}</label>
           </div>
           <p v-if="hint" class="mt-1 text-xs text-slate-500">{{ hint }}</p>
           <p v-if="act.fieldErrors.value.labs" class="mt-1 text-xs text-red-600">{{ act.fieldErrors.value.labs }}</p>

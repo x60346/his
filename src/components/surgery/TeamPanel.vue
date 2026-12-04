@@ -75,7 +75,7 @@ const span = (x: { from?: string; to?: string }) => (x.from || x.to ? `（${x.fr
             <span v-for="(x, i) in r.shifts" :key="i" :class="i === r.shifts.length - 1 && !x.to ? 'text-slate-800' : 'text-slate-500 line-through decoration-slate-300'">{{ i ? '→ ' : '' }}{{ x.name }}<span class="tabular text-xs">{{ span(x) }}</span></span>
           </template>
           <span v-else :class="s.teamMissing.includes(r.label) ? 'font-medium text-amber-800' : 'text-slate-400'">未指定</span>
-          <button v-if="live && handing !== r.role" type="button" class="text-xs text-brand-700 underline" @click="openHandover(r.role)">{{ r.userId ? '交班' : '加入' }}</button>
+          <button v-if="live && handing !== r.role" type="button" class="link text-xs" @click="openHandover(r.role)">{{ r.userId ? '交班' : '加入' }}</button>
         </dd>
         <dd v-if="handing === r.role" class="col-span-2 flex flex-wrap items-end gap-2 rounded bg-slate-50 p-2">
           <div class="min-w-[10rem] flex-1"><USelect v-model="ho.userId" :label="`接手的${r.label}`" :options="options(r.role).slice(1)" placeholder="選擇" :error="hoAct.fieldErrors.value.userId" /></div>

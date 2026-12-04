@@ -91,7 +91,7 @@ const PAY: Record<PayMethod, string> = { cash: '現金', card: '刷卡', mobile:
             <span class="tabular text-xs text-slate-500">{{ r.createdAt.slice(0, 16) }}・{{ r.createdByName }}・收據 {{ r.receiptNo }} {{ r.amount }} 元（{{ PAY[r.payMethod] }}）</span>
             <span class="ml-auto flex gap-1.5">
               <UButton v-if="!r.voided" size="sm" variant="secondary" :icon="Printer" :loading="doPrint.pending.value" @click="openPrint(r)">{{ r.printed.length ? '補印' : '列印' }}</UButton>
-              <UButton v-if="r.canVoid" size="sm" variant="ghost" class="text-red-700" @click="voiding = r">作廢</UButton>
+              <UButton v-if="r.canVoid" size="sm" variant="danger-ghost" @click="voiding = r">作廢</UButton>
             </span>
           </div>
           <details class="mt-1 text-xs text-slate-500">

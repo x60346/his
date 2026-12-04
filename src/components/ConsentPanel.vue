@@ -4,7 +4,7 @@
 // 簽好的紙本拍照或掃描附檔（瀏覽器先縮圖，最多 3 頁）；出院病歷檢查會看有效的同意書掃描了沒。
 // 能不能記、綁哪個對象由服務層判斷（consent.ts）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UEmpty, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { consentApi, CONSENT_RELATIONS, CONSENT_SCAN_MAX_PAGES, SIDE_TEXT, type ConsentView } from '@/services'
 import type { BedsideKind, LineKind } from '@/types'
@@ -92,7 +92,7 @@ async function onRevoke(reason: string) {
         <span v-for="b in tg.admission.bedside" :key="b.kind" class="inline-flex items-center gap-1">
           <span class="text-slate-700">{{ b.label }}</span>
           <UBadge :tone="b.ready.length ? 'green' : 'gray'">{{ bedsideText(b) }}</UBadge>
-          <button v-if="isDoctor" type="button" class="text-xs text-brand-700 underline" @click="openRecord({ kind: 'procedure', bedsideKind: b.kind, sided: b.sided, label: `${b.label}同意書` }, b.label)">記錄</button>
+          <button v-if="isDoctor" type="button" class="link text-xs" @click="openRecord({ kind: 'procedure', bedsideKind: b.kind, sided: b.sided, label: `${b.label}同意書` }, b.label)">記錄</button>
         </span>
       </div>
       <div v-for="e in tg.exams" :key="e.id" class="flex flex-wrap items-center gap-2">
@@ -117,7 +117,7 @@ async function onRevoke(reason: string) {
           <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <template v-if="c.scan">
               <span class="text-slate-500">紙本已掃描 {{ c.scan.pages }} 頁（{{ c.scan.at.slice(5).replace('-', '/') }}）</span>
-              <button type="button" class="text-brand-700 underline" @click="viewing = c">看掃描</button>
+              <button type="button" class="link" @click="viewing = c">看掃描</button>
               <button type="button" class="text-slate-500 underline" :disabled="scanAct.pending.value" @click="pickScan(c)">重新掃描</button>
             </template>
             <template v-else>
@@ -157,7 +157,7 @@ async function onRevoke(reason: string) {
       <UQueryState :loading="scanLoading && !scanView" :ready="!!scanView">
         <template v-if="scanView">
           <p v-if="scanView.scan" class="mb-2 text-xs text-slate-500">{{ scanView.scan.at.slice(5).replace('-', '/') }} {{ scanView.scan.byName }} 掃描・{{ scanView.scan.pages }} 頁</p>
-          <p v-if="!scanView.pages.length" class="rounded-md border border-slate-200 px-3 py-6 text-center text-slate-400">示範資料只有掃描紀錄，沒有影像檔</p>
+          <UEmpty v-if="!scanView.pages.length" compact title="示範資料只有掃描紀錄，沒有影像檔" />
           <div v-else class="space-y-2">
             <img v-for="(p, i) in scanView.pages" :key="i" :src="p" :alt="`第 ${i + 1} 頁`" class="w-full rounded border border-slate-200" />
           </div>

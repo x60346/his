@@ -113,7 +113,7 @@ async function submitFollow() {
               <UBadge v-if="p.unreferred" tone="red">還沒有送出的轉介</UBadge>
               <UButton v-if="v.canEdit && p.needs.length && v.plannable" class="ml-auto" size="sm" variant="secondary" @click="openRef">開轉介單</UButton>
             </div>
-            <p v-if="!p.referralViews.length" class="text-xs text-slate-500">還沒有轉介。</p>
+            <p v-if="!p.referralViews.length" class="text-xs text-slate-400">還沒有轉介。</p>
             <ul v-else class="divide-y divide-slate-100">
               <li v-for="r in p.referralViews" :key="r.id" class="flex flex-wrap items-center gap-2 py-1.5">
                 <b class="text-slate-800">{{ r.kindLabel }}</b><span class="text-slate-600">{{ r.agency }}</span>

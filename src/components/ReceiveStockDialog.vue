@@ -5,7 +5,7 @@
 // 兩種都一定要有批號與效期——沒有批號，日後回收、過期報廢都追不到是哪一批。
 // 這種藥有待到貨的補貨申請時，入庫量由服務層自動抵掉申請。
 import { computed, reactive, watch } from 'vue'
-import { UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { inventoryApi, NO_PO_REASONS, purchaseApi } from '@/services'
 import { useAction } from '@/composables/useService'
 import { addDays, today } from '@/utils/date'
@@ -71,10 +71,10 @@ async function submit() {
     <div class="space-y-3 text-sm">
       <p v-if="isPo" class="rounded-md bg-slate-50 px-3 py-2 text-slate-700">採購單 <b class="tabular">{{ poNo }}</b>：尚未到貨 <b class="tabular">{{ remaining }}</b> {{ unit }}（可分批入庫）</p>
       <template v-else>
-        <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">一般進貨請到「採購單」開單、核准後再到貨入庫。這裡只用在沒有採購單的入庫，異動帳上會標「無單進貨」。</p>
+        <UNotice tone="amber">一般進貨請到「採購單」開單、核准後再到貨入庫。這裡只用在沒有採購單的入庫，異動帳上會標「無單進貨」。</UNotice>
         <p v-if="usable !== undefined" class="text-slate-600">目前可用庫存 <b class="tabular text-slate-800">{{ usable }}</b> {{ unit }}</p>
       </template>
-      <p v-if="restockOutstanding" class="rounded-md bg-sky-50 px-3 py-2 text-sky-900">補貨申請尚欠 <b class="tabular">{{ restockOutstanding }}</b> {{ unit }}：這次入庫會抵掉申請，到齊就自動結案。</p>
+      <UNotice v-if="restockOutstanding" tone="sky">補貨申請尚欠 <b class="tabular">{{ restockOutstanding }}</b> {{ unit }}：這次入庫會抵掉申請，到齊就自動結案。</UNotice>
       <div v-if="!isPo" class="grid grid-cols-2 gap-3">
         <USelect v-model="form.reason" label="原因" required placeholder="請選擇" :options="[...NO_PO_REASONS]" :error="errors.reason" />
         <UInput v-model="form.note" :label="form.reason === '其他' ? '說明（必填）' : '說明（選填）'" placeholder="例：向 OO 藥局借 2 盒" :error="errors.note" />

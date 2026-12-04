@@ -2,7 +2,7 @@
 // 放射師排班：一般攝影、電腦斷層、磁振造影每天上午、下午由誰負責（一週一頁）。放射科組長（權限 radiology.roster）可以改，其他人看。
 // 不擋排程；沒排人的時段，已排的檢查標「沒有排放射師」，下面列出未來 14 天受影響的檢查。服務層 rad-roster.ts
 import { computed, reactive, ref } from 'vue'
-import { UButton, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, UQueryState } from '@/components/ui'
 import { radRosterApi } from '@/services'
 import type { RadShift } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -54,7 +54,7 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
                     <td class="px-2 py-1">{{ room.name }}</td>
                     <td v-for="b in room.blocks" :key="b.block" class="px-2 py-1">
                       <span v-if="b.closed" class="text-slate-400">{{ b.closed }}</span>
-                      <select v-else-if="r.canEdit && d.date >= r.from && d.date >= today()" class="form-control py-0.5 text-xs" :value="b.userId ?? ''" :aria-label="`${d.date} ${room.name} ${b.label}`" @change="onPick(d.date, room.room, b.block, $event)">
+                      <select v-else-if="r.canEdit && d.date >= r.from && d.date >= today()" class="form-control form-control-sm" :value="b.userId ?? ''" :aria-label="`${d.date} ${room.name} ${b.label}`" @change="onPick(d.date, room.room, b.block, $event)">
                         <option value="">（沒排）</option>
                         <option v-for="t in r.radtechs" :key="t.id" :value="t.id">{{ t.name }}</option>
                       </select>
@@ -66,18 +66,18 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
               </tbody>
             </table>
           </div>
-          <div v-if="r.unstaffed.length" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2">
-            <div class="font-semibold text-amber-900">未來 14 天沒有放射師的檢查</div>
-            <ul class="mt-1 space-y-0.5 text-xs text-amber-900">
+          <UNotice v-if="r.unstaffed.length" tone="amber">
+            <div class="font-semibold">未來 14 天沒有放射師的檢查</div>
+            <ul class="mt-1 space-y-0.5 text-xs">
               <li v-for="x in r.unstaffed" :key="x.id" class="tabular">{{ x.start.slice(5).replace('-', '/') }} {{ x.roomName }}・{{ x.patientName }}（{{ x.missing }}）</li>
             </ul>
-          </div>
+          </UNotice>
           <div v-if="r.canEdit && r.requests.length" class="rounded-md border border-slate-200 px-3 py-2">
             <div class="mb-1 font-semibold text-slate-700">請假、換班待核准</div>
             <ul class="space-y-2">
               <li v-for="q in r.requests" :key="q.id" class="flex flex-wrap items-end gap-2 text-xs">
                 <div class="min-w-0 flex-[1_1_14rem]"><b>{{ q.requesterName }}</b> {{ q.date.slice(5).replace('-', '/') }} {{ q.roomName }} {{ q.blockLabel }}：{{ q.kind === 'leave' ? '請假' : `換給 ${q.toName}` }}<span class="text-slate-500">（{{ q.reason }}）</span><span v-if="q.kind === 'leave'" class="text-amber-700">・{{ q.freeTechs?.length ? `這段有空：${q.freeTechs.map((t) => t.name).join('、')}` : '這段沒有人有空，核准後空著' }}</span></div>
-                <select v-if="q.kind === 'leave'" v-model="replaceBy[q.id]" class="form-control w-36 py-0.5 text-xs" :aria-label="`${q.date} ${q.roomName} ${q.blockLabel} 改排`">
+                <select v-if="q.kind === 'leave'" v-model="replaceBy[q.id]" class="form-control form-control-sm w-36" :aria-label="`${q.date} ${q.roomName} ${q.blockLabel} 改排`">
                   <option value="">核准後空著</option>
                   <option v-for="t in q.freeTechs ?? []" :key="t.id" :value="t.id">改排 {{ t.name }}</option>
                 </select>
@@ -95,12 +95,12 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
                   <span class="tabular">{{ m.date.slice(5).replace('-', '/') }}（{{ wd(m.date) }}）{{ m.roomName }} {{ m.blockLabel }}</span>
                   <span v-if="m.pending" class="text-amber-700">{{ m.pending }}</span>
                   <template v-else>
-                    <button type="button" class="text-brand-700 underline" @click="openReq(m.id, 'leave')">請假</button>
-                    <button type="button" class="text-brand-700 underline" @click="openReq(m.id, 'swap')">換班</button>
+                    <button type="button" class="link" @click="openReq(m.id, 'leave')">請假</button>
+                    <button type="button" class="link" @click="openReq(m.id, 'swap')">換班</button>
                   </template>
                 </div>
                 <div v-if="req.shiftId === m.id" class="mt-1 flex flex-wrap items-end gap-2">
-                  <select v-if="req.kind === 'swap'" v-model="req.toUserId" class="form-control w-32 py-0.5 text-xs" aria-label="接手的放射師">
+                  <select v-if="req.kind === 'swap'" v-model="req.toUserId" class="form-control form-control-sm w-32" aria-label="接手的放射師">
                     <option value="">接手的人</option>
                     <option v-for="t in r.radtechs" :key="t.id" :value="t.id">{{ t.name }}</option>
                   </select>

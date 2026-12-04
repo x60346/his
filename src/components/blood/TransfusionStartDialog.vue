@@ -4,7 +4,7 @@
 // 真正開始時服務層會再核對一次（blood.startTransfusion）：掃描、核對、相容、效期，不相信這裡的結果
 import { computed, nextTick, ref, watch } from 'vue'
 import { CheckCircle2, ScanLine, XCircle } from 'lucide-vue-next'
-import { UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import WitnessDialog from '@/components/WitnessDialog.vue'
 import TransfusionVitalsFields from './TransfusionVitalsFields.vue'
 import { bloodApi, scanApi, SCAN_SKIP_LABEL, SCAN_SKIP_REASONS, witnessApi, type BloodIssueRow, type BloodRequestView, type BloodScanInput, type TransfusionVitalsInput } from '@/services'
@@ -131,12 +131,12 @@ function submit() {
           </div>
           <button type="button" class="text-xs text-slate-500 underline" @click="skipping = true">掃描器故障、腕帶無法讀取…略過掃描</button>
         </div>
-        <div v-else class="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+        <UNotice v-else tone="amber" class="space-y-2">
           <USelect v-model="skipReason" label="略過掃描的原因" required :options="SCAN_SKIP_REASONS.map((r) => ({ label: SCAN_SKIP_LABEL[r], value: r }))" placeholder="選擇原因" />
           <UInput v-model="skipNote" label="說明（選填）" />
-          <p class="text-xs text-amber-800">輸血紀錄會標「未掃描」；第二人核對照樣要做。</p>
+          <p class="text-xs">輸血紀錄會標「未掃描」；第二人核對照樣要做。</p>
           <button type="button" class="text-xs text-slate-600 underline" @click="skipping = false">回到掃描</button>
-        </div>
+        </UNotice>
         <p v-if="start.fieldErrors.value.scan" class="text-sm font-medium text-red-700">{{ start.fieldErrors.value.scan }}</p>
       </template>
       <p v-else class="text-xs text-slate-500">安全設定已關閉條碼掃描；仍要第二人核對。</p>
