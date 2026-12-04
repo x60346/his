@@ -14,7 +14,7 @@ const usable = computed(() => props.phrase.phrases.value.filter((p) => !p.shadow
 <template>
   <p class="text-xs text-slate-500">
     片語：輸入「.簡碼」再按空白鍵展開<template v-if="usable.length">（{{ usable.slice(0, 3).map((p) => '.' + p.code).join('、') }}{{ usable.length > 3 ? '…' : '' }}）</template>
-    <button type="button" class="ml-1 text-brand-600 hover:underline" @click="open = true">管理片語</button>
+    <button type="button" class="link ml-1" @click="open = true">管理片語</button>
     <PhraseManager v-model="open" :ward="phrase.ward()" />
   </p>
 </template>

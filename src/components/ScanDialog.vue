@@ -5,7 +5,7 @@
 // 真正給藥時服務層會再核對一次（scan-work.settleScan），這裡的結果只是讓人一步步確認
 import { computed, nextTick, ref, watch } from 'vue'
 import { CheckCircle2, ScanLine, XCircle } from 'lucide-vue-next'
-import { UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { SCAN_SKIP_LABEL, SCAN_SKIP_REASONS, scanApi, type ScanInput } from '@/services'
 import type { ScanSkipReason } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -121,7 +121,7 @@ watch(demoPick, async (k) => {
       </template>
 
       <template v-else>
-        <p class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">{{ isSp ? '略過掃描要靠人工核對：再看一次腕帶上的姓名與出生日期、檢體標籤上的姓名與病歷號。檢體會標「未掃描」，護理站的掃描統計會列出來。' : '略過掃描要靠人工核對：再看一次腕帶上的姓名與出生日期、藥袋上的藥名與劑量。給藥紀錄會標「未掃描」，護理站的掃描統計會列出來。' }}</p>
+        <UNotice tone="amber">{{ isSp ? '略過掃描要靠人工核對：再看一次腕帶上的姓名與出生日期、檢體標籤上的姓名與病歷號。檢體會標「未掃描」，護理站的掃描統計會列出來。' : '略過掃描要靠人工核對：再看一次腕帶上的姓名與出生日期、藥袋上的藥名與劑量。給藥紀錄會標「未掃描」，護理站的掃描統計會列出來。' }}</UNotice>
         <USelect v-model="skipReason" label="略過原因" placeholder="請選擇" :options="SCAN_SKIP_REASONS.map((r) => ({ value: r, label: SCAN_SKIP_LABEL[r] }))" />
         <UInput v-model="skipNote" label="說明（選填）" placeholder="例：掃描器沒電，充電中" />
         <button type="button" class="text-xs text-slate-500 underline hover:text-slate-700" @click="skipping = false">回到掃描</button>

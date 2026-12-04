@@ -4,7 +4,7 @@
 // 檢查都在服務層（postop.ts，套用時每一項走住院醫囑同一份檢查）；這裡只收選擇
 import { computed, reactive, ref, watch } from 'vue'
 import { Trash2 } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import { postopApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -83,7 +83,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
     <UQueryState :loading="loading && !plan" :ready="!!plan">
       <div v-if="plan" class="space-y-3 text-sm">
         <p class="text-slate-600">{{ plan.procName }}・術後醫囑由主刀或本科醫師開；套用時每一項照住院醫囑的檢查（停用、過敏、重複、劑量、交互作用）。</p>
-        <p v-if="plan.doneText" class="rounded bg-emerald-50 px-3 py-2 text-emerald-800">已開：{{ plan.doneText }}</p>
+        <UNotice v-if="plan.doneText" tone="emerald">已開：{{ plan.doneText }}</UNotice>
         <template v-else-if="plan.canWrite">
           <fieldset class="flex flex-wrap gap-4">
             <label class="flex items-center gap-1.5"><input v-model="mode" type="radio" value="set" class="h-4 w-4 text-brand-600" />套用組套</label>
@@ -95,7 +95,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
               <div class="min-w-[16rem] flex-1">
                 <USelect v-model="setId" label="組套" :options="plan.sets.map((x) => ({ label: `${x.name}（${x.scope === 'dept' ? `${x.deptName}科室` : '個人'}・${x.items.length} 項）`, value: x.id, group: x.scope === 'dept' ? '科室組套' : '我的組套' }))" placeholder="選擇" />
               </div>
-              <UButton v-if="chosen" size="sm" variant="ghost" class="text-red-700" :icon="Trash2" :loading="delAct.pending.value" @click="del(chosen.id)">刪除這個組套</UButton>
+              <UButton v-if="chosen" size="sm" variant="danger-ghost" :icon="Trash2" :loading="delAct.pending.value" @click="del(chosen.id)">刪除這個組套</UButton>
             </div>
             <p v-if="!plan.sets.length" class="text-xs text-amber-800">這個術式還沒有您能用的組套：可以先開好醫囑，再用下面的「存成組套」，或選「沿用術前醫囑」。</p>
             <p v-if="chosen?.updatedByName" class="text-xs text-slate-500">最後修改：{{ chosen.updatedByName }} {{ chosen.updatedAt.slice(5).replace('-', '/') }}</p>
@@ -140,7 +140,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
             </div>
             <div class="max-h-48 space-y-0.5 overflow-auto rounded bg-slate-50 p-2">
               <UCheckbox v-for="o in plan.orderOptions" :key="o.id" :model-value="sf.orderIds.includes(o.id)" :label="o.text" @update:model-value="(on: boolean) => (sf.orderIds = on ? [...sf.orderIds, o.id] : sf.orderIds.filter((x) => x !== o.id))" />
-              <p v-if="!plan.orderOptions.length" class="text-xs text-slate-500">沒有可以存的醫囑。</p>
+              <p v-if="!plan.orderOptions.length" class="text-xs text-slate-400">沒有可以存的醫囑。</p>
             </div>
             <p v-if="saveAct.fieldErrors.value.orderIds" class="text-xs text-red-700">{{ saveAct.fieldErrors.value.orderIds }}</p>
             <div class="flex justify-end gap-2">

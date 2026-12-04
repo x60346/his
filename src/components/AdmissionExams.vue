@@ -4,7 +4,7 @@
 // 含顯影劑的腎功能判斷；過了時間沒去的標「未到」；還沒排的列出來（等檢查室排程）。
 // 顯影劑安全（醫師）：過敏要放行（前置用藥）、CrCl 30–45 一鍵開水化醫囑、做完後暫停 Metformin 的提醒按已處理
 import { computed, ref } from 'vue'
-import { UBadge, UButton, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UNotice, UQueryState } from '@/components/ui'
 import ContrastClearDialog from '@/components/ContrastClearDialog.vue'
 import { EXAM_MAR_MARGIN, examApi, ipdApi, type ExamView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -48,10 +48,10 @@ const ackMet = useAction(examApi.ackMetforminAlert, { success: '已處理 Metfor
           <div v-if="e.noShow" class="text-xs font-medium text-red-700">過了排程時間還沒到檢查室：請送病人過去，或請檢查室改時間</div>
         </li>
       </ul>
-      <div v-for="m in v.metforminAlerts" :key="m.id" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="alert">
+      <UNotice v-for="m in v.metforminAlerts" :key="m.id" tone="amber" class="flex flex-wrap items-center gap-2" role="alert">
         <span class="min-w-0 flex-[1_1_10rem]">{{ m.procName }} {{ m.doneAt?.slice(5).replace('-', '/') }} 做完：{{ m.metforminAlertText }}</span>
         <UButton v-if="isDoctor" size="sm" :loading="ackMet.pending.value" @click="ackMet.run(m.id)">已處理</UButton>
-      </div>
+      </UNotice>
       <p v-if="v.unscheduled.length" class="text-xs text-slate-600">等檢查室排程：{{ v.unscheduled.join('、') }}</p>
     </div>
   </UQueryState>

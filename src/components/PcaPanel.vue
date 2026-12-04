@@ -3,7 +3,7 @@
 //   醫師：開 PCA（每小時理論最大量即時算）、取消還沒架設的、處理警示
 //   護理師：雙人核對架設 → 每 4 小時紀錄（鎮靜 ≥3 或呼吸 <10 紅字警示、要寫處置）→ 結束（剩餘量雙人見證銷毀，記進管制藥簿冊）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UDialog, UEmpty, UInput, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import WitnessDialog from '@/components/WitnessDialog.vue'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { checkPcaInput, PCA_END_REASONS, pcaAlert, pcaApi, pcaMaxPerHour, POSS, witnessApi, type PcaView } from '@/services'
@@ -96,7 +96,7 @@ function openEnd(p: PcaView) {
           <span class="font-semibold text-slate-700">病人自控止痛（PCA）</span>
           <UButton v-if="v.canOrder && !v.pcas.some((p) => p.status === 'ordered' || p.status === 'running')" class="ml-auto" size="sm" @click="openOrder">開 PCA</UButton>
         </div>
-        <p v-if="!v.pcas.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">沒有 PCA</p>
+        <UEmpty v-if="!v.pcas.length" compact title="沒有 PCA" />
         <section v-for="p in v.pcas" :key="p.id" class="space-y-2 rounded-md border border-slate-200 p-3">
           <div class="flex flex-wrap items-center gap-2">
             <b class="text-slate-800">{{ p.drugName }}</b>
@@ -104,11 +104,11 @@ function openEnd(p: PcaView) {
             <span class="text-xs text-slate-500">單次 {{ p.bolusMg }} mg・鎖定 {{ p.lockoutMin }} 分・每小時上限 {{ p.hourLimitMg }} mg・基礎 {{ p.basalMgH }} mg/h（每小時最多 {{ p.maxPerHour }} mg）・{{ p.orderedByName }} {{ p.orderedAt.slice(5).replace('-', '/') }}</span>
           </div>
           <p v-if="p.setup" class="text-xs text-slate-600">{{ p.setup.at.slice(5).replace('-', '/') }} 架設：{{ p.setupByName }}、核對 {{ p.setupWitnessName }}・累計用量 {{ p.usedMl }}／{{ p.volumeMl }} ml</p>
-          <div v-if="p.openAlert" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+          <UNotice v-if="p.openAlert" tone="red">
             <b>警示：{{ p.openAlert.text }}</b>（{{ p.openAlert.at.slice(5).replace('-', '/') }}）{{ p.openAlert.note }}
             <UButton v-if="v.canOrder" size="sm" variant="danger" class="ml-2" @click="ackFor = p">處理</UButton>
             <span v-else class="ml-1 text-xs">建議暫停 PCA、通知醫師</span>
-          </div>
+          </UNotice>
           <p v-if="p.alertAck && !p.openAlert" class="text-xs text-slate-600">{{ p.alertAck.at.slice(5).replace('-', '/') }} 醫師處理：{{ p.alertAck.note }}</p>
           <p v-if="p.recordDue" :class="['text-xs', p.recordDue.status === 'overdue' ? 'font-semibold text-red-700' : p.recordDue.status === 'due' ? 'text-amber-800' : 'text-slate-500']">下次紀錄：{{ p.recordDue.dueAt.slice(5).replace('-', '/') }}{{ p.recordDue.status === 'overdue' ? '（逾時）' : '' }}</p>
           <div class="flex flex-wrap gap-1.5">
@@ -162,7 +162,7 @@ function openEnd(p: PcaView) {
           <label v-for="o in POSS" :key="o.score" class="flex items-center gap-2 py-0.5"><input v-model="rf.sedation" type="radio" :value="o.score" class="h-4 w-4" /><b>{{ o.score }}</b> {{ o.text }}</label>
           <p v-if="rec.fieldErrors.value.sedation" class="text-xs text-red-600">{{ rec.fieldErrors.value.sedation }}</p>
         </fieldset>
-        <p v-if="liveAlert" class="rounded bg-red-50 px-2 py-1 text-red-800">警示：鎮靜 ≥3 或呼吸 &lt;10——建議暫停 PCA、給氧、通知醫師，下面寫處置</p>
+        <UNotice v-if="liveAlert" tone="red">警示：鎮靜 ≥3 或呼吸 &lt;10——建議暫停 PCA、給氧、通知醫師，下面寫處置</UNotice>
         <UTextarea v-model="rf.note" :label="liveAlert ? '處置' : '備註（選填）'" :rows="2" :required="liveAlert" :error="rec.fieldErrors.value.note" />
       </div>
       <template #footer>

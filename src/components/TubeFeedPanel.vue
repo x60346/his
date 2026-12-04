@@ -3,7 +3,7 @@
 // 前後 1 小時內「記錄」灌入量與反抽量；反抽 >200 ml 提醒暫停下一餐並通知醫師（不擋）；沒灌要寫原因。
 // 灌入量算進「今日輸入量」（生命徵象分頁）
 import { computed, reactive, ref } from 'vue'
-import { UBadge, UButton, UDialog, UInput, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UEmpty, UInput, UNotice, UQueryState } from '@/components/ui'
 import { TUBE_RESIDUAL_HOLD, tubeApi, type FeedSlot } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { useUi } from '@/stores/ui'
@@ -39,13 +39,13 @@ const highNow = computed(() => form.residualMl !== undefined && Number(form.resi
   <div class="space-y-3 p-4 text-sm">
     <UQueryState :loading="loading && !v" :ready="!!v">
       <template v-if="v">
-        <p v-if="!v.plan" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">沒有管灌醫囑</p>
+        <UEmpty v-if="!v.plan" compact title="沒有管灌醫囑" />
         <template v-else>
           <div class="rounded-md bg-slate-50 px-3 py-2">
             <b class="text-slate-800">{{ v.plan.text }}</b>
             <span class="ml-2 text-xs text-slate-500">約 {{ v.plan.kcal }} kcal、蛋白質 {{ v.plan.protein }} g／日・今天已灌 {{ v.todayMl }} ml</span>
           </div>
-          <p v-if="v.highResidual" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800">{{ v.highResidual.at.slice(5).replace('-', '/') }} 反抽 {{ v.highResidual.residualMl }} ml（>{{ TUBE_RESIDUAL_HOLD }}）：建議暫停下一餐並通知醫師</p>
+          <UNotice v-if="v.highResidual" tone="red">{{ v.highResidual.at.slice(5).replace('-', '/') }} 反抽 {{ v.highResidual.residualMl }} ml（>{{ TUBE_RESIDUAL_HOLD }}）：建議暫停下一餐並通知醫師</UNotice>
           <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
             <li v-for="s in v.slots" :key="s.slot" class="flex flex-wrap items-center gap-2 px-3 py-2">
               <span class="tabular w-24 text-slate-700">{{ s.slot.slice(5).replace('-', '/') }}</span>
@@ -65,8 +65,8 @@ const highNow = computed(() => form.residualMl !== undefined && Number(form.resi
     <UDialog v-model="open" :title="`管灌：${target?.slot.slice(5).replace('-', '/') ?? ''}`" size="sm" @submit="submit">
       <div class="space-y-3 text-sm">
         <UInput v-model="form.residualMl" type="number" label="灌食前反抽量 ml（選填）" :error="save.fieldErrors.value.residualMl" />
-        <p v-if="highNow" class="rounded bg-red-50 px-2 py-1 text-xs text-red-800">反抽超過 {{ TUBE_RESIDUAL_HOLD }} ml：建議這一餐暫停（勾下面「沒灌」寫原因）並通知醫師</p>
-        <label class="flex items-center gap-2"><input v-model="form.held" type="checkbox" class="h-4 w-4" />沒灌</label>
+        <UNotice v-if="highNow" tone="red">反抽超過 {{ TUBE_RESIDUAL_HOLD }} ml：建議這一餐暫停（勾下面「沒灌」寫原因）並通知醫師</UNotice>
+        <UCheckbox v-model="form.held" label="沒灌" />
         <UInput v-if="form.held" v-model="form.heldReason" label="沒灌的原因" required placeholder="例：反抽過多、外出檢查" :error="save.fieldErrors.value.givenMl" />
         <UInput v-else v-model="form.givenMl" type="number" label="灌入量 ml" required :error="save.fieldErrors.value.givenMl" />
         <UInput v-model="form.note" label="備註（選填）" />

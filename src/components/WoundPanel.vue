@@ -3,7 +3,7 @@
 // 2 週沒變小的提醒）、換藥紀錄（面積趨勢）；護理師登錄、換藥、結案。院內壓傷登錄後提醒做壓傷「病情變化加評」
 import { computed, reactive, ref } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { UBadge, UButton, UDialog, UInput, UQueryState, USelect } from '@/components/ui'
+import { UBadge, UButton, UDialog, UEmpty, UInput, UNotice, UQueryState, USelect } from '@/components/ui'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { areaOf, DRESSINGS, EXUDATE, PRESSURE_SITES, PRESSURE_STAGES, WOUND_KINDS, woundApi, type WoundView } from '@/services'
 import type { PressureStage, Wound, WoundCare } from '@/types'
@@ -77,10 +77,10 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
           <span class="font-semibold text-slate-700">傷口</span>
           <UButton v-if="v.canNurse" class="ml-auto" size="sm" variant="secondary" :icon="Plus" @click="openAdd">登錄傷口</UButton>
         </div>
-        <p v-if="v.riskChangeDue" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+        <UNotice v-if="v.riskChangeDue" tone="amber" class="flex flex-wrap items-center gap-2">
           {{ v.riskChangeDue }}<UButton size="sm" variant="secondary" @click="emit('openRisk')">到風險評估</UButton>
-        </p>
-        <p v-if="!v.open.length" class="rounded-md border border-slate-200 px-3 py-4 text-center text-slate-400">沒有傷口</p>
+        </UNotice>
+        <UEmpty v-if="!v.open.length" compact title="沒有傷口" />
         <section v-for="w in v.open" :key="w.id" class="space-y-1.5 rounded-md border border-slate-200 p-3">
           <div class="flex flex-wrap items-center gap-2">
             <b class="text-slate-800">{{ w.label }}・{{ w.site }}</b>
@@ -89,7 +89,7 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
             <span class="text-xs text-slate-500">{{ w.foundAt.slice(5).replace('-', '/') }} 發現（{{ w.recordedByName }}）</span>
           </div>
           <p class="tabular">最新：{{ w.latest.lengthCm }}×{{ w.latest.widthCm }}×{{ w.latest.depthCm }} cm（{{ w.latest.area }} cm²）・滲液{{ exLabel(w.latest.exudate) }}・{{ w.latest.dressing }}・{{ w.latest.at.slice(5).replace('-', '/') }}</p>
-          <p v-if="w.stall" class="rounded bg-red-50 px-2 py-1 text-xs text-red-800">2 週沒有變小：{{ w.stall.from.at.slice(5, 10).replace('-', '/') }} {{ w.stall.from.area }} cm² → {{ w.stall.to.at.slice(5, 10).replace('-', '/') }} {{ w.stall.to.area }} cm²，請主治評估（換敷料、會診整形外科、營養）</p>
+          <UNotice v-if="w.stall" tone="red">2 週沒有變小：{{ w.stall.from.at.slice(5, 10).replace('-', '/') }} {{ w.stall.from.area }} cm² → {{ w.stall.to.at.slice(5, 10).replace('-', '/') }} {{ w.stall.to.area }} cm²，請主治評估（換敷料、會診整形外科、營養）</UNotice>
           <table class="w-full text-left text-xs">
             <thead class="whitespace-nowrap text-slate-500"><tr><th class="py-1">時間</th><th>大小 cm</th><th>面積</th><th>分級</th><th>滲液</th><th>敷料</th><th>護理師</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
@@ -117,7 +117,7 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <UInput v-model="nw.site" label="部位" required :error="add.fieldErrors.value.site" />
-              <div v-if="nw.kind === 'pressure'" class="mt-1 flex flex-wrap gap-1"><button v-for="x in PRESSURE_SITES" :key="x" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="nw.site = x">{{ x }}</button></div>
+              <div v-if="nw.kind === 'pressure'" class="mt-1 flex flex-wrap gap-1"><UButton v-for="x in PRESSURE_SITES" :key="x" size="xs" variant="secondary" @click="nw.site = x">{{ x }}</UButton></div>
             </div>
             <UInput v-model="nw.foundAt" type="datetime-local" label="發現時間" required :error="add.fieldErrors.value.foundAt" />
           </div>
@@ -137,7 +137,7 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <UInput v-model="care.dressing" label="敷料" required :error="errs.dressing" />
-            <div class="mt-1 flex flex-wrap gap-1"><button v-for="x in DRESSINGS" :key="x" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="care.dressing = x">{{ x }}</button></div>
+            <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="x in DRESSINGS" :key="x" size="xs" variant="secondary" @click="care.dressing = x">{{ x }}</UButton></div>
           </div>
           <USelect v-model="care.exudate" label="滲液" required placeholder="選擇" :options="EXUDATE.map((x) => ({ label: x.label, value: x.key }))" :error="errs.exudate" />
         </div>

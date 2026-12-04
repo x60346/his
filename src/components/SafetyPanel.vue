@@ -79,7 +79,7 @@ async function submitEnd() {
             <UBadge v-else-if="v.rassSkip" tone="gray">{{ v.rassSkip }}</UBadge>
             <UButton v-if="v.canAssess" class="ml-auto" size="sm" variant="secondary" @click="openCam">評估</UButton>
           </div>
-          <p v-if="!v.assessments.length" class="text-xs text-slate-500">還沒有評估。</p>
+          <p v-if="!v.assessments.length" class="text-xs text-slate-400">還沒有評估。</p>
           <ul v-else class="space-y-1 text-xs text-slate-600">
             <li v-for="x in v.assessments" :key="x.id" class="flex flex-wrap items-center gap-1.5">
               <span class="tabular">{{ x.at.slice(5).replace('-', '/') }}</span>{{ x.byName }}
@@ -126,7 +126,7 @@ async function submitEnd() {
 
     <UDialog v-model="camOpen" title="譫妄評估（CAM）" @submit="submitCam">
       <div class="space-y-2 text-sm">
-        <label v-for="i in CAM_ITEMS" :key="i.key" class="flex items-start gap-2"><input v-model="cam[i.key]" type="checkbox" class="mt-0.5 h-4 w-4" /><span><b>{{ i.label }}</b><span class="block text-xs text-slate-500">{{ i.hint }}</span></span></label>
+        <label v-for="i in CAM_ITEMS" :key="i.key" class="flex items-start gap-2"><input v-model="cam[i.key]" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" /><span><b>{{ i.label }}</b><span class="block text-xs text-slate-500">{{ i.hint }}</span></span></label>
         <p :class="['rounded px-2 py-1', livePositive ? 'bg-red-50 text-red-800' : 'bg-slate-50 text-slate-700']">{{ livePositive ? '陽性：1 和 2 都有，加上 3 或 4' : '陰性' }}</p>
         <UInput v-model="cam.note" :label="livePositive ? '觀察到的表現' : '備註（選填）'" :required="livePositive" :error="saveCam.fieldErrors.value.note" />
       </div>
@@ -140,7 +140,7 @@ async function submitEnd() {
       <div class="space-y-3 text-sm">
         <div>
           <UInput v-model="st.reason" label="原因" required :error="start.fieldErrors.value.reason" />
-          <div class="mt-1 flex flex-wrap gap-1"><button v-for="x in RESTRAINT_REASONS" :key="x" type="button" class="rounded border border-slate-300 px-1.5 text-xs hover:bg-slate-100" @click="st.reason = x">{{ x }}</button></div>
+          <div class="mt-1 flex flex-wrap gap-1"><UButton v-for="x in RESTRAINT_REASONS" :key="x" size="xs" variant="secondary" @click="st.reason = x">{{ x }}</UButton></div>
         </div>
         <fieldset>
           <legend class="mb-1 text-slate-700">部位</legend>

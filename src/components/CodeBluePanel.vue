@@ -4,7 +4,7 @@
 //   - 急救中：DNR 限制、腎上腺素計時、事件按鈕（DNR 擋的直接停用並說明）、時間軸、結束（ROSC、宣告死亡、依 DNR 不施行）
 // 每 15 秒重新查一次（腎上腺素 3–5 分鐘的提示跟著時間走）
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UDialog, UInput, USelect } from '@/components/ui'
+import { UBadge, UButton, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { CODE_EVENT_LABEL, CODE_OUTCOME_LABEL, CODE_RHYTHMS, codeApi, dnrBlockText, isShockable, rhythmLabel, type CodeOutcome } from '@/services'
 import type { CodeEventKind } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
@@ -87,7 +87,7 @@ const label = (k: CodeEventKind) => (k === 'amio' ? `Amiodarone ${act.value?.nex
 
 <template>
   <div v-if="v" class="space-y-4 p-4 text-sm">
-    <p v-if="v.dnr" class="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900"><b>DNR</b>：{{ v.dnr.label }}（急救時擋下對應的處置）</p>
+    <UNotice v-if="v.dnr" tone="amber"><b>DNR</b>：{{ v.dnr.label }}（急救時擋下對應的處置）</UNotice>
 
     <!-- 急救中 -->
     <section v-if="act" class="space-y-3 rounded-md border-2 border-red-500 bg-red-50/40 p-3">
@@ -112,7 +112,7 @@ const label = (k: CodeEventKind) => (k === 'amio' ? `Amiodarone ${act.value?.nex
       </div>
       <ol class="tabular space-y-0.5 border-t border-red-200 pt-2">
         <li v-for="e in [...act.events].reverse()" :key="e.id"><span class="inline-block w-12 font-semibold">{{ hm(e.at) }}</span><span class="inline-block w-12 text-xs text-slate-500">+{{ e.minute }} 分</span>{{ e.text }}<span class="ml-2 text-xs text-slate-500">{{ e.byName }}</span></li>
-        <li v-if="!act.events.length" class="text-slate-500">還沒有事件</li>
+        <li v-if="!act.events.length" class="text-slate-400">還沒有事件</li>
       </ol>
       <div class="flex flex-wrap gap-2 border-t border-red-200 pt-2">
         <UButton size="sm" @click="ending = 'rosc'">恢復自主循環 ROSC</UButton>
