@@ -6,7 +6,7 @@ import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRightLeft, Droplet, FlaskConical, ScanLine, LogOut, Plus, Square, Pencil, Stethoscope } from 'lucide-vue-next'
-import { UBadge, UButton, UCard, UDialog, UEmpty, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UDialog, UEmpty, UNotice, UQueryState, USelect, UTabs, UTextarea } from '@/components/ui'
 import DrgStrip from '@/components/DrgStrip.vue'
 import SecondaryDxEditor from '@/components/SecondaryDxEditor.vue'
 import PatientBanner from '@/components/PatientBanner.vue'
@@ -444,7 +444,7 @@ async function submitNote() {
       <UQueryState :loading="loading" :ready="myPatients.length > 0" empty-title="目前沒有住院病人">
         <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="a in myPatients" :key="a.id">
-            <button :class="['w-full px-3 py-2.5 text-left hover:bg-slate-50', a.id === admissionId && '!bg-brand-50']" @click="pickPatient(a.id)">
+            <button :class="['list-row', a.id === admissionId && 'list-row-active']" @click="pickPatient(a.id)">
               <div class="flex items-center gap-2">
                 <span class="tabular rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">{{ a.bed?.bedNo }}</span>
                 <span class="shrink-0 whitespace-nowrap font-medium text-slate-800">{{ a.patientName }}</span>
@@ -481,29 +481,29 @@ async function submitNote() {
           <UButton v-if="duty.v.canWrite" size="sm" variant="secondary" @click="openDutyNote">寫值班紀錄</UButton>
         </div>
       </div>
-      <div v-if="labAlerts.length" class="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">
+      <UNotice tone="red" v-if="labAlerts.length" class="flex flex-wrap items-center gap-2" role="alert">
         <FlaskConical class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>檢驗{{ labAlerts.some((r) => r.hasCritical) ? '危急值' : '報告更正' }}待確認：</b>{{ labAlerts.map((r) => `${r.procName}（${r.values.filter((v) => v.critical || v.flag).map((v) => `${v.name} ${v.value}`).join('、') || '已更正'}）`).join('；') }}</span>
         <UButton size="sm" variant="secondary" @click="tab = 'labs'">查看</UButton>
-      </div>
-      <div v-if="bloodReactions" class="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">
+      </UNotice>
+      <UNotice tone="red" v-if="bloodReactions" class="flex flex-wrap items-center gap-2" role="alert">
         <Droplet class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>輸血反應待確認：</b>{{ bloodReactions }} 筆，已停止輸血，請寫處置</span>
         <UButton size="sm" variant="secondary" @click="tab = 'blood'">查看</UButton>
-      </div>
-      <div v-if="imgAlerts.length" class="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">
+      </UNotice>
+      <UNotice tone="red" v-if="imgAlerts.length" class="flex flex-wrap items-center gap-2" role="alert">
         <ScanLine class="h-4 w-4 shrink-0" />
         <span class="min-w-0 flex-[1_1_10rem]"><b>影像{{ imgAlerts.some((r) => r.significant) ? '重要發現' : '補充報告' }}待確認：</b>{{ imgAlerts.map((r) => `${r.procName}：${r.impression}`).join('；') }}</span>
         <UButton size="sm" variant="secondary" @click="tab = 'imaging'">查看</UButton>
-      </div>
-      <div v-if="transfer?.status === 'pending'" class="flex flex-wrap items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-900" role="status">
+      </UNotice>
+      <UNotice tone="sky" v-if="transfer?.status === 'pending'" class="flex flex-wrap items-center gap-2" role="status">
         <ArrowRightLeft class="h-4 w-4" />
         <span class="min-w-0 flex-[1_1_10rem]">已申請轉 <b>{{ transfer.toDeptName }}</b><template v-if="transfer.toDoctorName">（指定 {{ transfer.toDoctorName }}）</template>・{{ transfer.requestedAt.slice(5).replace('-', '/') }}・{{ transfer.reason }}。等新科醫師接受；期間仍由原主治負責。</span>
         <UButton v-if="!isAdmin" size="sm" variant="secondary" :loading="cancelTransfer.pending.value" @click="onCancelTransfer">撤回申請</UButton>
-      </div>
-      <div v-else-if="transfer?.status === 'declined'" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
+      </UNotice>
+      <UNotice tone="amber" v-else-if="transfer?.status === 'declined'" role="status">
         轉 {{ transfer.toDeptName }} 的申請被婉拒（{{ transfer.decidedByName }} {{ transfer.decidedAt?.slice(5).replace('-', '/') }}）：{{ transfer.decisionNote }}
-      </div>
+      </UNotice>
       <!-- 這位病人的會診單：待回覆的可撤回；已回覆的看建議，建議轉科就一鍵帶入轉科申請 -->
       <div v-if="consults?.some((c) => c.status !== 'cancelled')" class="space-y-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
         <div class="text-xs font-semibold text-slate-600">會診</div>
@@ -542,42 +542,42 @@ async function submitNote() {
         </div>
 
         <!-- 會診醫師開了醫囑：本科醫師看過按「已閱」才消失（首頁待辦也有） -->
-        <div v-for="o in abxRejected" :key="`abxr-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">
+        <UNotice tone="red" v-for="o in abxRejected" :key="`abxr-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2" role="alert">
           <span class="min-w-0 flex-[1_1_10rem]"><b>抗生素審核未通過：</b>{{ o.content }}（{{ o.abxInfo!.text.split('・')[0] }}）—{{ lastReject(o)?.byName }}：{{ lastReject(o)?.text }}。請停藥、改藥，或寫說明申覆。</span>
           <UButton v-if="!isAdmin" size="sm" variant="secondary" @click="abxResubmit = { order: o, kind: 'appeal' }">申覆</UButton>
           <UButton v-if="!isAdmin" size="sm" variant="danger" @click="onStop(o)">停止</UButton>
-        </div>
-        <div v-for="o in abxExtend" :key="`abxe-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+        </UNotice>
+        <UNotice tone="amber" v-for="o in abxExtend" :key="`abxe-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2" role="status">
           <span class="min-w-0 flex-[1_1_10rem]"><b>抗生素核准天數{{ o.abxInfo!.extend === 'over' ? '已超過' : '快到了' }}：</b>{{ o.content }}，{{ o.abxInfo!.text.replace('，已超過', '') }}。要續用請申請，不用請停止。</span>
           <UButton v-if="!isAdmin" size="sm" variant="secondary" @click="abxResubmit = { order: o, kind: 'extend' }">申請續用</UButton>
-        </div>
-        <div v-for="o in pharmQueried" :key="`pq-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+        </UNotice>
+        <UNotice tone="amber" v-for="o in pharmQueried" :key="`pq-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2" role="alert">
           <span class="min-w-0 flex-[1_1_10rem]"><b>藥師疑義（{{ o.pharmQuery!.byName }} {{ o.pharmQuery!.at.slice(5).replace('-', '/') }}）：</b>{{ o.content }}—{{ o.pharmQuery!.text }}。回覆前暫停給藥。</span>
           <template v-if="!isAdmin">
             <UButton v-if="canRevise(o)" size="sm" variant="secondary" @click="revising = o">修改</UButton>
             <UButton size="sm" variant="danger" @click="onStop(o)">停止</UButton>
             <UButton size="sm" variant="ghost" @click="keeping = o">維持原醫囑</UButton>
           </template>
-        </div>
-        <div v-for="o in tdmBad" :key="`tdm-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">
+        </UNotice>
+        <UNotice tone="red" v-for="o in tdmBad" :key="`tdm-${o.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2" role="alert">
           <span class="min-w-0 flex-[1_1_10rem]"><b>Vancomycin {{ o.tdm!.status === 'high' ? '谷濃度過高' : '谷濃度過低' }}：</b>{{ o.content }}，{{ o.tdm!.text }}<template v-if="o.renalAlert">；{{ o.renalAlert }}</template>。修改劑量或頻率後要再抽一次。</span>
           <template v-if="!isAdmin">
             <UButton v-if="canRevise(o)" size="sm" variant="secondary" @click="revising = o">修改</UButton>
             <UButton size="sm" variant="danger" @click="onStop(o)">停止</UButton>
           </template>
-        </div>
-        <div v-for="x in abxAdvice" :key="`abxa-${x.advice.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900" role="status">
+        </UNotice>
+        <UNotice tone="sky" v-for="x in abxAdvice" :key="`abxa-${x.advice.id}`" class="mx-4 mt-3 flex flex-wrap items-center gap-2" role="status">
           <span class="min-w-0 flex-[1_1_10rem]"><b>感染科抗生素建議（{{ x.advice.kindLabel }}）：</b>{{ x.order.content }}—{{ x.advice.byName }} {{ x.advice.at.slice(5).replace('-', '/') }}：{{ x.advice.note }}<span class="block text-xs text-sky-800">系統：{{ x.advice.finding }}。停止或修改這筆醫囑就是接受；不接受請寫原因。</span></span>
           <template v-if="!isAdmin">
             <UButton size="sm" variant="danger" @click="onStop(x.order)">停止</UButton>
             <UButton v-if="canRevise(x.order)" size="sm" variant="secondary" @click="revising = x.order">修改</UButton>
             <UButton size="sm" variant="ghost" @click="declining = x">不接受</UButton>
           </template>
-        </div>
-        <div v-if="consultUnseen.length" class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-purple-300 bg-purple-50 px-3 py-2 text-sm text-purple-900">
+        </UNotice>
+        <UNotice tone="violet" v-if="consultUnseen.length" class="mx-4 mt-3 flex flex-wrap items-center gap-2">
           <span class="min-w-0 flex-[1_1_10rem]">會診醫師新開了 <b>{{ consultUnseen.length }}</b> 筆醫囑：{{ consultUnseen.map((o) => `${o.content}（${o.consultLabel?.replace('會診：', '')}）`).join('、') }}</span>
           <UButton size="sm" variant="secondary" :loading="ackConsult.pending.value" @click="adm && ackConsult.run(adm.id)">已閱</UButton>
-        </div>
+        </UNotice>
         <!-- 醫囑 -->
         <div v-if="tab === 'orders'" class="space-y-5 p-4">
           <UQueryState :loading="ordersLoading" :ready="!!orders">
@@ -654,17 +654,17 @@ async function submitNote() {
         <NutritionPanel :key="adm.id" v-else-if="tab === 'nutrition'" :admission-id="adm.id" />
         <div v-else-if="tab === 'discharge'" class="space-y-3 p-4">
           <!-- 出院準備：收案、有需求卻還沒送出轉介——簽准出院前提醒（不擋） -->
-          <p v-if="adm.planUnreferred" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">出院準備：已收案、評估有需求（長照、居家護理等），還沒有送出轉介。准予出院前請和出院準備個管師確認（「出院準備」分頁）；不擋出院。</p>
+          <UNotice tone="amber" v-if="adm.planUnreferred">出院準備：已收案、評估有需求（長照、居家護理等），還沒有送出轉介。准予出院前請和出院準備個管師確認（「出院準備」分頁）；不擋出院。</UNotice>
           <!-- 診斷證明書（住院期間自動帶入）：費用進住院帳單，出院結帳後才能印 -->
           <div class="rounded-md border border-slate-200 px-3 py-2"><CertificatePanel :admission-id="adm.id" /></div>
           <!-- 出院後回診：寫病摘時直接掛進門診（簽准出院前後都可以，出院後就由門診或櫃台處理）；會診醫師按了服務層會擋 -->
           <AfterDischargePanel :admission-id="adm.id" :editable="!isAdmin && adm.status === 'admitted'" />
           <template v-if="ds?.signedAt">
-            <div class="flex flex-wrap items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <UNotice tone="emerald" class="flex flex-wrap items-center gap-2">
               <LogOut class="h-4 w-4" />已准予出院，等住院中心辦理手續。
               <UButton class="ml-auto" size="sm" variant="ghost" @click="printMedList">列印出院用藥清單</UButton>
               <UButton size="sm" variant="secondary" @click="openCancel">取消准予出院</UButton>
-            </div>
+            </UNotice>
             <DischargeSummaryView :summary="ds" :doctor-name="adm.summaryDoctorName" :med-texts="adm.dischargeMedTexts" :rx-status="adm.dischargeRxStatus" />
           </template>
           <template v-else>
@@ -688,7 +688,7 @@ async function submitNote() {
                   <span class="min-w-[12rem] flex-1"><b>{{ x.drugName }}</b> <span class="text-xs text-slate-600">{{ x.doseText }}</span><span class="block text-xs text-slate-500">居家用藥・{{ x.admitText }}</span></span>
                   <label class="flex items-center gap-1 text-xs"><input type="radio" :name="`hm-${x.id}`" :checked="dsPlan[x.id]?.resume === true" @change="setPlan(x.id, true)" />恢復</label>
                   <label class="flex items-center gap-1 text-xs"><input type="radio" :name="`hm-${x.id}`" :checked="dsPlan[x.id]?.resume === false" @change="setPlan(x.id, false)" />停用</label>
-                  <input v-if="dsPlan[x.id]?.resume === false" v-model="dsPlan[x.id].reason" class="form-control h-8 w-56 text-xs" placeholder="停用原因（例：住院改用其他藥）" :aria-label="`${x.drugName} 停用原因`" />
+                  <input v-if="dsPlan[x.id]?.resume === false" v-model="dsPlan[x.id].reason" class="form-control form-control-sm w-56" placeholder="停用原因（例：住院改用其他藥）" :aria-label="`${x.drugName} 停用原因`" />
                   <span v-if="!dsPlan[x.id]" class="text-xs text-amber-700">未決定</span>
                 </li>
               </ul>
@@ -703,14 +703,14 @@ async function submitNote() {
               <div class="flex flex-wrap items-center gap-3">
                 <h4 class="text-sm font-semibold text-slate-700">出院帶藥</h4>
                 <span class="text-xs text-slate-500">一般最多 {{ DISCHARGE_RX_DAYS }} 天；慢性病最多 {{ DISCHARGE_RX_CHRONIC_DAYS }} 天。沒有就不用填</span>
-                <label class="ml-auto flex items-center gap-1.5 text-sm"><input v-model="dsChronic" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" />慢性病</label>
+                <UCheckbox v-model="dsChronic" class="ml-auto">慢性病</UCheckbox>
               </div>
               <MedicationEditor v-model="dsMeds" :drugs="drugMap" :freqs="freqs" :warnings="medWarnings ?? []" :default-days="DISCHARGE_RX_DAYS" no-self-pay />
               <p v-if="saveDs.fieldErrors.value.meds" class="text-xs text-red-600">{{ saveDs.fieldErrors.value.meds }}</p>
-              <div v-if="heldMeds.length" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+              <UNotice tone="amber" v-if="heldMeds.length" role="status">
                 <b>入院時暫停的居家藥</b>（出院要不要恢復？要的話加進出院帶藥）：
                 <span v-for="(x, i) in heldMeds" :key="x.id">{{ i ? '；' : '' }}{{ x.drugName }} {{ x.doseText }}（{{ x.reason }}）</span>
-              </div>
+              </UNotice>
             </section>
             <PhraseHint :phrase="phrase" />
             <div class="flex justify-end gap-2">

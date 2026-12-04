@@ -3,7 +3,7 @@
 // 沒申請的可以在這裡申請並填病情摘要與理由（之後申報組送審）。核准前要開就勾「自費」。
 // 能不能健保開、效期由服務層判斷（preauth.ts opdPreAuthStates；完成看診時 preauth-work.requireOpdDrugPreAuth 再擋一次）
 import { computed, reactive, ref } from 'vue'
-import { UButton, UDialog, UTextarea } from '@/components/ui'
+import { UButton, UDialog, UNotice, UTextarea } from '@/components/ui'
 import { preAuthApi, type PreAuthView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import type { MedicationOrder } from '@/types'
@@ -34,7 +34,7 @@ async function submit() {
 
 <template>
   <div v-if="data?.length" class="space-y-1">
-    <div v-for="s in data" :key="s.drugId" :class="['flex flex-wrap items-center gap-2 rounded border px-2 py-1 text-xs', s.valid ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-900']">
+    <UNotice v-for="s in data" :key="s.drugId" :tone="s.valid ? 'emerald' : 'amber'" class="flex flex-wrap items-center gap-2">
       <b>{{ s.drugName }}</b>
       <template v-if="s.valid">健保事前審查核准（{{ s.preAuth!.no }}，效期到 {{ s.preAuth!.validUntil }}<template v-if="s.preAuth!.qty">，核准 {{ s.preAuth!.qty.approved }} {{ s.preAuth!.qty.unit }}、已開 {{ s.preAuth!.qty.used }}、<b>還剩 {{ s.preAuth!.qty.left }}</b></template><template v-if="s.preAuth!.times">，核准 {{ s.preAuth!.times.approved }} 次、<b>還剩 {{ s.preAuth!.times.left }} 次</b></template>）：可以健保開<span v-if="s.preAuth!.monthlyQty">，每月最多 {{ s.preAuth!.monthlyQty }}</span><span v-if="s.preAuth!.interval">，每次間隔 {{ s.preAuth!.interval }} 天<template v-if="s.lastNhi">（上次 {{ s.lastNhi }}）</template></span><span v-if="s.preAuth?.expiring" class="font-medium text-amber-800">・快到期：{{ s.preAuth.expiring }}</span><span v-if="s.wait" class="font-semibold text-red-700">・還要 {{ s.wait }} 天才能健保開</span><span v-if="(s.preAuth!.qty && !s.preAuth!.qty.left) || (s.preAuth!.times && !s.preAuth!.times.left)" class="font-semibold text-red-700">・核准量或次數已用完，請重新申請或自費</span></template>
       <template v-else>
@@ -46,10 +46,10 @@ async function submit() {
         <UButton v-else-if="s.valid && s.preAuth.expiring" size="sm" variant="secondary" :loading="reqAct.pending.value" @click="request(s.drugId)">續約申請</UButton>
         <UButton v-else-if="['draft', 'more', 'ready'].includes(s.preAuth.status)" size="sm" variant="secondary" @click="openFill(s.preAuth)">{{ s.preAuth.status === 'more' ? '補件' : s.preAuth.status === 'ready' ? '修改送審資料' : '填寫送審資料' }}</UButton>
       </span>
-    </div>
+    </UNotice>
     <UDialog v-model="open" :title="`${cur?.status === 'more' ? '補件' : '填寫送審資料'}：${cur?.itemName ?? ''}（門診）`" size="md" @submit="submit">
       <div class="space-y-3 text-sm">
-        <p v-if="cur?.status === 'more'" class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">{{ cur.resultText }}</p>
+        <UNotice tone="amber" v-if="cur?.status === 'more'">{{ cur.resultText }}</UNotice>
         <UTextarea v-model="f.summary" label="病情摘要（診斷、相關檢查結果）" placeholder="例：停經後骨質疏鬆，骨密度 T 值 −3.2，已有兩處脊椎壓迫性骨折" :error="fillAct.fieldErrors.value.summary" />
         <UTextarea v-model="f.reason" label="使用理由" placeholder="例：使用雙磷酸鹽一年後仍新發骨折，符合給付規定" :error="fillAct.fieldErrors.value.reason" />
         <UTextarea v-if="cur?.status === 'more'" v-model="f.note" label="補了哪些資料" :error="fillAct.fieldErrors.value.note" />

@@ -81,7 +81,7 @@ async function respond(noteId: string) {
             </dd>
             <!-- 尚未有反應：就地補記 -->
             <dd v-else class="flex flex-1 gap-2">
-              <input v-model="drafts[n.id]" class="form-control h-7 flex-1 text-sm" placeholder="尚未記錄反應，例：一小時後複測體溫 37.4°C" @keydown.enter="respond(n.id)" />
+              <input v-model="drafts[n.id]" class="form-control form-control-sm flex-1" placeholder="尚未記錄反應，例：一小時後複測體溫 37.4°C" @keydown.enter="respond(n.id)" />
               <UButton size="sm" variant="secondary" :loading="respondAction.pending.value" @click="respond(n.id)">補記</UButton>
             </dd>
           </div>

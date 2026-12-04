@@ -42,7 +42,7 @@ function add(p: Procedure) {
         </span>
         <input v-model.number="r.qty" type="number" min="1" class="form-control w-16 px-2" :disabled="readonly" aria-label="數量" />
         <label class="flex items-center gap-1 text-xs text-slate-600">
-          <input v-model="r.selfPay" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" :disabled="readonly || !procs.get(r.procId)?.points" />自費
+          <input v-model="r.selfPay" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" :disabled="readonly || !procs.get(r.procId)?.points" />自費
         </label>
         <button v-if="!readonly" class="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="刪除" @click="rows.splice(i, 1)"><Trash2 class="h-4 w-4" /></button>
       </li>

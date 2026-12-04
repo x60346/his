@@ -4,7 +4,7 @@
 // 含管制藥：送出前另一位護理師當場見證（WitnessDialog → witness.approveWitness；服務層 countWard 沒有見證就擋）。
 import { computed, reactive, ref, watch } from 'vue'
 import { ClipboardCheck } from 'lucide-vue-next'
-import { UBadge, UButton, UQueryState } from '@/components/ui'
+import { UBadge, UButton, UNotice, UQueryState } from '@/components/ui'
 import WitnessDialog from '@/components/WitnessDialog.vue'
 import { wardStockApi, witnessApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
@@ -62,10 +62,10 @@ const md = (s: string) => s.slice(5, 16).replace('-', '/')
           <span v-if="view.lastCount" class="text-xs text-slate-500">上次：{{ md(view.lastCount.at) }} {{ view.lastCount.shift }} {{ view.lastCount.byName }}{{ view.lastCount.diffs ? `（差異 ${view.lastCount.diffs} 項）` : '（帳實相符）' }}{{ view.lastCount.witnessName ? `・見證 ${view.lastCount.witnessName}` : '' }}</span>
         </div>
         <!-- 效期：過期的不能給病人（系統扣帳也不會扣過期批號），請藥局收回；30 天內到期的藥局會收回換新 -->
-        <div v-if="view.expiryLots.length" class="mb-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+        <UNotice tone="amber" v-if="view.expiryLots.length" class="mb-2">
           <b>效期：</b><span v-for="x in view.expiryLots" :key="x.lotId" :class="['mr-3', x.expired ? 'font-semibold text-red-700' : '']">{{ x.drugName }} {{ x.lotNo }}（{{ x.expiry }}{{ x.expired ? '，已過期，請勿使用' : `，剩 ${x.daysLeft} 天` }}）{{ x.qty }}</span>
           <span class="text-slate-500">— 藥局會收回</span>
-        </div>
+        </UNotice>
         <div class="overflow-x-auto rounded-md border border-slate-200">
           <table class="tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
@@ -94,7 +94,7 @@ const md = (s: string) => s.slice(5, 16).replace('-', '/')
                 <td class="px-3 py-1.5">
                   <template v-if="diffOf(r.drugId, r.onHand)">
                     <span :class="['mr-2 text-xs font-semibold', diffOf(r.drugId, r.onHand) < 0 ? 'text-red-700' : 'text-sky-700']">{{ diffOf(r.drugId, r.onHand) > 0 ? '+' : '' }}{{ diffOf(r.drugId, r.onHand) }}</span>
-                    <input v-model="reasons[r.drugId]" type="text" placeholder="例：破損、找不到、上一班給藥未登打" :class="['form-control w-56 text-xs', save.fieldErrors.value[`reason.${r.drugId}`] && 'form-control-error']" :aria-label="`${r.drugName} 差異原因`" />
+                    <input v-model="reasons[r.drugId]" type="text" placeholder="例：破損、找不到、上一班給藥未登打" :class="['form-control form-control-sm w-56', save.fieldErrors.value[`reason.${r.drugId}`] && 'form-control-error']" :aria-label="`${r.drugName} 差異原因`" />
                     <div v-if="save.fieldErrors.value[`reason.${r.drugId}`]" class="text-xs text-red-600">{{ save.fieldErrors.value[`reason.${r.drugId}`] }}</div>
                   </template>
                 </td>

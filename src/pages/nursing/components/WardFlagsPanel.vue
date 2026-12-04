@@ -15,7 +15,7 @@ const { data: rows, loading } = useQuery(() => flagApi.wardFlags(props.ward), [(
     <UQueryState :loading="loading && !rows" :ready="!!rows?.length" empty-title="這個病房沒有隔離中或有 DNR 的病人">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="r in rows" :key="r.admissionId">
-          <button type="button" class="w-full space-y-1 px-3 py-2 text-left hover:bg-slate-50" @click="emit('open', r.admissionId, 'flags')">
+          <button type="button" class="list-row space-y-1" @click="emit('open', r.admissionId, 'flags')">
             <div class="flex flex-wrap items-center gap-2">
               <span class="tabular rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">{{ r.bedNo }}</span>
               <span class="font-medium text-slate-800">{{ r.patientName }}</span>

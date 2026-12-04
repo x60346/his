@@ -4,7 +4,7 @@
 // 點收前照樣可以給藥（給藥列標「藥車未點收」）——不能因為少按一個鍵延誤病人用藥。
 import { computed, reactive, ref } from 'vue'
 import { AlertTriangle, PackageCheck, Truck } from 'lucide-vue-next'
-import { UBadge, UButton, UCheckbox, UDialog, UInput, USelect } from '@/components/ui'
+import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, USelect } from '@/components/ui'
 import { UD_ISSUE_CAUSES, udApi, type UdCart } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
@@ -67,14 +67,14 @@ async function onReport() {
       </li>
     </ul>
   </section>
-  <section v-if="issues.length" class="mb-4 rounded-md border border-red-200 bg-red-50/60 p-3 text-sm">
+  <UNotice tone="red" v-if="issues.length">
     <div class="mb-1 flex items-center gap-2 font-semibold text-red-800"><AlertTriangle class="h-4 w-4" />已回報藥局、處理中（{{ issues.length }} 盒）</div>
     <ul class="space-y-0.5 text-xs text-red-900">
       <li v-for="i in issues" :key="`${i.dispenseId}|${i.admissionId}`">
         <span class="tabular font-semibold">{{ i.bedNo }}</span> {{ i.patientName }}・{{ i.no }}：<UBadge tone="red">{{ i.cause }}</UBadge> {{ i.note }}（{{ i.reportedByName }} {{ md(i.reportedAt) }}）
       </li>
     </ul>
-  </section>
+  </UNotice>
 
   <UDialog v-model="reportOpen" title="藥盒不符" size="sm" @submit="onReport">
     <div v-if="reporting" class="space-y-3 text-sm">

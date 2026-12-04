@@ -3,7 +3,7 @@
 // 顯示最近三班（一整天），依「班」分組、最新的班在前——以前依「今天」查，小夜 23:45 寫的交班，大夜 00:15 就看不到。
 // 新增時預設「正要結束的班別」（handoverShiftOf），病人預設為清單上選取的那一位。
 import { computed, reactive, watch } from 'vue'
-import { UButton, UQueryState, USelect, UTextarea } from '@/components/ui'
+import { UButton, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { handoverShiftOf, nursingApi, shiftOf, SHIFT_ORDER, udApi, wardStockApi, type Shift, type WardPatient } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { usePhrases } from '@/composables/usePhrases'
@@ -63,7 +63,7 @@ async function submit() {
 
 <template>
   <div class="space-y-4 p-4">
-    <p v-if="udNote" class="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">交班前注意：{{ udNote }}（藥車在「本班待辦」點收、點班在「常備點班」）</p>
+    <UNotice tone="sky" v-if="udNote">交班前注意：{{ udNote }}（藥車在「本班待辦」點收、點班在「常備點班」）</UNotice>
     <div class="rounded-md border border-slate-200 bg-slate-50 p-3">
       <div class="mb-2 text-sm font-semibold text-slate-700">新增交班</div>
       <!-- 班別、病人並排，交班重點獨佔一列。以前三欄並排用 md:（看整個視窗寬），
