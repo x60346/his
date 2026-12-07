@@ -67,31 +67,31 @@ const md = (s: string) => s.slice(5, 16).replace('-', '/')
           <span class="text-slate-500">— 藥局會收回</span>
         </UNotice>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl-compact tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-3 py-1.5 text-left font-medium">品項</th>
-                <th class="px-2 text-right font-medium">基準量</th>
-                <th class="px-2 text-right font-medium">帳上</th>
-                <th class="px-2 text-right font-medium">實點</th>
-                <th class="px-3 text-left font-medium">差異原因</th>
+                <th class="text-left font-medium">品項</th>
+                <th class="text-right font-medium">基準量</th>
+                <th class="text-right font-medium">帳上</th>
+                <th class="text-right font-medium">實點</th>
+                <th class="text-left font-medium">差異原因</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="r in view.rows" :key="r.drugId" :class="diffOf(r.drugId, r.onHand) ? 'bg-amber-50/60' : ''">
-                <td class="px-3 py-1.5">
+                <td>
                   <span class="font-medium text-slate-800">{{ r.drugName }}</span>
                   <UBadge v-if="r.controlled" tone="red" class="ml-1">管制 {{ r.controlled }} 級</UBadge>
                   <UBadge v-if="r.below" tone="yellow" class="ml-1">低於基準量</UBadge>
                   <UBadge v-if="!r.par" tone="gray" class="ml-1">已不在常備清單</UBadge>
                 </td>
-                <td class="px-2 text-right text-slate-500">{{ r.par || '—' }}</td>
-                <td class="px-2 text-right">{{ r.onHand }} <span class="text-xs text-slate-400">{{ r.unit }}</span></td>
-                <td class="px-2 text-right">
+                <td class="text-right text-slate-500">{{ r.par || '—' }}</td>
+                <td class="text-right">{{ r.onHand }} <span class="text-xs text-slate-400">{{ r.unit }}</span></td>
+                <td class="text-right">
                   <input v-model.number="counted[r.drugId]" type="number" min="0" step="1" class="form-control w-20 text-right" :aria-label="`${r.drugName} 實點`" />
                   <div v-if="save.fieldErrors.value[`counted.${r.drugId}`]" class="text-xs text-red-600">{{ save.fieldErrors.value[`counted.${r.drugId}`] }}</div>
                 </td>
-                <td class="px-3 py-1.5">
+                <td>
                   <template v-if="diffOf(r.drugId, r.onHand)">
                     <span :class="['mr-2 text-xs font-semibold', diffOf(r.drugId, r.onHand) < 0 ? 'text-red-700' : 'text-sky-700']">{{ diffOf(r.drugId, r.onHand) > 0 ? '+' : '' }}{{ diffOf(r.drugId, r.onHand) }}</span>
                     <input v-model="reasons[r.drugId]" type="text" placeholder="例：破損、找不到、上一班給藥未登打" :class="['form-control form-control-sm w-56', save.fieldErrors.value[`reason.${r.drugId}`] && 'form-control-error']" :aria-label="`${r.drugName} 差異原因`" />

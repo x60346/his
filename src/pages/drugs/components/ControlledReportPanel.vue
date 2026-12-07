@@ -55,35 +55,35 @@ function exportCsv() {
           <div class="mt-1 text-xs text-slate-500">各地點的收入、支出含院內撥補；全院合計不含院內撥補（只是換地點）。殘餘量銷毀已含在支出的整支裡，不另扣結存。</div>
         </div>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl-compact tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-3 py-1.5 text-left font-medium">藥品</th>
-                <th class="px-2 text-left font-medium">地點</th>
-                <th class="px-2 text-right font-medium">期初</th>
-                <th class="px-2 text-right font-medium">收入</th>
-                <th class="px-2 text-right font-medium">支出</th>
-                <th class="px-2 text-right font-medium">殘餘量銷毀</th>
-                <th class="px-3 text-right font-medium">期末</th>
+                <th class="text-left font-medium">藥品</th>
+                <th class="text-left font-medium">地點</th>
+                <th class="text-right font-medium">期初</th>
+                <th class="text-right font-medium">收入</th>
+                <th class="text-right font-medium">支出</th>
+                <th class="text-right font-medium">殘餘量銷毀</th>
+                <th class="text-right font-medium">期末</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="(r, i) in data.rows" :key="i" :class="!r.locationId && 'bg-slate-50 font-semibold'">
-                <td class="px-3 py-1.5">
+                <td>
                   <!-- 同一種藥只在第一列寫藥名 -->
                   <template v-if="i === 0 || data.rows[i - 1].drugId !== r.drugId">
                     <div class="whitespace-nowrap font-medium text-slate-800">{{ r.drugName }}</div>
                     <div class="whitespace-nowrap text-xs font-normal text-slate-500">{{ r.nameZh }}・{{ r.spec }}・{{ CONTROLLED_LEVEL_LABEL[r.controlled] }}（{{ r.unit }}）</div>
                   </template>
                 </td>
-                <td class="whitespace-nowrap px-2 text-xs">{{ r.locationName }}</td>
-                <td class="px-2 text-right">{{ r.opening }}</td>
-                <td class="px-2 text-right text-emerald-700">{{ r.totalIn ? `+${r.totalIn}` : 0 }}</td>
-                <td class="px-2 text-right text-sky-700">{{ r.totalOut ? `−${r.totalOut}` : 0 }}</td>
-                <td class="px-2 text-right text-violet-700">{{ r.residualTotal || '' }}</td>
-                <td class="px-3 text-right font-semibold">{{ r.closing }}</td>
+                <td class="whitespace-nowrap text-xs">{{ r.locationName }}</td>
+                <td class="text-right">{{ r.opening }}</td>
+                <td class="text-right text-emerald-700">{{ r.totalIn ? `+${r.totalIn}` : 0 }}</td>
+                <td class="text-right text-sky-700">{{ r.totalOut ? `−${r.totalOut}` : 0 }}</td>
+                <td class="text-right text-violet-700">{{ r.residualTotal || '' }}</td>
+                <td class="text-right font-semibold">{{ r.closing }}</td>
               </tr>
-              <tr v-if="!data.rows.length"><td colspan="7" class="px-3 py-4 text-center text-sm text-slate-400">這段期間沒有管制藥品的帳</td></tr>
+              <tr v-if="!data.rows.length"><td colspan="7" class="py-4 text-center text-sm text-slate-400">這段期間沒有管制藥品的帳</td></tr>
             </tbody>
           </table>
         </div>

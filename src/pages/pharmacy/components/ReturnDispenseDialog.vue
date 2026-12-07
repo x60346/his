@@ -52,27 +52,27 @@ function onSubmit() {
         <UButton size="sm" variant="secondary" class="ml-auto shrink-0" @click="allLeft">全部退</UButton>
       </div>
       <div class="overflow-x-auto rounded-md border border-slate-200">
-        <table class="tabular w-full">
+        <table class="tbl-compact tabular w-full">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th class="px-3 py-1.5 text-left font-medium">品項</th>
-              <th class="px-2 text-right font-medium">發出</th>
-              <th class="px-2 text-right font-medium">已退</th>
-              <th class="px-2 text-right font-medium">這次退</th>
-              <th class="px-3 text-left font-medium">不可再用</th>
+              <th class="text-left font-medium">品項</th>
+              <th class="text-right font-medium">發出</th>
+              <th class="text-right font-medium">已退</th>
+              <th class="text-right font-medium">這次退</th>
+              <th class="text-left font-medium">不可再用</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="(it, i) in dispense.items" :key="i" :class="left(i) ? '' : 'text-slate-400'">
-              <td class="px-3 py-1.5">{{ it.drugName }}</td>
-              <td class="px-2 text-right">{{ it.qty }} <span class="text-xs text-slate-400">{{ it.unit }}</span></td>
-              <td class="px-2 text-right">{{ it.returned || '—' }}</td>
-              <td class="px-2 py-1 text-right">
+              <td>{{ it.drugName }}</td>
+              <td class="text-right">{{ it.qty }} <span class="text-xs text-slate-400">{{ it.unit }}</span></td>
+              <td class="text-right">{{ it.returned || '—' }}</td>
+              <td class="text-right">
                 <input v-if="left(i)" v-model.number="qty[i]" type="number" min="0" :max="left(i)" step="1" class="form-control ml-auto w-20 text-right" :aria-label="`${it.drugName} 這次退`" />
                 <span v-else class="text-xs">已全部退</span>
                 <div v-if="ret.fieldErrors.value[`qty.${i}`]" class="text-xs text-red-600">{{ ret.fieldErrors.value[`qty.${i}`] }}</div>
               </td>
-              <td class="px-3">
+              <td>
                 <UCheckbox v-if="left(i)" v-model="scrap[i]" :label="scrap[i] ? '報廢' : ''" :aria-label="`${it.drugName} 不可再用`" />
               </td>
             </tr>

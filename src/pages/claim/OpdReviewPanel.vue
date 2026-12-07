@@ -36,10 +36,10 @@ async function submit() {
     </div>
     <UQueryState :loading="loading && !data" :ready="!!data?.reviews.length" empty-title="這個月還沒抽樣" :error="error">
       <div v-if="data" class="space-y-3">
-        <table class="w-full rounded-md border border-slate-200 bg-white">
-          <thead class="text-xs text-slate-500"><tr><th class="px-2 py-1 text-left">醫師</th><th class="text-right">抽</th><th class="text-right">已審</th><th class="px-2 text-right">平均分數</th></tr></thead>
+        <table class="tbl-compact w-full rounded-md border border-slate-200 bg-white">
+          <thead class="text-xs text-slate-500"><tr><th class="text-left">醫師</th><th class="text-right">抽</th><th class="text-right">已審</th><th class="text-right">平均分數</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="d in data.byDoctor" :key="d.doctorName"><td class="px-2 py-1">{{ d.doctorName }}</td><td class="tabular text-right">{{ d.count }}</td><td class="tabular text-right">{{ d.done }}</td><td class="tabular px-2 text-right" :class="d.avg !== null && d.avg < 80 ? 'font-semibold text-red-700' : ''">{{ d.avg ?? '—' }}</td></tr>
+            <tr v-for="d in data.byDoctor" :key="d.doctorName"><td>{{ d.doctorName }}</td><td class="tabular text-right">{{ d.count }}</td><td class="tabular text-right">{{ d.done }}</td><td class="tabular text-right" :class="d.avg !== null && d.avg < 80 ? 'font-semibold text-red-700' : ''">{{ d.avg ?? '—' }}</td></tr>
           </tbody>
         </table>
         <ul class="space-y-2">

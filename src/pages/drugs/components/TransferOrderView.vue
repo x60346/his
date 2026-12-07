@@ -157,19 +157,19 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
           </div>
         </UNotice>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
-            <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left font-medium">藥品</th><th class="px-2 text-right font-medium">請領數量</th><th></th></tr></thead>
+          <table class="tbl tabular w-full text-sm">
+            <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left font-medium">藥品</th><th class="text-right font-medium">請領數量</th><th></th></tr></thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="(l, i) in form.lines" :key="i">
-                <td class="min-w-56 px-3 py-1.5">
+                <td class="min-w-56">
                   <USelect v-model="l.drugId" :options="drugOptions" placeholder="選擇藥品" :aria-label="`第 ${i + 1} 項藥品`" />
                   <div v-if="l.restockId" class="mt-0.5 text-xs text-sky-700">補貨申請（病人在等）</div>
                   <div v-if="request.fieldErrors.value[`line-${i}`]" class="text-xs text-red-600">{{ request.fieldErrors.value[`line-${i}`] }}</div>
                 </td>
-                <td class="whitespace-nowrap px-2 text-right"><input v-model.number="l.qty" type="number" min="1" step="1" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項請領數量`" /></td>
-                <td class="px-2 text-right"><UButton size="sm" variant="ghost" :icon="Trash2" :aria-label="`刪除第 ${i + 1} 項`" @click="form.lines.splice(i, 1)" /></td>
+                <td class="whitespace-nowrap text-right"><input v-model.number="l.qty" type="number" min="1" step="1" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項請領數量`" /></td>
+                <td class="text-right"><UButton size="sm" variant="ghost" :icon="Trash2" :aria-label="`刪除第 ${i + 1} 項`" @click="form.lines.splice(i, 1)" /></td>
               </tr>
-              <tr v-if="!form.lines.length"><td colspan="3" class="px-3 py-4 text-center text-sm text-slate-400">從需求清單勾選，或按「加品項」</td></tr>
+              <tr v-if="!form.lines.length"><td colspan="3" class="py-4 text-center text-sm text-slate-400">從需求清單勾選，或按「加品項」</td></tr>
             </tbody>
           </table>
         </div>
@@ -202,33 +202,33 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
         </header>
 
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-3 py-1.5 text-left font-medium">藥品</th>
-                <th class="px-2 text-right font-medium">{{ tr.kind === 'return' ? '退回' : '請領' }}</th>
-                <th v-if="tr.status === 'requested' && tr.kind !== 'return'" class="px-2 text-right font-medium">藥庫可用</th>
-                <th v-if="tr.kind !== 'return'" class="px-2 text-right font-medium">{{ tr.status === 'requested' ? '實撥' : '撥發' }}</th>
-                <th v-if="isOpenReturn" class="px-3 text-left font-medium">批號（效期）・申請 → 同意收<template v-if="tr.status === 'approved'">・藥局現有</template></th>
-                <th v-else-if="tr.status !== 'requested'" class="px-3 text-left font-medium">批號（效期）・{{ tr.status === 'issued' ? '實收' : '已收' }}</th>
+                <th class="text-left font-medium">藥品</th>
+                <th class="text-right font-medium">{{ tr.kind === 'return' ? '退回' : '請領' }}</th>
+                <th v-if="tr.status === 'requested' && tr.kind !== 'return'" class="text-right font-medium">藥庫可用</th>
+                <th v-if="tr.kind !== 'return'" class="text-right font-medium">{{ tr.status === 'requested' ? '實撥' : '撥發' }}</th>
+                <th v-if="isOpenReturn" class="text-left font-medium">批號（效期）・申請 → 同意收<template v-if="tr.status === 'approved'">・藥局現有</template></th>
+                <th v-else-if="tr.status !== 'requested'" class="text-left font-medium">批號（效期）・{{ tr.status === 'issued' ? '實收' : '已收' }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="l in tr.lines" :key="l.id" :class="[(l.shortQty || (l.issuedQty !== undefined && l.issuedQty < l.qty)) && 'bg-amber-50/60']">
-                <td class="px-3 py-1.5">
+                <td>
                   <div class="font-medium text-slate-800">{{ l.drugName }}</div>
                   <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="l.restockId">・補貨申請</template></div>
                 </td>
-                <td class="px-2 text-right">{{ l.qty }} <span class="text-xs text-slate-400">{{ l.unit }}</span></td>
-                <td v-if="tr.status === 'requested' && tr.kind !== 'return'" class="px-2 text-right text-slate-600">{{ l.available ?? '盤點中' }}</td>
-                <td v-if="tr.kind !== 'return'" class="whitespace-nowrap px-2 text-right">
+                <td class="text-right">{{ l.qty }} <span class="text-xs text-slate-400">{{ l.unit }}</span></td>
+                <td v-if="tr.status === 'requested' && tr.kind !== 'return'" class="text-right text-slate-600">{{ l.available ?? '盤點中' }}</td>
+                <td v-if="tr.kind !== 'return'" class="whitespace-nowrap text-right">
                   <template v-if="tr.status === 'requested' && isWarehouse">
                     <input v-model.number="issueQty[l.id]" type="number" min="0" step="1" class="form-control w-20 text-right" :aria-label="`${l.drugName} 實撥數量`" />
                     <div v-if="err(`issue-${l.id}`)" class="text-xs text-red-600">{{ err(`issue-${l.id}`) }}</div>
                   </template>
                   <span v-else>{{ l.issuedQty ?? '' }}</span>
                 </td>
-                <td v-if="isOpenReturn" class="px-3 py-1.5">
+                <td v-if="isOpenReturn">
                   <div v-for="(x, k) in l.lots ?? []" :key="x.lotNo" class="flex flex-wrap items-center gap-2 text-xs">
                     <span class="min-w-[10.5rem] whitespace-nowrap text-slate-700">{{ x.lotNo }}（{{ x.expiry }}）</span>
                     <span class="text-slate-500">申請 {{ x.requestedQty ?? x.qty }}</span>
@@ -249,7 +249,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
                   </template>
                   <p v-if="l.declineReason" class="text-xs text-amber-800">少收：{{ l.declineReason }}</p>
                 </td>
-                <td v-else-if="tr.status !== 'requested'" class="px-3 py-1.5">
+                <td v-else-if="tr.status !== 'requested'">
                   <div v-for="(x, k) in l.lots ?? []" :key="x.lotNo" class="flex items-center gap-2 text-xs">
                     <span class="min-w-[10.5rem] whitespace-nowrap text-slate-700">{{ x.lotNo }}（{{ x.expiry }}）</span>
                     <template v-if="tr.status === 'issued' && isPharmacist && recv[l.id]">

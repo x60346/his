@@ -89,23 +89,23 @@ const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '')
         <UQueryState :loading="pLoading" :ready="!!prices && !pLoading" :error="pricesError">
           <p v-if="!prices?.length" class="text-sm text-slate-400">還沒有向這家採購過（核准訂購過的才算；草稿、待核准、取消的不算）</p>
           <div v-else class="overflow-x-auto rounded-md border border-slate-200">
-            <table class="tabular w-full text-sm">
+            <table class="tbl-compact tabular w-full text-sm">
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
                 <tr>
-                  <th class="px-3 py-1.5 text-left font-medium">藥品</th>
-                  <th class="px-2 text-right font-medium">最近進價</th>
-                  <th class="px-2 text-left font-medium">日期・單號</th>
-                  <th class="px-2 text-right font-medium">買過</th>
-                  <th class="px-3 text-left font-medium">其他供應商最近</th>
+                  <th class="text-left font-medium">藥品</th>
+                  <th class="text-right font-medium">最近進價</th>
+                  <th class="text-left font-medium">日期・單號</th>
+                  <th class="text-right font-medium">買過</th>
+                  <th class="text-left font-medium">其他供應商最近</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="p in prices" :key="p.drugId">
-                  <td class="px-3 py-1.5 font-medium text-slate-800">{{ p.drugName }}</td>
-                  <td class="whitespace-nowrap px-2 text-right">{{ p.unitCost }} 元<span class="text-xs text-slate-400">／{{ p.unit }}</span></td>
-                  <td class="whitespace-nowrap px-2 text-xs text-slate-500">{{ md(p.date) }}・{{ p.poNo }}</td>
-                  <td class="whitespace-nowrap px-2 text-right text-slate-600">{{ p.times }} 次</td>
-                  <td class="px-3 text-xs">
+                  <td class="font-medium text-slate-800">{{ p.drugName }}</td>
+                  <td class="whitespace-nowrap text-right">{{ p.unitCost }} 元<span class="text-xs text-slate-400">／{{ p.unit }}</span></td>
+                  <td class="whitespace-nowrap text-xs text-slate-500">{{ md(p.date) }}・{{ p.poNo }}</td>
+                  <td class="whitespace-nowrap text-right text-slate-600">{{ p.times }} 次</td>
+                  <td class="text-xs">
                     <template v-if="p.other">
                       <span :class="p.other.unitCost < p.unitCost ? 'font-medium text-amber-700' : 'text-slate-500'">{{ p.other.unitCost }} 元</span>
                       <span class="text-slate-400">（{{ p.other.supplier }}・{{ md(p.other.date) }}）</span>

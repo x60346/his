@@ -160,10 +160,10 @@ function openSheet(id: string) {
               <UBadge v-if="g.allergies.length" tone="red">過敏：{{ g.allergies.join('、') }}</UBadge>
               <UButton size="sm" variant="secondary" class="ml-auto" :icon="PillBottle" :loading="run.pending.value" @click="dispense(sec.kind, [g])">調劑</UButton>
             </div>
-            <div class="overflow-x-auto"><table class="tabular w-full text-sm">
+            <div class="overflow-x-auto"><table class="tbl tabular w-full text-sm">
               <tbody>
                 <tr v-for="l in g.lines" :key="l.orderId" class="border-t border-slate-100 align-top">
-                  <td class="px-4 py-2">
+                  <td>
                     <div class="flex flex-wrap items-center gap-1 font-medium text-slate-800">
                       {{ l.drugName }}
                       <UBadge v-if="l.highAlert" tone="purple">高警訊</UBadge>
@@ -175,11 +175,11 @@ function openSheet(id: string) {
                     </div>
                     <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}</div>
                   </td>
-                  <td class="px-3 py-2 text-slate-700">
+                  <td class="text-slate-700">
                     每次 {{ l.dose }} {{ l.doseUnit }}・{{ l.freqLabel }}・{{ l.route }}
                     <div class="text-xs text-slate-500">{{ l.times.map((t) => t.slice(6)).join('、') }}（{{ l.marIds.length }} 劑）</div>
                   </td>
-                  <td class="w-44 px-3 py-2 text-right">
+                  <td class="w-44 text-right">
                     <template v-if="l.perDose">
                       <span class="text-base font-semibold">{{ l.qty }}</span> {{ l.unit }}
                     </template>
@@ -269,28 +269,28 @@ function openSheet(id: string) {
         <UCard :padded="false">
           <template #title><span class="text-sm font-semibold text-slate-800">最近的調劑</span></template>
           <UEmpty v-if="!w.recent.length" title="還沒有調劑紀錄" class="py-6" />
-          <div v-else class="overflow-x-auto"><table class="tabular w-full text-sm">
+          <div v-else class="overflow-x-auto"><table class="tbl tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-4 py-2 text-left">單號</th>
-                <th class="px-3 py-2 text-left">類別</th>
-                <th class="px-3 py-2 text-left">時間</th>
-                <th class="px-3 py-2 text-left">藥師</th>
-                <th class="px-3 py-2 text-right">已核對／病人／項目</th>
-                <th class="px-3 py-2 text-right">已退回</th>
-                <th class="px-3 py-2"></th>
+                <th class="text-left">單號</th>
+                <th class="text-left">類別</th>
+                <th class="text-left">時間</th>
+                <th class="text-left">藥師</th>
+                <th class="text-right">已核對／病人／項目</th>
+                <th class="text-right">已退回</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="u in w.recent" :key="u.id" class="border-t border-slate-100">
-                <td class="px-4 py-2 font-medium text-slate-800">{{ u.no }}</td>
-                <td class="px-3 py-2"><UBadge :tone="u.kind === 'daily' ? 'blue' : 'yellow'">{{ u.kind === 'daily' ? '每日調劑' : '補調劑' }}</UBadge></td>
-                <td class="px-3 py-2 text-slate-600">{{ u.dispensedAt.slice(5, 16).replace('-', '/') }}</td>
-                <td class="px-3 py-2 text-slate-600">{{ u.dispensedByName }}</td>
-                <td class="px-3 py-2 text-right">{{ u.verified }}／{{ u.patients }}／{{ u.lines }}</td>
-                <td class="px-3 py-2 text-right text-slate-500">{{ u.returned || '—' }}</td>
+                <td class="font-medium text-slate-800">{{ u.no }}</td>
+                <td><UBadge :tone="u.kind === 'daily' ? 'blue' : 'yellow'">{{ u.kind === 'daily' ? '每日調劑' : '補調劑' }}</UBadge></td>
+                <td class="text-slate-600">{{ u.dispensedAt.slice(5, 16).replace('-', '/') }}</td>
+                <td class="text-slate-600">{{ u.dispensedByName }}</td>
+                <td class="text-right">{{ u.verified }}／{{ u.patients }}／{{ u.lines }}</td>
+                <td class="text-right text-slate-500">{{ u.returned || '—' }}</td>
                 <!-- 藥車簽收單：核對送出後印，隨藥車送到病房 -->
-                <td class="px-3 py-2 text-right"><UButton v-if="u.verified" size="sm" variant="ghost" :icon="Printer" class="whitespace-nowrap" @click="openSheet(u.id)">簽收單</UButton></td>
+                <td class="text-right"><UButton v-if="u.verified" size="sm" variant="ghost" :icon="Printer" class="whitespace-nowrap" @click="openSheet(u.id)">簽收單</UButton></td>
               </tr>
             </tbody>
           </table></div>

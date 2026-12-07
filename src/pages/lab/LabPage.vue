@@ -186,35 +186,35 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
       <!-- 細菌培養：結構化登打（檢體、菌種、藥敏）與報告 -->
       <CultureForm v-if="isCulture && item && !blocked(item)" :item-key="item.key" @done="onCultureDone" />
       <div v-else-if="report?.culture" class="px-4 pt-3"><CultureView :culture="report.culture" /></div>
-      <table v-if="!isCulture" class="tabular mt-2 w-full text-sm">
+      <table v-if="!isCulture" class="tbl-compact tabular mt-2 w-full text-sm">
         <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
           <tr>
-            <th class="px-4 py-1.5 text-left font-medium">項目</th>
-            <th class="px-2 text-left font-medium">結果</th>
-            <th class="px-2 text-left font-medium">判讀</th>
-            <th class="px-2 text-left font-medium">單位</th>
-            <th class="px-4 text-left font-medium">參考範圍</th>
+            <th class="text-left font-medium">項目</th>
+            <th class="text-left font-medium">結果</th>
+            <th class="text-left font-medium">判讀</th>
+            <th class="text-left font-medium">單位</th>
+            <th class="text-left font-medium">參考範圍</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           <tr v-for="d in defs" :key="d.code">
-            <td class="whitespace-nowrap px-4 py-2"><div class="font-medium text-slate-800">{{ d.name }}</div><div class="text-xs text-slate-500">{{ d.code }}</div></td>
-            <td class="w-40 px-2 py-2">
+            <td class="whitespace-nowrap"><div class="font-medium text-slate-800">{{ d.name }}</div><div class="text-xs text-slate-500">{{ d.code }}</div></td>
+            <td class="w-40">
               <template v-if="editable">
                 <USelect v-if="d.options" v-model="values[d.code]" :aria-label="d.name" placeholder="請選擇" :options="d.options.map((o) => ({ label: o, value: o }))" :error="errors[d.code]" />
                 <UInput v-else v-model="values[d.code]" :aria-label="d.name" inputmode="decimal" :error="errors[d.code]" />
               </template>
               <span v-else :class="flagTone(shown[d.code].flag, shown[d.code].critical)">{{ shown[d.code].value }}</span>
             </td>
-            <td class="whitespace-nowrap px-2 py-2">
+            <td class="whitespace-nowrap">
               <span v-if="shown[d.code].error" class="text-xs text-red-600">{{ shown[d.code].error }}</span>
               <template v-else-if="shown[d.code].text">
                 <span :class="flagTone(shown[d.code].flag, shown[d.code].critical)">{{ shown[d.code].text }}</span>
                 <UBadge v-if="shown[d.code].critical" tone="red" class="ml-1">危急</UBadge>
               </template>
             </td>
-            <td class="whitespace-nowrap px-2 py-2 text-xs text-slate-500">{{ d.unit }}</td>
-            <td class="whitespace-nowrap px-4 py-2 text-xs text-slate-500">{{ d.ref }}</td>
+            <td class="whitespace-nowrap text-xs text-slate-500">{{ d.unit }}</td>
+            <td class="whitespace-nowrap text-xs text-slate-500">{{ d.ref }}</td>
           </tr>
         </tbody>
       </table>

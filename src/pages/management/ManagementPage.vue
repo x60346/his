@@ -35,14 +35,14 @@ function exportXlsx() {
         <p v-if="!r.current.hasData" class="text-sm text-slate-500">這個月沒有資料（示範資料只有最近 2 年）。</p>
         <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
           <UCard v-for="g in groups" :key="g" :title="g" :padded="false">
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="tbl w-full text-sm">
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-                <tr><th class="px-3 py-1.5 text-left">指標</th><th class="px-3 py-1.5 text-right">{{ shortMonth(r.month) }}</th><th class="px-3 py-1.5 text-right">比上月</th><th class="px-3 py-1.5 text-right">比去年同月</th></tr>
+                <tr><th class="text-left">指標</th><th class="text-right">{{ shortMonth(r.month) }}</th><th class="text-right">比上月</th><th class="text-right">比去年同月</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="k in MGMT_KPIS.filter((x) => x.group === g)" :key="k.key">
-                  <td class="min-w-[8.5rem] px-3 py-1.5 text-slate-700">{{ k.label }}</td>
-                  <td class="tabular whitespace-nowrap px-3 py-1.5 text-right font-semibold text-slate-800">{{ mgmtValueText(r.current[k.key], k.unit) }}<span v-if="r.current[k.key] !== null && k.unit !== '%'" class="ml-0.5 text-xs font-normal text-slate-400">{{ k.unit }}</span></td>
+                  <td class="min-w-[8.5rem] text-slate-700">{{ k.label }}</td>
+                  <td class="tabular whitespace-nowrap text-right font-semibold text-slate-800">{{ mgmtValueText(r.current[k.key], k.unit) }}<span v-if="r.current[k.key] !== null && k.unit !== '%'" class="ml-0.5 text-xs font-normal text-slate-400">{{ k.unit }}</span></td>
                   <td :class="['tabular whitespace-nowrap px-3 py-1.5 text-right text-xs', changeTone(mgmtChangeText(r.current[k.key], r.prev[k.key], k.unit))]" :title="`上月 ${mgmtValueText(r.prev[k.key], k.unit)}`">{{ mgmtChangeText(r.current[k.key], r.prev[k.key], k.unit) }}</td>
                   <td :class="['tabular whitespace-nowrap px-3 py-1.5 text-right text-xs', changeTone(mgmtChangeText(r.current[k.key], r.lastYear[k.key], k.unit))]" :title="`去年同月 ${mgmtValueText(r.lastYear[k.key], k.unit)}`">{{ mgmtChangeText(r.current[k.key], r.lastYear[k.key], k.unit) }}</td>
                 </tr>
@@ -63,38 +63,38 @@ function exportXlsx() {
 
         <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
           <UCard title="門診科別" :padded="false">
-            <div class="overflow-x-auto"><table class="w-full text-sm">
-              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left">科別</th><th class="px-3 py-1.5 text-right">人次</th><th class="px-3 py-1.5 text-right">初診</th><th class="px-3 py-1.5 text-right">占比</th></tr></thead>
+            <div class="overflow-x-auto"><table class="tbl w-full text-sm">
+              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">科別</th><th class="text-right">人次</th><th class="text-right">初診</th><th class="text-right">占比</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="d in r.opdByDept" :key="d.deptName"><td class="px-3 py-1.5">{{ d.deptName }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.visits }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.first }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.share.toFixed(1) }}%</td></tr>
-                <tr v-if="!r.opdByDept.length"><td colspan="4" class="px-3 py-4 text-center text-slate-400">—</td></tr>
+                <tr v-for="d in r.opdByDept" :key="d.deptName"><td>{{ d.deptName }}</td><td class="tabular text-right">{{ d.visits }}</td><td class="tabular text-right">{{ d.first }}</td><td class="tabular text-right">{{ d.share.toFixed(1) }}%</td></tr>
+                <tr v-if="!r.opdByDept.length"><td colspan="4" class="py-4 text-center text-slate-400">—</td></tr>
               </tbody>
             </table></div>
           </UCard>
           <UCard title="門診醫師" :padded="false">
-            <div class="overflow-x-auto"><table class="w-full text-sm">
-              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left">醫師</th><th class="px-3 py-1.5 text-left">科別</th><th class="px-3 py-1.5 text-right">人次</th></tr></thead>
+            <div class="overflow-x-auto"><table class="tbl w-full text-sm">
+              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">醫師</th><th class="text-left">科別</th><th class="text-right">人次</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="d in r.opdByDoctor" :key="d.doctorName + d.deptName"><td class="px-3 py-1.5">{{ d.doctorName }}</td><td class="px-3 py-1.5 text-slate-600">{{ d.deptName }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.visits }}</td></tr>
-                <tr v-if="!r.opdByDoctor.length"><td colspan="3" class="px-3 py-4 text-center text-slate-400">—</td></tr>
+                <tr v-for="d in r.opdByDoctor" :key="d.doctorName + d.deptName"><td>{{ d.doctorName }}</td><td class="text-slate-600">{{ d.deptName }}</td><td class="tabular text-right">{{ d.visits }}</td></tr>
+                <tr v-if="!r.opdByDoctor.length"><td colspan="3" class="py-4 text-center text-slate-400">—</td></tr>
               </tbody>
             </table></div>
           </UCard>
           <UCard title="住院科別" :padded="false">
-            <div class="overflow-x-auto"><table class="w-full text-sm">
-              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left">科別</th><th class="px-3 py-1.5 text-right">入院</th><th class="px-3 py-1.5 text-right">出院</th><th class="px-3 py-1.5 text-right">住院人日</th></tr></thead>
+            <div class="overflow-x-auto"><table class="tbl w-full text-sm">
+              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">科別</th><th class="text-right">入院</th><th class="text-right">出院</th><th class="text-right">住院人日</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="d in r.ipdByDept" :key="d.deptName"><td class="px-3 py-1.5">{{ d.deptName }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.admissions }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.discharges }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.patientDays }}</td></tr>
-                <tr v-if="!r.ipdByDept.length"><td colspan="4" class="px-3 py-4 text-center text-slate-400">—</td></tr>
+                <tr v-for="d in r.ipdByDept" :key="d.deptName"><td>{{ d.deptName }}</td><td class="tabular text-right">{{ d.admissions }}</td><td class="tabular text-right">{{ d.discharges }}</td><td class="tabular text-right">{{ d.patientDays }}</td></tr>
+                <tr v-if="!r.ipdByDept.length"><td colspan="4" class="py-4 text-center text-slate-400">—</td></tr>
               </tbody>
             </table></div>
           </UCard>
           <UCard :title="`DRG 盈虧（本月出院${r.drg.exempt ? `；不適用 DRG ${r.drg.exempt} 筆` : ''}）`" :padded="false">
-            <div class="overflow-x-auto"><table class="w-full text-sm">
-              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-1.5 text-left">DRG</th><th class="px-3 py-1.5 text-right">權重</th><th class="px-3 py-1.5 text-right">筆數</th><th class="px-3 py-1.5 text-right">平均住院日</th><th class="px-3 py-1.5 text-right">實際點數</th><th class="px-3 py-1.5 text-right">給付點數</th><th class="px-3 py-1.5 text-right">盈虧</th></tr></thead>
+            <div class="overflow-x-auto"><table class="tbl w-full text-sm">
+              <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">DRG</th><th class="text-right">權重</th><th class="text-right">筆數</th><th class="text-right">平均住院日</th><th class="text-right">實際點數</th><th class="text-right">給付點數</th><th class="text-right">盈虧</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="d in r.drg.rows" :key="d.code"><td class="min-w-[12rem] px-3 py-1.5"><b class="tabular">{{ d.code }}</b> <span class="text-xs text-slate-600">{{ d.name }}</span></td><td class="tabular px-3 py-1.5 text-right">{{ d.weight.toFixed(2) }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.count }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.alos }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.actual.toLocaleString('zh-TW') }}</td><td class="tabular px-3 py-1.5 text-right">{{ d.pay.toLocaleString('zh-TW') }}</td><td class="tabular px-3 py-1.5 text-right" :class="d.diff < 0 ? 'text-red-700' : 'text-emerald-700'">{{ d.diff >= 0 ? '+' : '' }}{{ d.diff.toLocaleString('zh-TW') }}</td></tr>
-                <tr v-if="!r.drg.rows.length"><td colspan="7" class="px-3 py-4 text-center text-slate-400">—</td></tr>
+                <tr v-for="d in r.drg.rows" :key="d.code"><td class="min-w-[12rem]"><b class="tabular">{{ d.code }}</b> <span class="text-xs text-slate-600">{{ d.name }}</span></td><td class="tabular text-right">{{ d.weight.toFixed(2) }}</td><td class="tabular text-right">{{ d.count }}</td><td class="tabular text-right">{{ d.alos }}</td><td class="tabular text-right">{{ d.actual.toLocaleString('zh-TW') }}</td><td class="tabular text-right">{{ d.pay.toLocaleString('zh-TW') }}</td><td class="tabular text-right" :class="d.diff < 0 ? 'text-red-700' : 'text-emerald-700'">{{ d.diff >= 0 ? '+' : '' }}{{ d.diff.toLocaleString('zh-TW') }}</td></tr>
+                <tr v-if="!r.drg.rows.length"><td colspan="7" class="py-4 text-center text-slate-400">—</td></tr>
               </tbody>
             </table></div>
           </UCard>

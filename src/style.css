@@ -46,6 +46,22 @@
   .list-row-active:hover {
     @apply bg-brand-50;
   }
+  /*
+   * 手寫表格（UTable 以外）的儲存格內距，只有兩種：
+   *   .tbl         一般（和 UTable dense 一樣：左右 px-3，表頭 py-2、內容 py-1.5）
+   *   .tbl-compact 欄多、放在卡片或對話框裡（px-2 py-1）
+   * 個別儲存格要不同（時段格 px-1、空白列 py-6）直接加 utility，會蓋過這裡；列印表單與排班格子另有版面，不用這兩個
+   */
+  .tbl th {
+    @apply px-3 py-2;
+  }
+  .tbl td {
+    @apply px-3 py-1.5;
+  }
+  .tbl-compact th,
+  .tbl-compact td {
+    @apply px-2 py-1;
+  }
   /* 文字連結（RouterLink、a） */
   .link {
     @apply text-brand-700 hover:underline;

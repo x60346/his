@@ -170,13 +170,13 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
         </UNotice>
 
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl-compact tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-              <tr><th class="px-3 py-1.5 text-left font-medium">藥品</th><th class="px-2 text-right font-medium">數量</th><th class="px-2 text-right font-medium">進價（元）</th><th class="px-2 text-right font-medium">金額</th><th></th></tr>
+              <tr><th class="text-left font-medium">藥品</th><th class="text-right font-medium">數量</th><th class="text-right font-medium">進價（元）</th><th class="text-right font-medium">金額</th><th></th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="(l, i) in form.lines" :key="i">
-                <td class="min-w-56 px-3 py-1.5">
+                <td class="min-w-56">
                   <USelect v-model="l.drugId" :options="drugOptions" placeholder="選擇藥品" :aria-label="`第 ${i + 1} 項藥品`" />
                   <div v-if="l.restockId" class="mt-0.5 text-xs text-sky-700">由補貨申請帶入</div>
                   <div v-if="priceOf(l.drugId)" class="mt-0.5 text-xs text-slate-500">
@@ -184,12 +184,12 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
                   </div>
                   <div v-if="save.fieldErrors.value[`line-${i}`]" class="text-xs text-red-600">{{ save.fieldErrors.value[`line-${i}`] }}</div>
                 </td>
-                <td class="whitespace-nowrap px-2 text-right"><input v-model.number="l.qty" type="number" min="1" step="1" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項數量`" /> <span class="text-xs text-slate-400">{{ unitOf(l.drugId) }}</span></td>
-                <td class="px-2 text-right"><input v-model.number="l.unitCost" type="number" min="0" step="0.01" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項進價`" /></td>
-                <td class="px-2 text-right text-slate-600">{{ Math.round((l.qty ?? 0) * (l.unitCost ?? 0)).toLocaleString() }}</td>
-                <td class="px-2 text-right"><UButton size="sm" variant="ghost" :icon="Trash2" :aria-label="`刪除第 ${i + 1} 項`" @click="form.lines.splice(i, 1)" /></td>
+                <td class="whitespace-nowrap text-right"><input v-model.number="l.qty" type="number" min="1" step="1" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項數量`" /> <span class="text-xs text-slate-400">{{ unitOf(l.drugId) }}</span></td>
+                <td class="text-right"><input v-model.number="l.unitCost" type="number" min="0" step="0.01" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項進價`" /></td>
+                <td class="text-right text-slate-600">{{ Math.round((l.qty ?? 0) * (l.unitCost ?? 0)).toLocaleString() }}</td>
+                <td class="text-right"><UButton size="sm" variant="ghost" :icon="Trash2" :aria-label="`刪除第 ${i + 1} 項`" @click="form.lines.splice(i, 1)" /></td>
               </tr>
-              <tr v-if="!form.lines.length"><td colspan="5" class="px-3 py-4 text-center text-sm text-slate-400">從上方需求清單勾選，或按「加品項」</td></tr>
+              <tr v-if="!form.lines.length"><td colspan="5" class="py-4 text-center text-sm text-slate-400">從上方需求清單勾選，或按「加品項」</td></tr>
             </tbody>
           </table>
         </div>
@@ -206,21 +206,21 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
       <template v-else-if="po">
         <p class="text-sm text-slate-700">供應商：<b>{{ po.supplier }}</b><template v-if="po.expectedDate">・預計到貨 {{ po.expectedDate }}</template><template v-if="po.note">・{{ po.note }}</template></p>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl-compact tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-              <tr><th class="px-3 py-1.5 text-left font-medium">藥品</th><th class="px-2 text-right font-medium">訂購</th><th class="px-2 text-right font-medium">已到</th><th class="px-2 text-right font-medium">進價</th><th class="px-2 text-right font-medium">金額</th><th></th></tr>
+              <tr><th class="text-left font-medium">藥品</th><th class="text-right font-medium">訂購</th><th class="text-right font-medium">已到</th><th class="text-right font-medium">進價</th><th class="text-right font-medium">金額</th><th></th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="l in po.lines" :key="l.id">
-                <td class="px-3 py-1.5">
+                <td>
                   <div class="font-medium text-slate-800">{{ l.drugName }}</div>
                   <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="l.restockId">・補貨申請</template></div>
                 </td>
-                <td class="px-2 text-right">{{ l.qty }} <span class="text-xs text-slate-400">{{ l.unit }}</span></td>
+                <td class="text-right">{{ l.qty }} <span class="text-xs text-slate-400">{{ l.unit }}</span></td>
                 <td :class="['px-2 text-right', l.remaining ? 'text-slate-600' : 'font-medium text-emerald-700']">{{ l.receivedQty }}</td>
-                <td class="px-2 text-right text-slate-600">{{ l.unitCost }}</td>
-                <td class="px-2 text-right text-slate-600">{{ Math.round(l.amount).toLocaleString() }}</td>
-                <td class="px-2 text-right">
+                <td class="text-right text-slate-600">{{ l.unitCost }}</td>
+                <td class="text-right text-slate-600">{{ Math.round(l.amount).toLocaleString() }}</td>
+                <td class="text-right">
                   <UButton v-if="po.status === 'ordered' && l.remaining && role === 'pharmacist'" size="sm" :icon="PackageCheck" @click="startReceive(l)">到貨入庫</UButton>
                   <UBadge v-else-if="!l.remaining" tone="green">到齊</UBadge>
                 </td>

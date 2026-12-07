@@ -165,29 +165,29 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
       </header>
 
       <div class="overflow-x-auto rounded-md border border-slate-200">
-        <table class="tabular w-full text-sm">
+        <table class="tbl-compact tabular w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th class="px-3 py-1.5 text-left font-medium">藥品</th>
-              <th class="px-2 text-left font-medium">批號</th>
-              <th class="px-2 text-left font-medium">效期</th>
-              <th v-if="s.revealed" class="px-2 text-right font-medium">帳上</th>
-              <th class="px-2 text-right font-medium">實點</th>
-              <th v-if="s.revealed" class="px-2 text-right font-medium">差異</th>
-              <th v-if="s.revealed" class="px-3 text-left font-medium">原因</th>
-              <th v-else class="px-3 text-left font-medium print:w-24">清點人</th>
+              <th class="text-left font-medium">藥品</th>
+              <th class="text-left font-medium">批號</th>
+              <th class="text-left font-medium">效期</th>
+              <th v-if="s.revealed" class="text-right font-medium">帳上</th>
+              <th class="text-right font-medium">實點</th>
+              <th v-if="s.revealed" class="text-right font-medium">差異</th>
+              <th v-if="s.revealed" class="text-left font-medium">原因</th>
+              <th v-else class="text-left font-medium print:w-24">清點人</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="l in s.lines" :key="l.id" :class="[(l.diff ?? 0) !== 0 && s.revealed && 'bg-amber-50/60']">
-              <td class="px-3 py-1.5">
+              <td>
                 <div class="font-medium text-slate-800">{{ l.drugName }}</div>
                 <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="!l.lotId">・<span class="text-violet-700">架上找到</span></template></div>
               </td>
-              <td class="px-2">{{ l.lotNo }}</td>
-              <td class="px-2 text-xs">{{ l.expiry }}</td>
-              <td v-if="s.revealed" class="px-2 text-right text-slate-600">{{ l.systemQty }}</td>
-              <td class="whitespace-nowrap px-2 text-right">
+              <td>{{ l.lotNo }}</td>
+              <td class="text-xs">{{ l.expiry }}</td>
+              <td v-if="s.revealed" class="text-right text-slate-600">{{ l.systemQty }}</td>
+              <td class="whitespace-nowrap text-right">
                 <template v-if="s.status === 'counting' && isPharmacist">
                   <input
                     v-model="drafts[l.id]"
@@ -207,14 +207,14 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
                 <span class="text-xs text-slate-400"> {{ l.unit }}</span>
               </td>
               <td v-if="s.revealed" :class="['px-2 text-right font-semibold', (l.diff ?? 0) > 0 ? 'text-emerald-700' : (l.diff ?? 0) < 0 ? 'text-red-600' : 'text-slate-400']">{{ diffText(l.diff) || '0' }}</td>
-              <td v-if="s.revealed" class="px-3 py-1">
+              <td v-if="s.revealed">
                 <template v-if="s.status === 'submitted' && !s.reviewBlocked && (l.diff ?? 0) !== 0">
                   <input v-model="reasons[l.id]" type="text" :aria-label="`${l.drugName} 批號 ${l.lotNo} 差異原因`" placeholder="破損、計數錯誤…" :class="['form-control w-40', post.fieldErrors.value[`reason-${l.id}`] && 'form-control-error']" />
                   <div v-if="post.fieldErrors.value[`reason-${l.id}`]" class="text-xs text-red-600">{{ post.fieldErrors.value[`reason-${l.id}`] }}</div>
                 </template>
                 <span v-else class="text-xs text-slate-600">{{ l.reason ?? '' }}</span>
               </td>
-              <td v-else class="px-3 text-xs text-slate-500">{{ l.countedByName ?? '' }}</td>
+              <td v-else class="text-xs text-slate-500">{{ l.countedByName ?? '' }}</td>
             </tr>
           </tbody>
         </table>

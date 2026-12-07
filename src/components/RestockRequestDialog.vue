@@ -6,7 +6,7 @@
 import { reactive, ref, watch } from 'vue'
 import { UButton, UDialog, UInput, UNotice, UQueryState } from '@/components/ui'
 import { inventoryApi, type RestockPlan } from '@/services'
-import { useAction } from '@/composables/useService'
+import { errorMessage, useAction } from '@/composables/useService'
 import { useWorkLocation } from '@/composables/useWorkLocation'
 
 const work = useWorkLocation()
@@ -16,20 +16,20 @@ const props = defineProps<{ drugId?: string; dispenseId?: string; pickupNo?: num
 const emit = defineEmits<{ done: [] }>()
 
 const plan = ref<RestockPlan>()
-const loadErr = ref(false)
+const loadErr = ref<string | null>(null)
 const form = reactive({ qty: undefined as number | undefined, note: '' })
 // 每次打開都重新取：建議量依「現在」的庫存、等待中的處方、已申請未到貨的量算
 watch(open, async (v) => {
   if (!v || !props.drugId) return
   plan.value = undefined
-  loadErr.value = false
+  loadErr.value = null
   save.fieldErrors.value = {}
   try {
     const p = await inventoryApi.getRestockPlan(props.drugId)
     plan.value = p
     Object.assign(form, { qty: p.suggestion.qty, note: '' })
-  } catch {
-    loadErr.value = true
+  } catch (e) {
+    loadErr.value = errorMessage(e)
   }
 })
 
@@ -49,7 +49,7 @@ const hm = (t: string) => t.slice(5, 16).replace('-', '/')
 
 <template>
   <UDialog v-model="open" @submit="submit" :title="plan?.open ? `追加補貨申請：${plan.drugName}` : `申請補貨：${plan?.drugName ?? ''}`" size="sm">
-    <UQueryState :loading="!plan && !loadErr" :ready="!!plan" empty-title="無法取得庫存資料">
+    <UQueryState :loading="!plan && !loadErr" :ready="!!plan" :error="loadErr">
       <div v-if="plan" class="space-y-3 text-sm">
         <p class="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
           {{ work.multi.value ? '申請後到「藥品庫存 → 撥補單」向藥庫請領（需求清單會列出這張申請）；門診藥局簽收後自動結案。' : '申請後到「藥品庫存 → 採購單」開單（需求清單會列出這張申請）；到貨入庫後自動結案。' }}

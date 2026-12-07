@@ -109,13 +109,13 @@ async function meeting() {
       <section v-if="c.visitsView.length" class="rounded-md border border-slate-200 p-3">
         <div class="mb-1 font-semibold text-slate-700">症狀評估（0–10，≥{{ SYMPTOM_SEVERE }} 標紅）</div>
         <div class="overflow-x-auto">
-          <table class="tabular w-full min-w-[28rem] text-xs">
-            <thead class="text-slate-500"><tr><th class="py-1 text-left font-medium">訪視</th><th v-for="s in SYMPTOMS" :key="s.key" class="px-1 text-center font-medium">{{ s.label }}</th><th class="text-left font-medium">評估與處置</th></tr></thead>
+          <table class="tbl-compact tabular w-full min-w-[28rem] text-xs">
+            <thead class="text-slate-500"><tr><th class="text-left font-medium">訪視</th><th v-for="s in SYMPTOMS" :key="s.key" class="px-1 text-center font-medium">{{ s.label }}</th><th class="text-left font-medium">評估與處置</th></tr></thead>
             <tbody>
               <tr v-for="x in c.visitsView" :key="x.id" class="border-t border-slate-100 align-top">
-                <td class="py-1">{{ hm(x.at) }}<div class="text-slate-500">{{ x.byName }}</div></td>
+                <td>{{ hm(x.at) }}<div class="text-slate-500">{{ x.byName }}</div></td>
                 <td v-for="s in SYMPTOMS" :key="s.key" :class="['px-1 py-1 text-center', x.symptoms[s.key] >= SYMPTOM_SEVERE && 'font-semibold text-red-600']">{{ x.symptoms[s.key] }}</td>
-                <td class="py-1 text-slate-700">{{ x.note }}<div v-if="x.spiritual" class="text-slate-500">靈性：{{ x.spiritual }}</div><div v-if="x.social" class="text-slate-500">社會：{{ x.social }}</div></td>
+                <td class="text-slate-700">{{ x.note }}<div v-if="x.spiritual" class="text-slate-500">靈性：{{ x.spiritual }}</div><div v-if="x.social" class="text-slate-500">社會：{{ x.social }}</div></td>
               </tr>
             </tbody>
           </table>

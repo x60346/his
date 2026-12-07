@@ -153,14 +153,14 @@ const saveIpd = useAction(ipdChargeApi.saveIpdCopay, { success: (r) => `已儲�
 
       <div class="rounded-md border border-slate-200">
         <div class="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">藥品部分負擔試算</div>
-        <table v-if="valid && settings" class="w-full text-sm">
+        <table v-if="valid && settings" class="tbl w-full text-sm">
           <thead class="whitespace-nowrap text-xs text-slate-500">
-            <tr><th class="px-3 py-1 text-left font-medium">健保藥費</th><th class="px-3 text-right font-medium">目前</th><th class="px-3 text-right font-medium">修改後</th></tr>
+            <tr><th class="text-left font-medium">健保藥費</th><th class="text-right font-medium">目前</th><th class="text-right font-medium">修改後</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="n in samples" :key="n">
-              <td class="tabular px-3 py-1">{{ n }} 元</td>
-              <td class="tabular px-3 text-right text-slate-500">{{ drugCopay(n, settings) }}</td>
+              <td class="tabular">{{ n }} 元</td>
+              <td class="tabular text-right text-slate-500">{{ drugCopay(n, settings) }}</td>
               <td :class="['tabular px-3 text-right font-medium', drugCopay(n, form) !== drugCopay(n, settings) ? 'text-amber-700' : 'text-slate-800']">{{ drugCopay(n, form) }}</td>
             </tr>
           </tbody>

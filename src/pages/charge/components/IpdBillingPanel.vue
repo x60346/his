@@ -139,19 +139,19 @@ async function openStatement() {
           住院期間 {{ toRoc(meta.from) }} ～ {{ toRoc(meta.to) }}，共 <b>{{ meta.days }}</b> 天（入院當天算、出院當天不算）
           <span class="text-xs text-slate-500">・{{ meta.beds.map((b) => `${b.bedNo} ${b.bedClass} ${b.days} 天`).join('、') }}</span>
         </p>
-        <table class="tabular mt-2 w-full text-sm">
+        <table class="tbl-compact tabular mt-2 w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-            <tr><th class="px-3 py-1.5 text-left font-medium">項目</th><th class="px-2 text-right font-medium">數量</th><th class="px-2 text-right font-medium">單價</th><th class="px-2 text-right font-medium">健保點數</th><th class="px-3 text-right font-medium">病人付</th></tr>
+            <tr><th class="text-left font-medium">項目</th><th class="text-right font-medium">數量</th><th class="text-right font-medium">單價</th><th class="text-right font-medium">健保點數</th><th class="text-right font-medium">病人付</th></tr>
           </thead>
           <tbody>
             <template v-for="g in grouped" :key="g.label">
-              <tr class="border-t border-slate-200 bg-slate-50/60"><td colspan="3" class="px-3 py-1 text-xs font-semibold text-slate-600">{{ g.label }}</td><td class="px-2 text-right text-xs text-slate-500">{{ g.lines.some((l) => !l.patientPay) ? sumOf(g.lines.filter((l) => !l.patientPay)).toLocaleString() : '' }}</td><td class="px-3 text-right text-xs text-slate-500">{{ g.lines.some((l) => l.patientPay) ? sumOf(g.lines.filter((l) => l.patientPay)).toLocaleString() : '' }}</td></tr>
+              <tr class="border-t border-slate-200 bg-slate-50/60"><td colspan="3" class="text-xs font-semibold text-slate-600">{{ g.label }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => !l.patientPay) ? sumOf(g.lines.filter((l) => !l.patientPay)).toLocaleString() : '' }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => l.patientPay) ? sumOf(g.lines.filter((l) => l.patientPay)).toLocaleString() : '' }}</td></tr>
               <tr v-for="(l, i) in g.lines" :key="i" class="border-t border-slate-100">
-                <td class="px-3 py-1">{{ l.name }}</td>
-                <td class="px-2 text-right">{{ l.qty }}</td>
-                <td class="px-2 text-right">{{ l.unitPrice.toLocaleString() }}</td>
-                <td class="px-2 text-right">{{ l.patientPay ? '' : l.amount.toLocaleString() }}</td>
-                <td class="px-3 text-right">{{ l.patientPay ? l.amount.toLocaleString() : '' }}</td>
+                <td>{{ l.name }}</td>
+                <td class="text-right">{{ l.qty }}</td>
+                <td class="text-right">{{ l.unitPrice.toLocaleString() }}</td>
+                <td class="text-right">{{ l.patientPay ? '' : l.amount.toLocaleString() }}</td>
+                <td class="text-right">{{ l.patientPay ? l.amount.toLocaleString() : '' }}</td>
               </tr>
             </template>
           </tbody>

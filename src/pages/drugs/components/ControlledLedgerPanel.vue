@@ -61,41 +61,41 @@ function exportCsv() {
           </div>
         </div>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl-compact tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-3 py-1.5 text-left font-medium">日期時間</th>
-                <th class="px-2 text-left font-medium">類別</th>
-                <th class="px-2 text-right font-medium">收入</th>
-                <th class="px-2 text-right font-medium">支出</th>
-                <th class="px-2 text-right font-medium">結存</th>
-                <th class="px-2 text-left font-medium">病人</th>
-                <th class="px-2 text-left font-medium">開立醫師</th>
-                <th class="px-2 text-left font-medium">經手</th>
-                <th class="px-2 text-left font-medium">見證</th>
-                <th class="px-3 text-left font-medium">單號・說明</th>
+                <th class="text-left font-medium">日期時間</th>
+                <th class="text-left font-medium">類別</th>
+                <th class="text-right font-medium">收入</th>
+                <th class="text-right font-medium">支出</th>
+                <th class="text-right font-medium">結存</th>
+                <th class="text-left font-medium">病人</th>
+                <th class="text-left font-medium">開立醫師</th>
+                <th class="text-left font-medium">經手</th>
+                <th class="text-left font-medium">見證</th>
+                <th class="text-left font-medium">單號・說明</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr class="bg-slate-50/60 text-xs text-slate-500"><td class="px-3 py-1" colspan="4">期初結存</td><td class="px-2 text-right font-semibold text-slate-700">{{ data.opening }}</td><td colspan="5"></td></tr>
+              <tr class="bg-slate-50/60 text-xs text-slate-500"><td colspan="4">期初結存</td><td class="text-right font-semibold text-slate-700">{{ data.opening }}</td><td colspan="5"></td></tr>
               <tr v-for="(r, i) in data.rows" :key="i" :class="r.kind === 'residual' && 'bg-violet-50/50'">
-                <td class="whitespace-nowrap px-3 py-1.5 text-xs">{{ r.at.slice(5, 16).replace('-', '/') }}</td>
-                <td class="px-2"><UBadge :tone="KIND_TONE[r.kind]">{{ r.typeLabel }}</UBadge></td>
-                <td class="px-2 text-right text-emerald-700">{{ r.kind === 'in' ? `+${r.qty}` : '' }}</td>
-                <td class="px-2 text-right text-sky-700">{{ r.kind === 'out' ? `−${r.qty}` : r.kind === 'residual' ? `（銷毀 ${r.qty}）` : '' }}</td>
-                <td class="px-2 text-right font-semibold">{{ r.balance }}</td>
-                <td class="whitespace-nowrap px-2 text-xs">
+                <td class="whitespace-nowrap text-xs">{{ r.at.slice(5, 16).replace('-', '/') }}</td>
+                <td><UBadge :tone="KIND_TONE[r.kind]">{{ r.typeLabel }}</UBadge></td>
+                <td class="text-right text-emerald-700">{{ r.kind === 'in' ? `+${r.qty}` : '' }}</td>
+                <td class="text-right text-sky-700">{{ r.kind === 'out' ? `−${r.qty}` : r.kind === 'residual' ? `（銷毀 ${r.qty}）` : '' }}</td>
+                <td class="text-right font-semibold">{{ r.balance }}</td>
+                <td class="whitespace-nowrap text-xs">
                   {{ r.patientName ? `${r.patientName} ${r.chartNo}` : '—' }}
                   <!-- 門診發藥的領藥人：第一～三級另登記身分證號 -->
                   <div v-if="r.receiver" class="text-slate-500">領藥：{{ r.receiver }}<span v-if="r.receiverIdNo" class="ml-1">{{ r.receiverIdNo }}</span></div>
                 </td>
-                <td class="whitespace-nowrap px-2 text-xs">{{ r.doctorName ?? '—' }}</td>
-                <td class="whitespace-nowrap px-2 text-xs">{{ r.userName }}</td>
-                <td class="whitespace-nowrap px-2 text-xs">{{ r.witnessName ?? '' }}</td>
-                <td class="px-3 text-xs text-slate-600">{{ r.ref }}<template v-if="r.ref && r.reason">・</template>{{ r.reason }}</td>
+                <td class="whitespace-nowrap text-xs">{{ r.doctorName ?? '—' }}</td>
+                <td class="whitespace-nowrap text-xs">{{ r.userName }}</td>
+                <td class="whitespace-nowrap text-xs">{{ r.witnessName ?? '' }}</td>
+                <td class="text-xs text-slate-600">{{ r.ref }}<template v-if="r.ref && r.reason">・</template>{{ r.reason }}</td>
               </tr>
-              <tr v-if="!data.rows.length"><td colspan="10" class="px-3 py-4 text-center text-sm text-slate-400">這段期間沒有收支</td></tr>
-              <tr class="bg-slate-50/60 text-xs text-slate-500"><td class="px-3 py-1" colspan="4">期末結存</td><td class="px-2 text-right font-semibold text-slate-700">{{ data.closing }}</td><td colspan="5"></td></tr>
+              <tr v-if="!data.rows.length"><td colspan="10" class="py-4 text-center text-sm text-slate-400">這段期間沒有收支</td></tr>
+              <tr class="bg-slate-50/60 text-xs text-slate-500"><td colspan="4">期末結存</td><td class="text-right font-semibold text-slate-700">{{ data.closing }}</td><td colspan="5"></td></tr>
             </tbody>
           </table>
         </div>

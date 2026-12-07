@@ -170,20 +170,20 @@ function onScrapApproved(token: string) {
       <section v-if="!ledger.counting">
         <h3 class="mb-2 text-sm font-semibold text-slate-700">異動紀錄（最近 {{ ledger.txns.length }} 筆）</h3>
         <div class="max-h-80 overflow-y-auto rounded-md border border-slate-200">
-          <table class="w-full text-sm">
+          <table class="tbl-compact w-full text-sm">
             <thead class="sticky top-0 whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-              <tr><th class="px-3 py-1.5 text-left font-medium">時間</th><th class="px-2 text-left font-medium">類別</th><th class="px-2 text-left font-medium">說明</th><th class="px-2 text-right font-medium">增減</th><th class="px-3 text-right font-medium">結存</th></tr>
+              <tr><th class="text-left font-medium">時間</th><th class="text-left font-medium">類別</th><th class="text-left font-medium">說明</th><th class="text-right font-medium">增減</th><th class="text-right font-medium">結存</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="t in ledger.txns" :key="t.id">
-                <td class="tabular whitespace-nowrap px-3 py-1.5 text-xs text-slate-500">{{ t.at.slice(5).replace('-', '/') }}</td>
-                <td class="px-2"><UBadge :tone="typeView[t.type].tone">{{ typeView[t.type].label }}</UBadge></td>
-                <td class="px-2 text-xs text-slate-600">
+                <td class="tabular whitespace-nowrap text-xs text-slate-500">{{ t.at.slice(5).replace('-', '/') }}</td>
+                <td><UBadge :tone="typeView[t.type].tone">{{ typeView[t.type].label }}</UBadge></td>
+                <td class="text-xs text-slate-600">
                   {{ t.ref ?? t.reason ?? '' }}<template v-if="t.ref && t.reason">・{{ t.reason }}</template>
                   <span class="text-slate-400">（{{ t.lots.map((l) => l.lotNo).join('、') }}・{{ t.userName }}）</span>
                 </td>
                 <td :class="['tabular px-2 text-right font-medium', t.qty > 0 ? 'text-emerald-700' : 'text-slate-700']">{{ t.qty > 0 ? '+' : '' }}{{ t.qty }}</td>
-                <td class="tabular px-3 text-right text-slate-800">{{ t.balance }}</td>
+                <td class="tabular text-right text-slate-800">{{ t.balance }}</td>
               </tr>
             </tbody>
           </table>

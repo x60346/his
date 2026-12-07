@@ -96,13 +96,13 @@ const pts = (n: number | null) => (n === null ? '—' : n)
           <section class="rounded-md border border-slate-200 p-3">
             <div class="mb-1 font-semibold text-slate-700">SOFA（每天，各項取當天最差）</div>
             <div class="overflow-x-auto">
-              <table class="tabular w-full min-w-[30rem] text-xs">
-                <thead class="text-slate-500"><tr><th class="py-1 text-left font-medium">日期</th><th v-for="k in sofaKeys" :key="k" class="px-1 py-1 text-center font-medium">{{ SOFA_LABEL[k].split('（')[0] }}</th><th class="px-1 py-1 text-center font-medium">總分</th></tr></thead>
+              <table class="tbl-compact tabular w-full min-w-[30rem] text-xs">
+                <thead class="text-slate-500"><tr><th class="text-left font-medium">日期</th><th v-for="k in sofaKeys" :key="k" class="px-1 text-center font-medium">{{ SOFA_LABEL[k].split('（')[0] }}</th><th class="px-1 text-center font-medium">總分</th></tr></thead>
                 <tbody>
                   <tr v-for="s in v.sofa" :key="s.date" class="border-t border-slate-100">
-                    <td class="py-1">{{ s.date.slice(5).replace('-', '/') }}{{ s.partial ? '（到現在）' : '' }}</td>
+                    <td>{{ s.date.slice(5).replace('-', '/') }}{{ s.partial ? '（到現在）' : '' }}</td>
                     <td v-for="k in sofaKeys" :key="k" :class="['px-1 py-1 text-center', (s.parts[k] ?? 0) >= 3 && 'font-semibold text-red-600', s.parts[k] === null && 'text-slate-300']">{{ pts(s.parts[k]) }}</td>
-                    <td class="px-1 py-1 text-center font-semibold">{{ s.total }}<span v-if="s.missing.length" class="font-normal text-slate-400" :title="`缺：${s.missing.map((m) => SOFA_LABEL[m as SofaKey]).join('、')}`">＋</span></td>
+                    <td class="px-1 text-center font-semibold">{{ s.total }}<span v-if="s.missing.length" class="font-normal text-slate-400" :title="`缺：${s.missing.map((m) => SOFA_LABEL[m as SofaKey]).join('、')}`">＋</span></td>
                   </tr>
                 </tbody>
               </table>

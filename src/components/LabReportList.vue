@@ -25,12 +25,12 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
       <section>
         <h4 class="mb-1.5 text-xs font-semibold text-slate-500">趨勢（最近 6 次，舊 → 新）</h4>
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="tabular w-full text-sm">
+          <table class="tbl tabular w-full text-sm">
             <tbody class="divide-y divide-slate-100">
               <tr v-for="t in data.trends" :key="t.code">
-                <td class="whitespace-nowrap px-3 py-1.5"><span class="font-medium text-slate-800">{{ t.name }}</span> <span class="text-xs text-slate-500">{{ t.unit }}</span></td>
-                <td class="whitespace-nowrap px-2 text-xs text-slate-500">{{ t.ref }}</td>
-                <td class="px-3">
+                <td class="whitespace-nowrap"><span class="font-medium text-slate-800">{{ t.name }}</span> <span class="text-xs text-slate-500">{{ t.unit }}</span></td>
+                <td class="whitespace-nowrap text-xs text-slate-500">{{ t.ref }}</td>
+                <td>
                   <span class="flex flex-wrap items-center gap-x-1.5">
                     <template v-for="(p, i) in t.points" :key="i">
                       <span v-if="i" class="text-slate-300">→</span>
