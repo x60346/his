@@ -9,8 +9,11 @@ import CodingDoctorSection from './CodingDoctorSection.vue'
 import RecordDoctorSection from './RecordDoctorSection.vue'
 import OpdReviewDoctorSection from './OpdReviewDoctorSection.vue'
 import { useAction, useQuery } from '@/composables/useService'
+import { useAuth } from '@/stores/auth'
 
 const { data, loading, error } = useQuery(() => claimCutApi.myCuts(), [])
+// 系統管理員看全院的（唯讀），每筆標出主治
+const isAdmin = useAuth().user?.role === 'admin'
 const fmt = (n: number) => n.toLocaleString('zh-TW')
 const rep = ref<CutItem>()
 const open = computed({ get: () => !!rep.value, set: (x) => !x && (rep.value = undefined) })
@@ -39,11 +42,11 @@ async function submit() {
         <li v-for="c in data" :key="c.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge :tone="TONE[c.status]">{{ c.statusLabel }}</UBadge>
-            <b>{{ c.patientName }}</b><span class="text-xs text-slate-500">{{ c.chartNo }}・{{ c.month }} {{ CLAIM_KIND_LABEL[c.kind] }}・{{ c.date }}・{{ c.diagnosis }}</span>
+            <b>{{ c.patientName }}</b><span class="text-xs text-slate-500">{{ c.chartNo }}・{{ c.month }} {{ CLAIM_KIND_LABEL[c.kind] }}・{{ c.date }}・{{ c.diagnosis }}<template v-if="isAdmin">・主治 {{ c.doctorName }}</template></span>
             <span class="tabular ml-auto font-semibold text-red-700">−{{ fmt(c.points) }} 點</span>
           </div>
           <div class="text-xs text-slate-700">{{ c.item }}・{{ c.codeLabel }}<template v-if="c.reason">：{{ c.reason }}</template></div>
-          <div v-if="c.replyText" class="text-xs text-slate-600">我的回覆：{{ c.replyText }}</div>
+          <div v-if="c.replyText" class="text-xs text-slate-600">{{ isAdmin ? '主治回覆' : '我的回覆' }}：{{ c.replyText }}</div>
           <div v-else-if="c.status === 'reply'" :class="['text-xs', c.replyOverdue ? 'font-semibold text-red-700' : 'text-slate-500']">請在 {{ c.replyDue }} 前回覆{{ c.replyOverdue ? '（已逾期：申報組要趕申復期限）' : '' }}</div>
           <div v-if="c.resultText" class="text-xs" :class="c.status === 'paid' ? 'text-emerald-700' : 'text-red-700'">申復結果：{{ c.resultText }}</div>
           <div v-if="c.disputeText" class="text-xs text-violet-800">爭議審議（申報組）：{{ c.disputeText }}</div>

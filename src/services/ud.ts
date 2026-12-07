@@ -280,7 +280,7 @@ function returnRows(which: 'sent' | 'waiting', ward?: string): UdReturnRow[] {
 /** 藥師的住院調劑工作清單：補調劑（今天）、每日調劑（明天）、待核對、待退藥、最近的調劑 */
 export function getUdWork(): Promise<UdWork> {
   return query(() => {
-    const u = requireUser('pharmacist')
+    const u = requireUser('pharmacist', 'admin')
     const t = today()
     const tomorrow = addDays(t, 1)
     let added = false

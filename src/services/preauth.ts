@@ -75,8 +75,8 @@ export function preAuthBoard(): Promise<PreAuthView[]> {
 /** 主治：我的病人的送審單 */
 export function myPreAuths(admissionId?: string): Promise<PreAuthView[]> {
   return query(() => {
-    const u = requireUser('doctor', 'nurse')
-    return sorted(db.preAuths.filter((p) => (admissionId ? p.admissionId === admissionId : u.role === 'doctor' && p.doctorId === u.doctorId)).map(view))
+    const u = requireUser('doctor', 'nurse', 'admin')
+    return sorted(db.preAuths.filter((p) => (admissionId ? p.admissionId === admissionId : u.role === 'admin' || (u.role === 'doctor' && p.doctorId === u.doctorId))).map(view))
   })
 }
 

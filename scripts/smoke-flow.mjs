@@ -1715,6 +1715,21 @@ try {
   await expectError(() => api.inventoryApi.receiveStock({ reason: '緊急調貨（向鄰近藥局借調）', drugId: 'M001', qty: 10, lotNo: 'X1', expiry: '2030-01-01' }), '管理員進貨')
   ok((await api.patientApi.searchPatients(anyPatient.name)).length > 0 && (await api.ipdApi.listOrders(anyAdm.id)).length > 0, '管理員仍可檢視病人與醫囑（唯讀）')
   ok((await A.listUsers()).length > 0, '管理員可以做系統管理（明確寫出 admin 的功能）')
+  // 住院藥局、檢驗、影像檢查室、抗生素審核、病歷與健保回覆：管理員也看得到（唯讀，全院），但不能做
+  const adminReads = await Promise.all([
+    api.udApi.getUdWork(), api.labDeskApi.labDesk(), api.analyzerApi.analyzerBoard(), api.qcApi.qcOverview(),
+    api.examApi.examBoard(T), api.abxMetricsApi.abxMetrics(),
+    api.abxStewardApi.listAbxStewardship(), api.abxApi.listAbxReviews(), api.claimCutApi.myCuts(),
+    api.preAuthApi.myPreAuths(), api.codingApi.myCodingChanges(), api.recordAuditApi.myIncompleteRecords(),
+    api.recordAuditApi.myMissingProgressNotes(), api.opdReviewApi.myOpdReviews(), api.pharmApi.listPharmReview(), api.adrApi.listAdrReview(), api.pharmCareApi.listPharmCare(),
+  ])
+  ok(adminReads.every(Boolean), '管理員可以檢視住院藥局、檢驗、影像檢查室、抗生素審核、病歷與健保回覆（唯讀）')
+  const [, , , , , , steward, reviews, cuts] = adminReads
+  ok(!steward.canReview && !reviews.canReview, '管理員看抗生素審核：不能審')
+  ok(cuts.length === dbm.db.claimCuts.length, `管理員看核減：全院 ${cuts.length} 筆`)
+  const cutReply = dbm.db.claimCuts.find((c) => !c.reply)
+  if (cutReply) await expectError(() => api.claimCutApi.replyCut(cutReply.id, { action: 'accept' }), '管理員回覆核減')
+  await expectError(() => api.labDeskApi.callNextLab(), '管理員抽血叫號')
 
   const logs = await A.listAuditLogs({ action: '新增帳號' })
   ok(logs.rows.length >= 2 && logs.actions.includes('登入'), `稽核紀錄可依動作篩選（新增帳號 ${logs.rows.length} 筆）`)

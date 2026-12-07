@@ -26,7 +26,7 @@ export interface AbxTimeline {
 
 export function abxTimeline(admissionId: string): Promise<AbxTimeline> {
   return query(() => {
-    requireUser('doctor')
+    requireUser('doctor', 'admin')
     const a = must(find.admission(admissionId), '住院紀錄')
     const from = (a.admittedAt ?? a.reservedAt ?? today()).slice(0, 10)
     const to = (a.dischargedAt ?? today()).slice(0, 10)

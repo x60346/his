@@ -44,7 +44,7 @@ export interface PharmCarePatient {
 /** 藥師的藥事照護頁：住院中的病人（床號序）、最近 30 天的建議、依類型統計 */
 export function listPharmCare(): Promise<{ patients: PharmCarePatient[]; notes: PharmCareView[]; stats: PharmCareStat[] }> {
   return query(() => {
-    requireUser('pharmacist')
+    requireUser('pharmacist', 'admin')
     const since = addDays(now().slice(0, 10), -29)
     const recent = db.pharmCareNotes.filter((x) => x.at.slice(0, 10) >= since)
     const patients = db.admissions

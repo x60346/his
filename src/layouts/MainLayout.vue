@@ -206,7 +206,7 @@ const dateText = computed(() => `${toRoc(todayStr.value)}（${weekdayLabel(today
       </button>
       <div v-if="adminViewOnly" class="no-print flex items-center gap-2 border-b border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-900" role="status">
         <Eye class="h-4 w-4 shrink-0" />
-        系統管理員僅能檢視此頁；新增、修改等臨床操作請以{{ viewOnlyRoles }}帳號登入。
+        <span><b>唯讀</b>：系統管理員只能檢視此頁，要操作請改用{{ viewOnlyRoles }}帳號登入。</span>
       </div>
       <main class="min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
         <RouterView />

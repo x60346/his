@@ -5,8 +5,11 @@ import { computed, reactive, ref } from 'vue'
 import { UBadge, UButton, UDialog, UNotice, UQueryState, USelect, UTextarea } from '@/components/ui'
 import { recordAuditApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
+import { useAuth } from '@/stores/auth'
 
 const { data, loading, error } = useQuery(() => recordAuditApi.myIncompleteRecords(), [])
+// 系統管理員看全院的（唯讀），每筆標出主治
+const isAdmin = useAuth().user?.role === 'admin'
 // 住院中：最近 7 天每天至少一筆病程紀錄（在「住院醫囑」頁寫；過了那天的在這裡補寫）
 const { data: prog } = useQuery(() => recordAuditApi.myMissingProgressNotes(), [])
 
@@ -32,7 +35,7 @@ async function submitLate() {
       <ul class="space-y-1 text-sm">
         <li v-for="p in prog" :key="p.admissionId" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-white px-3 py-1.5">
           <div class="min-w-0 flex-[1_1_14rem]">
-            <b>{{ p.patientName }}</b><span class="text-xs text-slate-500">・{{ p.admitNo }}{{ p.bedText ? `・${p.bedText}` : '' }}・入院 {{ p.admittedAt.slice(5, 10).replace('-', '/') }}</span>
+            <b>{{ p.patientName }}</b><span class="text-xs text-slate-500">・{{ p.admitNo }}{{ p.bedText ? `・${p.bedText}` : '' }}・入院 {{ p.admittedAt.slice(5, 10).replace('-', '/') }}<template v-if="isAdmin">・主治 {{ p.doctorName }}</template></span>
             <div class="text-xs text-amber-800">沒有病程紀錄：{{ p.dates.map((d) => d.slice(5).replace('-', '/')).join('、') }}</div>
           </div>
           <UButton size="sm" variant="secondary" @click="openLate({ admissionId: p.admissionId, patientName: p.patientName, dates: p.dates })">補寫</UButton>
@@ -45,7 +48,7 @@ async function submitLate() {
         <li v-for="x in data" :key="x.admissionId" :class="['rounded-md border bg-white px-3 py-2', x.overdue ? 'border-red-300' : 'border-slate-200']">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge v-if="x.overdue" tone="red">逾期</UBadge>
-            <b>{{ x.patientName }}</b><span class="text-xs text-slate-500">{{ x.chartNo }}・{{ x.admitNo }}・出院 {{ x.dischargedAt.slice(0, 10) }}（{{ x.dischargeType }}）・期限 {{ x.due }}</span>
+            <b>{{ x.patientName }}</b><span class="text-xs text-slate-500">{{ x.chartNo }}・{{ x.admitNo }}・出院 {{ x.dischargedAt.slice(0, 10) }}（{{ x.dischargeType }}）・期限 {{ x.due }}<template v-if="isAdmin">・主治 {{ x.doctorName }}</template></span>
             <UButton v-if="x.progressGaps.length" size="sm" variant="secondary" class="ml-auto" @click="openLate({ admissionId: x.admissionId, patientName: x.patientName, dates: x.progressGaps })">補寫病程紀錄</UButton>
           </div>
           <div class="text-xs text-red-700">缺：{{ x.gaps.join('；') }}</div>

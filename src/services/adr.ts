@@ -104,7 +104,7 @@ export interface AdrStats {
 /** 藥師：待評估（嚴重型、逾時的在前）、最近 30 天評估過的、30 天統計 */
 export function listAdrReview(): Promise<{ pending: AdrView[]; done: AdrView[]; stats: AdrStats }> {
   return query(() => {
-    requireUser('pharmacist')
+    requireUser('pharmacist', 'admin')
     const t = now()
     const from = addDays(t.slice(0, 10), -29)
     const pending = db.adrReports
