@@ -2,7 +2,7 @@
 // 手術室效率（最近 N 天）：首台準時開刀率、換台時間、各房使用率、當天取消（含原因）。
 // 計算都在服務層（surgery.orMetrics、or-metrics-rules）；這裡只畫
 import { ref } from 'vue'
-import { UQueryState, USelect } from '@/components/ui'
+import { UQueryState, USelect, UStatCard } from '@/components/ui'
 import { OR_ONTIME_MINUTES, surgeryApi } from '@/services'
 import { useQuery } from '@/composables/useService'
 
@@ -20,26 +20,10 @@ const pctText = (x: number | null) => (x === null ? '—' : `${x}%`)
     <UQueryState :loading="loading && !m" :ready="!!m">
       <template v-if="m">
         <div class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
-          <section class="rounded-md border border-slate-200 bg-white p-3">
-            <div class="text-xs text-slate-500">首台準時開刀率</div>
-            <div class="tabular text-2xl font-semibold" :class="m.firstCase.pct !== null && m.firstCase.pct < 80 ? 'text-red-700' : 'text-slate-800'">{{ pctText(m.firstCase.pct) }}</div>
-            <div class="text-xs text-slate-500">{{ m.firstCase.ontime }}/{{ m.firstCase.total }} 台：麻醉前查核在排程開始 {{ OR_ONTIME_MINUTES }} 分鐘內</div>
-          </section>
-          <section class="rounded-md border border-slate-200 bg-white p-3">
-            <div class="text-xs text-slate-500">平均換台時間</div>
-            <div class="tabular text-2xl font-semibold text-slate-800">{{ m.turnover.avg === null ? '—' : `${m.turnover.avg} 分` }}</div>
-            <div class="text-xs text-slate-500">{{ m.turnover.count }} 次：前一台離開前查核 → 下一台麻醉前查核</div>
-          </section>
-          <section class="rounded-md border border-slate-200 bg-white p-3">
-            <div class="text-xs text-slate-500">當天取消率</div>
-            <div class="tabular text-2xl font-semibold text-slate-800">{{ pctText(m.cancel.pct) }}</div>
-            <div class="text-xs text-slate-500">{{ m.cancel.sameDay }}/{{ m.cancel.scheduled }} 台：排了程、手術當天才取消</div>
-          </section>
-          <section class="rounded-md border border-slate-200 bg-white p-3">
-            <div class="text-xs text-slate-500">被急刀順延</div>
-            <div class="tabular text-2xl font-semibold text-slate-800">{{ m.delays.count }} 台</div>
-            <div class="text-xs text-slate-500">{{ m.delays.count ? `平均延後 ${m.delays.avg} 分、最多 ${m.delays.max} 分` : '沒有' }}（以被順延那天算）</div>
-          </section>
+          <UStatCard label="首台準時開刀率" :value="pctText(m.firstCase.pct)" :alert="m.firstCase.pct !== null && m.firstCase.pct < 80" :hint="`${m.firstCase.ontime}/${m.firstCase.total} 台：麻醉前查核在排程開始 ${OR_ONTIME_MINUTES} 分鐘內`" />
+          <UStatCard label="平均換台時間" :value="m.turnover.avg === null ? '—' : `${m.turnover.avg} 分`" :hint="`${m.turnover.count} 次：前一台離開前查核 → 下一台麻醉前查核`" />
+          <UStatCard label="當天取消率" :value="pctText(m.cancel.pct)" :hint="`${m.cancel.sameDay}/${m.cancel.scheduled} 台：排了程、手術當天才取消`" />
+          <UStatCard label="被急刀順延" :value="`${m.delays.count} 台`" :hint="(m.delays.count ? `平均延後 ${m.delays.avg} 分、最多 ${m.delays.max} 分` : '沒有') + '（以被順延那天算）'" />
         </div>
 
         <section class="rounded-md border border-slate-200 bg-white p-3">
