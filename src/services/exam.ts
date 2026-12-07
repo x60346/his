@@ -174,7 +174,7 @@ export interface ExamBoard {
 
 export function examBoard(date: string): Promise<ExamBoard> {
   return query(() => {
-    requireUser('clerk', 'radtech', 'doctor', 'nurse')
+    requireUser('clerk', 'radtech', 'doctor', 'nurse', 'admin')
     const u = sessionUser()
     const radDoc = sessionRole() === 'doctor' && isRadiologist(u?.doctorId)
     const toSchedule = pendingImagingWork()

@@ -46,7 +46,7 @@ function itemOf(o: IpdOrder): PharmItem {
 /** 審核頁：待審（臨時、有嚴重問題的在前，再依送審時間）、疑義待醫師回覆、最近 24 小時通過的 */
 export function listPharmReview(): Promise<{ pending: PharmItem[]; queried: PharmItem[]; recent: PharmItem[] }> {
   return query(() => {
-    requireUser('pharmacist')
+    requireUser('pharmacist', 'admin')
     const t = now()
     const since = addMinutes(t, -24 * 60)
     const pending = pharmPending()

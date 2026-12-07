@@ -107,8 +107,8 @@ export function saveOpdReview(id: string, input: { items: Record<string, boolean
 /** 醫師：我被抽審的病歷（要回覆的在前） */
 export function myOpdReviews(): Promise<OpdReviewView[]> {
   return query(() => {
-    const u = requireUser('doctor')
-    return db.opdReviews.filter((r) => r.doctorId === u.doctorId && r.result).map(view).sort((a, b) => Number(b.needAck) - Number(a.needAck) || b.month.localeCompare(a.month))
+    const u = requireUser('doctor', 'admin')
+    return db.opdReviews.filter((r) => (u.role === 'admin' || r.doctorId === u.doctorId) && r.result).map(view).sort((a, b) => Number(b.needAck) - Number(a.needAck) || b.month.localeCompare(a.month))
   })
 }
 

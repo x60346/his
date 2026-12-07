@@ -111,7 +111,7 @@ function heldView(x: AnalyzerResult): AnalyzerHeldView {
 /** 儀器畫面：待上機的檢體、待審核、今天自動發報告的比例 */
 export function analyzerBoard(): Promise<AnalyzerBoard> {
   return query(() => {
-    requireUser('lab')
+    requireUser('lab', 'admin')
     const work = pendingLabWork().filter(loadable)
     const toLoad: AnalyzerLoadable[] = []
     for (const s of db.specimens.filter((s) => s.receivedAt && !s.rejected)) {

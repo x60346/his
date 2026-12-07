@@ -40,19 +40,19 @@ const sortItems = (xs: RecordItem[]) => xs.sort((a, b) => Number(b.overdue) - Nu
 /** 主治：我主治的出院病人，病歷還沒完成的（逾期在前） */
 export function myIncompleteRecords(): Promise<RecordItem[]> {
   return query(() => {
-    const u = requireUser('doctor')
+    const u = requireUser('doctor', 'admin')
     const t = today()
-    return sortItems(discharged().filter((a) => a.doctorId === u.doctorId).map((a) => item(a, t)).filter((x) => x.gaps.length))
+    return sortItems(discharged().filter((a) => u.role === 'admin' || a.doctorId === u.doctorId).map((a) => item(a, t)).filter((x) => x.gaps.length))
   })
 }
 
 /** 主治：我主治的住院中病人，最近 7 天缺病程紀錄的日期 */
-export function myMissingProgressNotes(): Promise<{ admissionId: string; admitNo: string; patientName: string; bedText: string; admittedAt: string; dates: string[] }[]> {
+export function myMissingProgressNotes(): Promise<{ admissionId: string; admitNo: string; patientName: string; bedText: string; admittedAt: string; doctorName: string; dates: string[] }[]> {
   return query(() => {
-    const u = requireUser('doctor')
+    const u = requireUser('doctor', 'admin')
     const t = today()
-    return db.admissions.filter((a) => a.doctorId === u.doctorId).map((a) => ({ a, dates: progressGapsOf(a, t) })).filter((x) => x.dates.length)
-      .map(({ a, dates }) => ({ admissionId: a.id, admitNo: a.admitNo, patientName: nameOf.patient(a.patientId), bedText: a.bedId ? find.bed(a.bedId)?.bedNo ?? '' : '', admittedAt: a.admittedAt ?? '', dates }))
+    return db.admissions.filter((a) => u.role === 'admin' || a.doctorId === u.doctorId).map((a) => ({ a, dates: progressGapsOf(a, t) })).filter((x) => x.dates.length)
+      .map(({ a, dates }) => ({ admissionId: a.id, admitNo: a.admitNo, patientName: nameOf.patient(a.patientId), bedText: a.bedId ? find.bed(a.bedId)?.bedNo ?? '' : '', admittedAt: a.admittedAt ?? '', doctorName: nameOf.doctor(a.doctorId), dates }))
       .sort((x, y) => y.dates.length - x.dates.length)
   })
 }

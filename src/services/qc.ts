@@ -30,7 +30,7 @@ export interface QcOverview {
 /** 品管頁：每個項目今天的狀態與近 20 天紀錄 */
 export function qcOverview(): Promise<QcOverview> {
   return query(() => {
-    requireUser('lab')
+    requireUser('lab', 'admin')
     const date = now().slice(0, 10)
     const from = addDays(date, -19)
     return {

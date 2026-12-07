@@ -4,8 +4,11 @@ import { computed, ref } from 'vue'
 import { UBadge, UButton, UDialog, UInput, UQueryState } from '@/components/ui'
 import { codingApi, type CodingItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
+import { useAuth } from '@/stores/auth'
 
 const { data, loading, error } = useQuery(() => codingApi.myCodingChanges(), [])
+// 系統管理員看全院的（唯讀），每筆標出主治
+const isAdmin = useAuth().user?.role === 'admin'
 const cur = ref<CodingItem>()
 const open = computed({ get: () => !!cur.value, set: (x) => !x && (cur.value = undefined) })
 const note = ref('')
@@ -23,7 +26,7 @@ async function submit() {
         <li v-for="x in data" :key="x.admissionId" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge :tone="x.coded?.ack ? 'gray' : 'yellow'">{{ x.coded?.ack ? '已讀' : '未讀' }}</UBadge>
-            <b>{{ x.patientName }}</b><span class="text-xs text-slate-500">{{ x.admitNo }}・{{ x.dischargedAt.slice(0, 10) }} 出院</span>
+            <b>{{ x.patientName }}</b><span class="text-xs text-slate-500">{{ x.admitNo }}・{{ x.dischargedAt.slice(0, 10) }} 出院<template v-if="isAdmin">・主治 {{ x.doctorName }}</template></span>
             <UButton v-if="!x.coded?.ack" size="sm" class="ml-auto" @click="cur = x; note = ''">已讀</UButton>
           </div>
           <div class="text-xs text-slate-700">改為：{{ x.mainDiagnosis }}<template v-if="x.secondary.length">；次：{{ x.secondary.map((s) => s.icd).join('、') }}</template></div>

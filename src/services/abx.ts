@@ -72,7 +72,7 @@ export function abxPatientPart(admissionId: string, t: string): AbxPatientPart {
  */
 export function listAbxReviews(): Promise<{ canReview: boolean; pending: AbxReviewItem[]; decided: (AbxReviewItem & { decision: AbxStep })[] }> {
   return query(() => {
-    const u = requireUser('doctor')
+    const u = requireUser('doctor', 'admin')
     const t = now()
     const pending = activeAbxOrders()
       .filter((o) => o.abx.status === 'pending')
@@ -86,7 +86,7 @@ export function listAbxReviews(): Promise<{ canReview: boolean; pending: AbxRevi
         return d && d.at >= since && !o.replacedBy && find.admission(o.admissionId) ? [{ ...itemOf(o, t), decision: d }] : []
       })
       .sort((x, y) => y.decision.at.localeCompare(x.decision.at))
-    return { canReview: isInfectious(u.doctorId), pending, decided }
+    return { canReview: u.role === 'doctor' && isInfectious(u.doctorId), pending, decided }
   })
 }
 

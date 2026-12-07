@@ -121,9 +121,9 @@ export function addCut(input: { submissionId: string; refId: string; item: strin
 /** 主治醫師：我的病人被核減的（待回覆在前） */
 export function myCuts(): Promise<CutItem[]> {
   return query(() => {
-    const u = requireUser('doctor')
+    const u = requireUser('doctor', 'admin')
     // 待回覆在前（逾期的最前），再依時間
-    return db.claimCuts.filter((c) => c.doctorId === u.doctorId).map(cutItem).sort((a, b) => Number(a.status !== 'reply') - Number(b.status !== 'reply') || Number(b.replyOverdue) - Number(a.replyOverdue) || b.at.localeCompare(a.at))
+    return db.claimCuts.filter((c) => u.role === 'admin' || c.doctorId === u.doctorId).map(cutItem).sort((a, b) => Number(a.status !== 'reply') - Number(b.status !== 'reply') || Number(b.replyOverdue) - Number(a.replyOverdue) || b.at.localeCompare(a.at))
   })
 }
 

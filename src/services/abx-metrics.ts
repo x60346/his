@@ -27,7 +27,7 @@ export interface AbxMetrics {
 
 export function abxMetrics(): Promise<AbxMetrics> {
   return query(() => {
-    requireUser('doctor')
+    requireUser('doctor', 'admin')
     const to = today()
     const from = addDays(to, -(ABX_METRIC_DAYS - 1))
     const adms = realAdmissions()

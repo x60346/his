@@ -152,8 +152,8 @@ export function recodeCoding(admissionId: string, input: { mainIcd: string; seco
 /** 主治：我的病人被修改編碼的（還沒讀的在前） */
 export function myCodingChanges(): Promise<CodingItem[]> {
   return query(() => {
-    const u = requireUser('doctor')
-    return db.admissions.filter((a) => a.doctorId === u.doctorId && a.coding?.changed).map(item).sort((x, y) => Number(!!x.coded!.ack) - Number(!!y.coded!.ack) || y.coded!.at.localeCompare(x.coded!.at))
+    const u = requireUser('doctor', 'admin')
+    return db.admissions.filter((a) => (u.role === 'admin' || a.doctorId === u.doctorId) && a.coding?.changed).map(item).sort((x, y) => Number(!!x.coded!.ack) - Number(!!y.coded!.ack) || y.coded!.at.localeCompare(x.coded!.at))
   })
 }
 

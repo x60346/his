@@ -5,8 +5,11 @@ import { computed, reactive, ref } from 'vue'
 import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, UTextarea } from '@/components/ui'
 import { preAuthApi, type PreAuthView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
+import { useAuth } from '@/stores/auth'
 
 const { data, loading, error } = useQuery(() => preAuthApi.myPreAuths(), [])
+// 系統管理員看全院的（唯讀），每筆標出主治
+const isAdmin = useAuth().user?.role === 'admin'
 const TONE = { draft: 'yellow', ready: 'gray', submitted: 'blue', more: 'yellow', approved: 'green', rejected: 'red' } as const
 
 const mode = ref<'fill' | 'self' | 'emergency'>()
@@ -38,7 +41,7 @@ const errs = computed(() => (mode.value === 'fill' ? fillAct : mode.value === 's
         <li v-for="p in data" :key="p.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge :tone="TONE[p.status]">{{ p.statusLabel }}</UBadge>
-            <b>{{ p.itemName }}</b><span class="text-xs text-slate-500">{{ p.no }}・{{ p.patientName }}（{{ p.admitNo || '門診' }}）</span>
+            <b>{{ p.itemName }}</b><span class="text-xs text-slate-500">{{ p.no }}・{{ p.patientName }}（{{ p.admitNo || '門診' }}）<template v-if="isAdmin">・主治 {{ p.doctorName }}</template></span>
             <UBadge v-if="p.validUntil" tone="green">門診效期 {{ p.validFrom }} ～ {{ p.validUntil }}</UBadge>
             <UBadge v-if="p.allows && p.status !== 'approved'" tone="purple">可以先用</UBadge>
             <UBadge v-if="p.expiring" tone="yellow">快到期：{{ p.expiring }}（看診時可續約申請）</UBadge>

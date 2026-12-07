@@ -129,7 +129,7 @@ const checkinOf = (patientId: string) => must(todays().find((c) => c.patientId =
 /** 抽血櫃台：今天報到的（依號碼）＋已批價還沒報到的＋叫號看板 */
 export function labDesk(): Promise<{ date: string; checkedIn: DeskPatient[]; notCheckedIn: DeskPatient[]; queue: DeskQueue }> {
   return query(() => {
-    const u = requireUser('lab')
+    const u = requireUser('lab', 'admin')
     const d = todayOf()
     const checkedIn = db.labCheckins.filter((c) => c.date === d).sort((a, b) => a.no - b.no).map((c) => deskPatient(c.patientId, d))
     const waitingIds = [...new Set(pendingLabWork().filter((w) => w.source === 'opd' && !w.er && !opdSpecimenOf(w.key)).map((w) => w.patientId))].filter((id) => !checkedIn.some((x) => x.patientId === id))

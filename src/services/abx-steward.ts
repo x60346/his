@@ -59,7 +59,7 @@ function interventionView(x: AbxIntervention): AbxInterventionView {
  */
 export function listAbxStewardship(): Promise<{ canReview: boolean; items: StewardItem[]; interventions: AbxInterventionView[] }> {
   return query(() => {
-    const u = requireUser('doctor')
+    const u = requireUser('doctor', 'admin')
     const t = now()
     const items = db.admissions
       .filter((a) => a.status === 'admitted')
@@ -86,7 +86,7 @@ export function listAbxStewardship(): Promise<{ canReview: boolean; items: Stewa
       .filter((x) => x.status === 'sent' || (x.reply?.at ?? x.at) >= since)
       .sort((a, b) => (b.reply?.at ?? b.at).localeCompare(a.reply?.at ?? a.at))
       .map(interventionView)
-    return { canReview: isInfectious(u.doctorId), items, interventions }
+    return { canReview: u.role === 'doctor' && isInfectious(u.doctorId), items, interventions }
   })
 }
 

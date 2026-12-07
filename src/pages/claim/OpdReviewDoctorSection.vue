@@ -4,8 +4,11 @@ import { computed, ref } from 'vue'
 import { UBadge, UButton, UDialog, UQueryState, UTextarea } from '@/components/ui'
 import { opdReviewApi, type OpdReviewView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
+import { useAuth } from '@/stores/auth'
 
 const { data, loading, error } = useQuery(() => opdReviewApi.myOpdReviews(), [])
+// 系統管理員看全院的（唯讀），每筆標出主治
+const isAdmin = useAuth().user?.role === 'admin'
 const cur = ref<OpdReviewView>()
 const open = computed({ get: () => !!cur.value, set: (x) => !x && (cur.value = undefined) })
 const note = ref('')
@@ -23,11 +26,11 @@ async function submit() {
         <li v-for="r in data" :key="r.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <UBadge :tone="r.fails.length ? 'red' : 'green'">{{ r.score }} 分</UBadge>
-            <span class="text-xs text-slate-500">{{ r.month }} 抽審・{{ r.date }}・{{ r.patientName }}（{{ r.chartNo }}）</span>
+            <span class="text-xs text-slate-500">{{ r.month }} 抽審・{{ r.date }}・{{ r.patientName }}（{{ r.chartNo }}）<template v-if="isAdmin">・主治 {{ r.doctorName }}</template></span>
             <UButton v-if="r.needAck" size="sm" class="ml-auto" @click="cur = r; note = ''; act.fieldErrors.value = {}">回覆</UButton>
           </div>
           <div v-if="r.fails.length" class="text-xs text-red-700">不符合：{{ r.fails.join('、') }}<template v-if="r.result?.note">（{{ r.result.note }}）</template></div>
-          <div v-if="r.ack" class="text-xs text-slate-600">我的回覆：{{ r.ack.note }}</div>
+          <div v-if="r.ack" class="text-xs text-slate-600">{{ isAdmin ? '主治回覆' : '我的回覆' }}：{{ r.ack.note }}</div>
         </li>
       </ul>
     </UQueryState>
