@@ -2,7 +2,7 @@
 // 抗生素指標（醫師都能看）：最近 30 天的用量（每千住院人日 DDD、DOT；全院、病房、藥品，管制性抗生素標出）、
 // 院內藥敏統計（最近一年、每病人每菌第一株、少於 30 株標株數不足）、抗生素管理介入的建議數與接受率。算法都在服務層 abx-metrics
 import { computed } from 'vue'
-import { UBadge, UCard, UQueryState } from '@/components/ui'
+import { UBadge, UCard, UQueryState, UStatCard } from '@/components/ui'
 import { abxMetricsApi, AST_DRUGS, AST_MIN_ISOLATES } from '@/services'
 import { useQuery } from '@/composables/useService'
 
@@ -19,10 +19,10 @@ const tone = (pct: number | null, insufficient: boolean) => (pct === null || ins
   <UQueryState :loading="loading && !data" :ready="!!data">
     <div v-if="data" class="space-y-4">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <UCard><div class="text-xs text-slate-500">DDD／千住院人日</div><div class="tabular text-2xl font-bold text-slate-800">{{ num(data.total.dddRate) }}</div></UCard>
-        <UCard><div class="text-xs text-slate-500">DOT／千住院人日</div><div class="tabular text-2xl font-bold text-slate-800">{{ num(data.total.dotRate) }}</div></UCard>
-        <UCard><div class="text-xs text-slate-500">DDD 合計</div><div class="tabular text-2xl font-bold text-slate-800">{{ num(data.total.ddd) }}</div></UCard>
-        <UCard><div class="text-xs text-slate-500">住院人日</div><div class="tabular text-2xl font-bold text-slate-800">{{ data.total.patientDays }}</div></UCard>
+        <UStatCard label="DDD／千住院人日" :value="num(data.total.dddRate)" />
+        <UStatCard label="DOT／千住院人日" :value="num(data.total.dotRate)" />
+        <UStatCard label="DDD 合計" :value="num(data.total.ddd)" />
+        <UStatCard label="住院人日" :value="data.total.patientDays" />
       </div>
       <p class="text-xs text-slate-500">期間 {{ data.from }} – {{ data.to }}（最近 30 天）。依給藥紀錄（已給的才算），DDD＝WHO 每日定義劑量；DOT＝每位病人每支抗生素有給藥的天數。病人整段住院算在目前（或出院前）的病房。</p>
 
@@ -75,9 +75,9 @@ const tone = (pct: number | null, insufficient: boolean) => (pct === null || ins
 
       <UCard title="手術預防性抗生素（最近 30 天完成的手術）" subtitle="只算術前準備連了抗生素醫囑的手術；劃刀前 60 分鐘內給（Vancomycin 120）；24 小時內停藥看最後那筆醫囑，還沒滿 24 小時的不算分母">
         <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-          <div><div class="text-xs text-slate-500">手術台數</div><div class="tabular text-xl font-bold">{{ data.prophylaxis.surgeries }}</div></div>
-          <div><div class="text-xs text-slate-500">劃刀前給藥時機符合</div><div class="tabular text-xl font-bold">{{ data.prophylaxis.timingRate === null ? '—' : `${data.prophylaxis.timingRate.toFixed(1)}%` }}</div><div class="tabular text-xs text-slate-500">{{ data.prophylaxis.timingOk }}／{{ data.prophylaxis.surgeries }} 台</div></div>
-          <div><div class="text-xs text-slate-500">24 小時內停藥</div><div class="tabular text-xl font-bold">{{ data.prophylaxis.stopRate === null ? '—' : `${data.prophylaxis.stopRate.toFixed(1)}%` }}</div><div class="tabular text-xs text-slate-500">{{ data.prophylaxis.stoppedIn24 }}／{{ data.prophylaxis.stopKnown }} 台</div></div>
+          <div><div class="text-xs text-slate-500">手術台數</div><div class="tabular text-xl font-semibold text-slate-800">{{ data.prophylaxis.surgeries }}</div></div>
+          <div><div class="text-xs text-slate-500">劃刀前給藥時機符合</div><div class="tabular text-xl font-semibold text-slate-800">{{ data.prophylaxis.timingRate === null ? '—' : `${data.prophylaxis.timingRate.toFixed(1)}%` }}</div><div class="tabular text-xs text-slate-500">{{ data.prophylaxis.timingOk }}／{{ data.prophylaxis.surgeries }} 台</div></div>
+          <div><div class="text-xs text-slate-500">24 小時內停藥</div><div class="tabular text-xl font-semibold text-slate-800">{{ data.prophylaxis.stopRate === null ? '—' : `${data.prophylaxis.stopRate.toFixed(1)}%` }}</div><div class="tabular text-xs text-slate-500">{{ data.prophylaxis.stoppedIn24 }}／{{ data.prophylaxis.stopKnown }} 台</div></div>
         </div>
       </UCard>
 

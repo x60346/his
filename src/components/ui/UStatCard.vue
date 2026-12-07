@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // 摘要卡片。給了 @click 就變成按鈕（可用鍵盤操作、報讀器知道能按），active 時加外框表示「目前的篩選」。
-// 沒給 @click 的卡片（例：首頁）維持原本的純顯示。
+// 沒給 @click 的卡片（例：首頁）維持原本的純顯示。alert：數字本身要警示（例：準時率低於目標）時數字變紅。
 import { computed, type Component } from 'vue'
 
 const props = withDefaults(
-  defineProps<{ label: string; value: string | number; hint?: string; icon?: Component; tone?: 'brand' | 'amber' | 'emerald' | 'red' | 'slate'; active?: boolean; onClick?: () => void }>(),
-  { tone: 'brand', active: false },
+  defineProps<{ label: string; value: string | number; hint?: string; icon?: Component; tone?: 'brand' | 'amber' | 'emerald' | 'red' | 'slate'; active?: boolean; alert?: boolean; onClick?: () => void }>(),
+  { tone: 'brand', active: false, alert: false },
 )
 const clickable = computed(() => !!props.onClick)
 
@@ -33,7 +33,7 @@ const iconTone = {
     <div v-if="icon" :class="['rounded-md p-2', iconTone[tone]]"><component :is="icon" class="h-5 w-5" /></div>
     <div class="min-w-0">
       <div class="text-xs font-medium text-slate-500">{{ label }}</div>
-      <div class="tabular mt-0.5 text-2xl font-semibold text-slate-800">{{ value }}</div>
+      <div :class="['tabular mt-0.5 text-2xl font-semibold', alert ? 'text-red-700' : 'text-slate-800']">{{ value }}</div>
       <div v-if="hint" class="mt-0.5 text-xs text-slate-500">{{ hint }}</div>
     </div>
   </component>

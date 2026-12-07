@@ -3,7 +3,7 @@
 // 右邊看通報與病人過敏，Naranjo 10 題（是／否／不知道）即時算分與判定，很可能以上可勾「加入過敏」（過敏原由系統依藥的類別決定）。
 // 規則在服務層（adr-rules、adr.ts）
 import { computed, reactive, ref, watch } from 'vue'
-import { UBadge, UButton, UCard, UCheckbox, UEmpty, UQueryState, UTabs, UTextarea } from '@/components/ui'
+import { UBadge, UButton, UCard, UCheckbox, UEmpty, UQueryState, UStatCard, UTabs, UTextarea } from '@/components/ui'
 import { adrApi, CAUSALITY_LABEL, canAddAllergy, causalityOf, NARANJO, naranjoScore, type AdrView, type NaranjoAnswer } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
@@ -40,10 +40,10 @@ const ANS: { key: NaranjoAnswer; label: string }[] = [{ key: 'yes', label: '是'
 <template>
   <div class="space-y-4">
     <div v-if="data" class="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <UCard><div class="text-xs text-slate-500">最近 30 天通報</div><div class="tabular text-2xl font-bold">{{ data.stats.total }}</div></UCard>
-      <UCard><div class="text-xs text-slate-500">嚴重型</div><div class="tabular text-2xl font-bold" :class="data.stats.serious ? 'text-red-700' : ''">{{ data.stats.serious }}</div></UCard>
-      <UCard><div class="text-xs text-slate-500">嚴重度</div><div class="tabular text-sm">{{ data.stats.bySeverity.map((x) => `${x.label} ${x.count}`).join('・') }}</div></UCard>
-      <UCard><div class="text-xs text-slate-500">藥師判定</div><div class="tabular text-sm">{{ data.stats.byCausality.map((x) => `${x.label} ${x.count}`).join('・') }}</div></UCard>
+      <UStatCard label="最近 30 天通報" :value="data.stats.total" />
+      <UStatCard label="嚴重型" :value="data.stats.serious" :alert="data.stats.serious > 0" />
+      <UCard><div class="text-xs font-medium text-slate-500">嚴重度</div><div class="tabular mt-0.5 text-sm">{{ data.stats.bySeverity.map((x) => `${x.label} ${x.count}`).join('・') }}</div></UCard>
+      <UCard><div class="text-xs font-medium text-slate-500">藥師判定</div><div class="tabular mt-0.5 text-sm">{{ data.stats.byCausality.map((x) => `${x.label} ${x.count}`).join('・') }}</div></UCard>
     </div>
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[22rem_1fr]">
       <UCard :padded="false" class="self-start">
