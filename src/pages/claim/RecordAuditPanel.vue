@@ -5,11 +5,11 @@ import { UBadge, UQueryState } from '@/components/ui'
 import { RECORD_DUE_DAYS, recordAuditApi } from '@/services'
 import { useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => recordAuditApi.recordAudit(), [])
+const { data, loading, error } = useQuery(() => recordAuditApi.recordAudit(), [])
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <div v-if="data" class="space-y-3 text-sm">
       <p class="text-xs text-slate-500">出院後 {{ RECORD_DUE_DAYS }} 天內病歷要完成：出院病摘簽署、手術紀錄、死亡證明書（自然死）、會診回覆。準時完成率＝已到期（或已完成）的出院裡，期限內完成的比例。</p>
       <div class="grid gap-3 lg:grid-cols-2">

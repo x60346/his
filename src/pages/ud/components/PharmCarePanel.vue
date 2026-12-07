@@ -10,7 +10,7 @@ import type { PharmCareKind } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 
-const { data, loading } = useQuery(() => pharmCareApi.listPharmCare())
+const { data, loading, error } = useQuery(() => pharmCareApi.listPharmCare())
 const selId = ref<string>()
 useRevealOnNarrow(selId)
 const pt = computed(() => data.value?.patients.find((x) => x.admissionId === selId.value))
@@ -38,7 +38,7 @@ const total = computed(() => data.value?.stats.at(-1))
     </UCard>
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[20rem_1fr]">
       <UCard :padded="false" class="self-start" title="住院中的病人">
-        <UQueryState :loading="loading && !data" :ready="!!data?.patients.length" empty-title="沒有住院中的病人">
+        <UQueryState :loading="loading && !data" :ready="!!data?.patients.length" empty-title="沒有住院中的病人" :error="error">
           <ul class="divide-y divide-slate-100">
             <li v-for="p in data?.patients ?? []" :key="p.admissionId">
               <button type="button" :class="['list-row text-sm', p.admissionId === selId && 'list-row-active']" @click="selId = p.admissionId">

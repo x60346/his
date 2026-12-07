@@ -22,7 +22,7 @@ const auth = useAuth()
 const can = useCan()
 const router = useRouter()
 
-const { data: s, reload, loading: homeLoading } = useQuery(() => dashboardApi.getDashboard())
+const { data: s, reload, loading: homeLoading, error: sError } = useQuery(() => dashboardApi.getDashboard())
 
 // 醫師才查自己的候診清單
 const isDoctor = computed(() => auth.user?.role === 'doctor' && !!auth.user.doctorId)
@@ -323,5 +323,5 @@ const deptMax = computed(() => Math.max(1, ...(s.value?.byDept ?? []).map((d) =>
     </section>
   </div>
   <!-- 資料回來前（或查詢失敗）不要整頁空白 -->
-  <UQueryState v-else :loading="homeLoading" :ready="false" empty-title="首頁資料讀取失敗" empty-description="請重新整理頁面" />
+  <UQueryState v-else :loading="homeLoading" :ready="false" empty-title="首頁資料讀取失敗" empty-description="請重新整理頁面" :error="sError" />
 </template>

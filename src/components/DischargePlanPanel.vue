@@ -10,7 +10,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { HOSPITAL } from '@/utils/hospital'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading } = useQuery(() => dischargePlanApi.patientPlan(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => dischargePlanApi.patientPlan(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const p = computed(() => v.value?.plan)
 const dueText: Record<string, string> = { todo: '待篩選', due: '快到期', overdue: '逾時' }
@@ -81,7 +81,7 @@ async function submitFollow() {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <section class="rounded-md border border-slate-200 p-3">
           <div class="mb-2 flex flex-wrap items-center gap-2">

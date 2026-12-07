@@ -13,7 +13,7 @@ import { now } from '@/utils/date'
 
 const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
-const { data, loading } = useQuery(async () => ({ id: props.admissionId, v: await lineApi.listLines(props.admissionId) }), [() => props.admissionId])
+const { data, loading, error } = useQuery(async () => ({ id: props.admissionId, v: await lineApi.listLines(props.admissionId) }), [() => props.admissionId])
 const lines = computed(() => (data.value?.id === props.admissionId ? data.value.v : undefined))
 const ageText = (l: LineView) => (l.state.hours < 72 ? `${l.state.hours} 小時` : `第 ${l.state.day} 天`)
 
@@ -82,7 +82,7 @@ async function submitRm() {
       <span class="font-semibold text-slate-700">管路</span>
       <UButton size="sm" variant="secondary" :icon="Plus" @click="openAdd">登錄放置</UButton>
     </div>
-    <UQueryState :loading="loading && !lines" :ready="!!lines" >
+    <UQueryState :loading="loading && !lines" :ready="!!lines" :error="error">
       <template v-if="lines">
         <UEmpty v-if="!lines.active.length" compact title="目前沒有管路" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">

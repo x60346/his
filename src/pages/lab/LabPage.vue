@@ -33,8 +33,8 @@ const modes = [{ key: 'lab', label: '檢驗' }, { key: 'desk', label: '抽血櫃
 const blocked = (w: { awaitingCollection?: boolean; awaitingReceipt?: string; analyzerHeld?: boolean; awaitingPayment?: boolean }) => !!w.awaitingCollection || w.awaitingReceipt !== undefined || !!w.analyzerHeld || !!w.awaitingPayment
 const date = ref(today())
 const todayStr = followToday(date)
-const { data: work, loading } = useQuery(() => labApi.listLabWork())
-const { data: done, loading: doneLoading } = useQuery(() => labApi.listLabReports({ date: date.value }), [date])
+const { data: work, loading, error: workError } = useQuery(() => labApi.listLabWork())
+const { data: done, loading: doneLoading, error: doneError } = useQuery(() => labApi.listLabReports({ date: date.value }), [date])
 const tabs = computed(() => [
   { key: 'work', label: '待檢驗', count: work.value?.filter((w) => !blocked(w)).length },
   { key: 'done', label: '已報告', count: done.value?.length },
@@ -126,7 +126,7 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
       <template v-if="tab === 'done'" #actions><div class="w-40"><UInput v-model="date" type="date" :max="todayStr" aria-label="報告日期" /></div></template>
       <div class="px-3"><UTabs v-model="tab" :tabs="tabs" /></div>
 
-      <UQueryState v-if="tab === 'work'" :loading="loading && !work" :ready="!!work?.length" empty-title="沒有待檢驗的項目" empty-description="門診批價後、住院採檢後會出現在這裡">
+      <UQueryState v-if="tab === 'work'" :loading="loading && !work" :ready="!!work?.length" empty-title="沒有待檢驗的項目" empty-description="門診批價後、住院採檢後會出現在這裡" :error="workError">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="w in work" :key="w.key">
             <button :class="['list-row flex items-start gap-3', w.key === selKey && 'list-row-active', blocked(w) && 'opacity-60']" @click="selKey = w.key">
@@ -145,7 +145,7 @@ const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
           </li>
         </ul>
       </UQueryState>
-      <UQueryState v-else :loading="doneLoading && !done" :ready="!!done?.length" empty-title="這天沒有發出或更正的報告">
+      <UQueryState v-else :loading="doneLoading && !done" :ready="!!done?.length" empty-title="這天沒有發出或更正的報告" :error="doneError">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="r in done" :key="r.id">
             <button :class="['list-row flex items-start gap-3', r.id === selId && 'list-row-active']" @click="selId = r.id">

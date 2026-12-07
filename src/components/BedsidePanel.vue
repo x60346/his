@@ -16,7 +16,7 @@ const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ note: [n: { objective: string; assessment: string }] }>()
 const auth = useAuth()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
-const { data, loading } = useQuery(async () => ({ id: props.admissionId, v: await bedsideApi.listBedside(props.admissionId) }), [() => props.admissionId])
+const { data, loading, error } = useQuery(async () => ({ id: props.admissionId, v: await bedsideApi.listBedside(props.admissionId) }), [() => props.admissionId])
 const v = computed(() => (data.value?.id === props.admissionId ? data.value.v : undefined))
 
 const open = ref(false)
@@ -59,7 +59,7 @@ async function submit() {
       <span class="font-semibold text-slate-700">床邊處置</span>
       <UButton v-if="isDoctor && v?.admitted" size="sm" variant="secondary" :icon="Plus" @click="openAdd">登錄處置</UButton>
     </div>
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <UNotice v-if="v.risks.length" tone="amber">出血風險：{{ v.risks.join('、') }}</UNotice>
         <UEmpty v-if="!v.items.length" compact title="這次住院沒有床邊處置紀錄" />

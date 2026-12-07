@@ -10,7 +10,7 @@ import { useUi } from '@/stores/ui'
 
 const props = defineProps<{ admissionId: string }>()
 const ui = useUi()
-const { data, loading } = useQuery(() => tubeApi.getTubeFeeding(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => tubeApi.getTubeFeeding(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const stateView = { done: { label: '已記', tone: 'green' }, upcoming: { label: '稍後', tone: 'gray' }, due: { label: '現在', tone: 'yellow' }, overdue: { label: '逾時', tone: 'red' } } as const
 
@@ -37,7 +37,7 @@ const highNow = computed(() => form.residualMl !== undefined && Number(form.resi
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <UEmpty v-if="!v.plan" compact title="沒有管灌醫囑" />
         <template v-else>

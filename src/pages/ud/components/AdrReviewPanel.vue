@@ -8,7 +8,7 @@ import { adrApi, CAUSALITY_LABEL, canAddAllergy, causalityOf, NARANJO, naranjoSc
 import { useAction, useQuery } from '@/composables/useService'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 
-const { data, loading } = useQuery(() => adrApi.listAdrReview())
+const { data, loading, error } = useQuery(() => adrApi.listAdrReview())
 const tab = ref<'pending' | 'done'>('pending')
 const tabs = computed(() => [
   { key: 'pending', label: '待評估', count: data.value?.pending.length },
@@ -48,7 +48,7 @@ const ANS: { key: NaranjoAnswer; label: string }[] = [{ key: 'yes', label: '是'
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[22rem_1fr]">
       <UCard :padded="false" class="self-start">
         <div class="px-4 pt-1"><UTabs v-model="tab" :tabs="tabs" /></div>
-        <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待評估的不良反應' : '最近 30 天沒有評估紀錄'">
+        <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待評估的不良反應' : '最近 30 天沒有評估紀錄'" :error="error">
           <ul class="divide-y divide-slate-100">
             <li v-for="x in list" :key="x.id">
               <button type="button" :class="['list-row text-sm', x.id === selId && 'list-row-active']" @click="selId = x.id">

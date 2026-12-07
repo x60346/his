@@ -8,7 +8,7 @@ import { UBadge, UButton, UDialog, UInput, UQueryState, USelect, UTextarea } fro
 import { CLAIM_KIND_LABEL, claimCutApi, CUT_REASONS, CUT_STATUS_TONE as TONE, type CutFilePreview, type CutItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data: v, loading } = useQuery(() => claimCutApi.cutBoard(), [])
+const { data: v, loading, error: vError } = useQuery(() => claimCutApi.cutBoard(), [])
 const fmt = (n: number) => n.toLocaleString('zh-TW')
 
 const addOpen = ref(false)
@@ -85,7 +85,7 @@ async function submitDr() {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="vError">
     <div v-if="v" class="space-y-3 text-sm">
       <section class="overflow-x-auto rounded-md border border-slate-200 bg-white p-3">
         <h3 class="mb-1 font-semibold text-slate-700">每月核減率<span class="ml-2 text-xs font-normal text-slate-500">淨核減＝核減 − 補付（申復、爭議審議）；核減率＝淨核減 ÷ 申報點數</span></h3>

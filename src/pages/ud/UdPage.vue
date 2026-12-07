@@ -29,7 +29,7 @@ type Mode = 'ud' | 'review' | 'adr' | 'care'
 const mode = ref<Mode>(route.query.tab === 'review' || route.query.tab === 'adr' || route.query.tab === 'care' ? route.query.tab : 'ud')
 watch(mode, (m) => router.replace({ query: m === 'ud' ? {} : { tab: m } }))
 const modes = computed(() => [{ key: 'ud', label: '調劑' }, { key: 'review', label: '醫囑審核', count: w.value?.toReview || undefined }, { key: 'adr', label: '不良反應' }, { key: 'care', label: '藥事照護' }])
-const { data: w, loading } = useQuery(() => udApi.getUdWork(), [])
+const { data: w, loading, error: wError } = useQuery(() => udApi.getUdWork(), [])
 const md = (s: string) => s.slice(5, 10).replace('-', '/')
 
 // 無法換算的藥（胰島素筆、眼藥水）：藥師填發多少；0＝床邊已有
@@ -112,7 +112,7 @@ function openSheet(id: string) {
     <PharmReviewPanel v-if="mode === 'review'" />
     <AdrReviewPanel v-else-if="mode === 'adr'" />
     <PharmCarePanel v-else-if="mode === 'care'" />
-    <UQueryState v-else :loading="loading && !w" :ready="!!w">
+    <UQueryState v-else :loading="loading && !w" :ready="!!w" :error="wError">
       <template v-if="w">
         <p class="text-sm text-slate-600">
           扣帳地點：<b>{{ w.locationName }}</b>・PRN 與臨時（STAT）給藥用病房常備藥，護理師給藥時直接扣，不在這裡調劑

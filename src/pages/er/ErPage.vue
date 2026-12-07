@@ -23,7 +23,7 @@ import { ageText, today } from '@/utils/date'
 const atText = (s: string) => (s.slice(0, 10) === today() ? s.slice(11) : s.slice(5).replace('-', '/'))
 
 const router = useRouter()
-const { data: board, loading } = useQuery(() => erApi.erBoard())
+const { data: board, loading, error: boardError } = useQuery(() => erApi.erBoard())
 const LEVEL_CLASS: Record<number, string> = { 1: 'bg-red-600 text-white', 2: 'bg-orange-500 text-white', 3: 'bg-yellow-400 text-slate-900', 4: 'bg-emerald-500 text-white', 5: 'bg-sky-500 text-white' }
 const stageTone = (i: ErBoardItem) =>
   i.stage === 'waiting' ? (i.wait.overdue ? 'red' : 'yellow') : i.stage === 'seeing' ? 'blue' : i.stage === 'deciding' ? 'purple' : i.stage === 'bed' ? 'red'
@@ -162,7 +162,7 @@ async function submitEnd() {
       <UButton v-if="board?.canTriage" :icon="Siren" @click="openTri">檢傷掛號</UButton>
       <UButton v-if="board?.canDispose" variant="secondary" :icon="Stethoscope" @click="router.push({ name: 'opd' })">到門診看診（急診診次）</UButton>
     </UPageHeader>
-    <UQueryState :loading="loading && !board" :ready="!!board">
+    <UQueryState :loading="loading && !board" :ready="!!board" :error="boardError">
       <template v-if="board">
         <p class="text-xs text-slate-500">目標等候時間：{{ TRIAGE_LEVELS.map((l) => `${l} 級 ${TRIAGE_TARGET_MIN[l] ? `${TRIAGE_TARGET_MIN[l]} 分` : '立即'}`).join('・') }}。醫師在「門診看診」看急診病人（依級數叫號），看完回到這裡決定去向。</p>
         <div class="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs">

@@ -70,7 +70,7 @@ const ui = useUi()
 const isAdmin = auth.user?.role === 'admin'
 const doctorFilter = ref<string | number | undefined>(isAdmin ? '' : auth.user?.doctorId)
 const { data: doctors } = useQuery(async () => (isAdmin ? masterApi.listDoctors() : []))
-const { data: admitted, loading } = useQuery(() => admissionApi.listAdmissions({ status: ['admitted'] }))
+const { data: admitted, loading, error: admittedError } = useQuery(() => admissionApi.listAdmissions({ status: ['admitted'] }))
 const myPatients = computed(() =>
   (admitted.value ?? []).filter((a) => !doctorFilter.value || a.doctorId === doctorFilter.value).sort((a, b) => (a.bed?.bedNo ?? '').localeCompare(b.bed?.bedNo ?? '')),
 )
@@ -121,7 +121,7 @@ async function confirmCancelConsult(reason: string) {
 const noteKind = { transferOut: '轉出摘要', transferIn: '接收評估', consult: '會診申請', consultReply: '會診回覆', icuOut: '加護病房轉出摘要', duty: '值班紀錄' } as const
 
 // ---------- 醫囑 ----------
-const { data: orders, loading: ordersLoading } = useQuery(async () => (admissionId.value ? ipdApi.listOrders(admissionId.value) : []), [admissionId])
+const { data: orders, loading: ordersLoading, error: ordersError } = useQuery(async () => (admissionId.value ? ipdApi.listOrders(admissionId.value) : []), [admissionId])
 const consultUnseen = computed(() => (orders.value ?? []).filter((o) => o.consultUnseen))
 // 管制性抗生素：不核准（停藥、改藥或申覆）、核准天數快到（申請續用）——上方紅條／黃條
 const abxRejected = computed(() => (orders.value ?? []).filter((o) => o.abx?.status === 'rejected' && o.abxInfo))
@@ -441,7 +441,7 @@ async function submitNote() {
           <div class="truncate text-xs text-slate-600">{{ it.transfer.reason }}</div>
         </button>
       </div>
-      <UQueryState :loading="loading" :ready="myPatients.length > 0" empty-title="目前沒有住院病人">
+      <UQueryState :loading="loading" :ready="myPatients.length > 0" empty-title="目前沒有住院病人" :error="admittedError">
         <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="a in myPatients" :key="a.id">
             <button :class="['list-row', a.id === admissionId && 'list-row-active']" @click="pickPatient(a.id)">
@@ -580,7 +580,7 @@ async function submitNote() {
         </UNotice>
         <!-- 醫囑 -->
         <div v-if="tab === 'orders'" class="space-y-5 p-4">
-          <UQueryState :loading="ordersLoading" :ready="!!orders">
+          <UQueryState :loading="ordersLoading" :ready="!!orders" :error="ordersError">
             <section v-for="sec in [{ title: '長期醫囑', list: longOrders }, { title: '臨時醫囑', list: statOrders }]" :key="sec.title" class="mb-5 last:mb-0">
               <h3 class="mb-2 text-sm font-semibold text-slate-700">{{ sec.title }}</h3>
               <p v-if="!sec.list.length" class="text-sm text-slate-400">沒有{{ sec.title }}</p>

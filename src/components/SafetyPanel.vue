@@ -11,7 +11,7 @@ import { useAuth } from '@/stores/auth'
 const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const isNurse = computed(() => auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => deliriumApi.patientSafety(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => deliriumApi.patientSafety(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const orderText = (r: RestraintView) =>
   ({ ok: `醫囑有效到 ${r.state.orderUntil?.slice(5).replace('-', '/')}`, pending: '緊急約束：等醫師補醫囑（1 小時內）', missing: '緊急約束超過 1 小時沒有醫囑', expired: `醫囑已在 ${r.state.orderUntil?.slice(5).replace('-', '/')} 到期` })[r.state.order]
@@ -70,7 +70,7 @@ async function submitEnd() {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <section class="rounded-md border border-slate-200 p-3">
           <div class="mb-2 flex flex-wrap items-center gap-2">

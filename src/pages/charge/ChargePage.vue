@@ -29,7 +29,7 @@ const tab = ref(['ipd', 'report'].includes(String(useRoute().query.tab)) ? Strin
 // ---------- 清單 ----------
 const date = ref(today())
 const todayStr = followToday(date) // 原本看今天的，跨日時自動換到新的一天
-const { data: list, loading: listLoading } = useQuery(() => chargeApi.listChargeQueue(date.value), [date])
+const { data: list, loading: listLoading, error: listError } = useQuery(() => chargeApi.listChargeQueue(date.value), [date])
 const pendingCount = computed(() => (list.value ?? []).filter((v) => v.status === 'consulted').length)
 // 搜尋姓名或病歷號；只剩一筆時 Enter 直接選取
 const kw = ref('')
@@ -49,7 +49,7 @@ watch(date, () => (visitId.value = undefined))
 // 優免（discountCode）也一起帶進同一次查詢——見服務層 getChargeDetail 的說明
 const discountCode = ref('')
 const discountReason = ref('')
-const { data: detail, loading: detailLoading } = useQuery(
+const { data: detail, loading: detailLoading, error: detailError } = useQuery(
   async () => (visitId.value ? chargeApi.getChargeDetail(visitId.value, discountCode.value) : undefined),
   [visitId, discountCode],
 )
@@ -265,7 +265,7 @@ const identityOpen = ref(false)
             <UButton size="sm" variant="secondary" :loading="payAddon.runningWith(a.encounterId, a.procId)" :disabled="payAddon.pending.value" @click="payAddon.run(a.encounterId, a.procId, { payMethod: 'card' })">刷卡</UButton>
           </div>
         </div>
-        <UQueryState :loading="listLoading" :ready="!!shown.length" :empty-title="kw.trim() ? `沒有符合「${kw.trim()}」的病人` : '沒有看診完成的病人'">
+        <UQueryState :loading="listLoading" :ready="!!shown.length" :empty-title="kw.trim() ? `沒有符合「${kw.trim()}」的病人` : '沒有看診完成的病人'" :error="listError">
         <ul class="max-h-[calc(100vh-16rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="v in shown" :key="v.id">
             <button :class="['list-row flex items-center gap-3', v.id === visitId && 'list-row-active']" @click="visitId = v.id">
@@ -287,7 +287,7 @@ const identityOpen = ref(false)
 
       <!-- 右側 -->
       <UCard v-if="!visitId" data-detail class="no-print"><UEmpty title="請從清單選擇病人" description="待批價的病人排在最上方" /></UCard>
-      <UCard v-else-if="!item" data-detail class="no-print"><UQueryState :loading="detailLoading" :ready="false" empty-title="找不到這筆就醫紀錄" /></UCard>
+      <UCard v-else-if="!item" data-detail class="no-print"><UQueryState :loading="detailLoading" :ready="false" empty-title="找不到這筆就醫紀錄" :error="detailError" /></UCard>
       <div v-else data-detail class="min-w-0 space-y-4">
         <PatientBanner :patient="item" show-debt class="no-print">
           <UBadge tone="blue">{{ item.identityName }}</UBadge>

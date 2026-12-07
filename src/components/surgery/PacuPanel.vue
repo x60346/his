@@ -8,7 +8,7 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ surgeryId: string }>()
 const emit = defineEmits<{ changed: [] }>()
-const { data, loading, reload } = useQuery(() => anesthesiaApi.pacuOf(props.surgeryId), [() => props.surgeryId])
+const { data, loading, reload, error } = useQuery(() => anesthesiaApi.pacuOf(props.surgeryId), [() => props.surgeryId])
 const p = computed<PacuItem | null | undefined>(() => (data.value === null ? null : data.value?.surgeryId === props.surgeryId ? data.value : undefined))
 
 const f = reactive<Record<string, string | number | undefined>>({ activity: '', respiration: '', circulation: '', consciousness: '', spo2: '', pain: '' })
@@ -39,7 +39,7 @@ const STAGE = { in: { label: '恢復室中', tone: 'purple' }, out: { label: '�
 </script>
 
 <template>
-  <UQueryState :loading="loading && p === undefined" :ready="p !== undefined">
+  <UQueryState :loading="loading && p === undefined" :ready="p !== undefined" :error="error">
     <section v-if="p" class="space-y-2 rounded-md border border-slate-200 p-3 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <h4 class="font-semibold text-slate-700">恢復室</h4>

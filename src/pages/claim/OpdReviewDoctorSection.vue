@@ -5,7 +5,7 @@ import { UBadge, UButton, UDialog, UQueryState, UTextarea } from '@/components/u
 import { opdReviewApi, type OpdReviewView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => opdReviewApi.myOpdReviews(), [])
+const { data, loading, error } = useQuery(() => opdReviewApi.myOpdReviews(), [])
 const cur = ref<OpdReviewView>()
 const open = computed({ get: () => !!cur.value, set: (x) => !x && (cur.value = undefined) })
 const note = ref('')
@@ -18,7 +18,7 @@ async function submit() {
 <template>
   <section class="space-y-2">
     <h2 class="font-semibold text-slate-700">門診病歷抽審</h2>
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有抽審結果">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有抽審結果" :error="error">
       <ul v-if="data" class="space-y-2 text-sm">
         <li v-for="r in data" :key="r.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">

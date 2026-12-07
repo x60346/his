@@ -11,7 +11,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { addDays, periodLabel, today } from '@/utils/date'
 
 const includeClosed = ref(false)
-const { data, loading } = useQuery(() => bookingApi.listAdvices({ includeClosed: includeClosed.value }), [includeClosed])
+const { data, loading, error } = useQuery(() => bookingApi.listAdvices({ includeClosed: includeClosed.value }), [includeClosed])
 const STATE = { overdue: { tone: 'red', label: '過期' }, due: { tone: 'yellow', label: '該掛了' }, upcoming: { tone: 'gray', label: '還早' }, closed: { tone: 'green', label: '' } } as const
 const md = (d: string) => d.slice(5).replace('-', '/')
 // 掛號：選日期 → 這一科的診
@@ -44,7 +44,7 @@ async function onDecline(note: string) {
 <template>
   <div class="space-y-3 text-sm">
     <UCheckbox v-model="includeClosed" label="連處理過的一起看（最近 30 天）" />
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有待預約的建議回診">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有待預約的建議回診" :error="error">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="a in data" :key="a.id" class="space-y-1 px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">

@@ -14,7 +14,7 @@ import { now } from '@/utils/date'
 const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ openRisk: [] }>()
 const ui = useUi()
-const { data, loading, reload } = useQuery(() => woundApi.patientWounds(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => woundApi.patientWounds(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const exLabel = (k: WoundCare['exudate']) => EXUDATE.find((x) => x.key === k)?.label ?? k
 
@@ -71,7 +71,7 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex items-center">
           <span class="font-semibold text-slate-700">傷口</span>

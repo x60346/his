@@ -14,7 +14,7 @@ import type { Avpu, VitalRecord } from '@/types'
 
 const props = defineProps<{ admission: AdmissionView }>()
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const id = props.admission.id
     return { id, list: await nursingApi.listVitals(id) }
@@ -128,7 +128,7 @@ const history = computed(() => [...(vitals.value ?? [])].reverse())
       </div>
     </form>
 
-    <UQueryState :loading="loading && !vitals" :ready="!!vitals" empty-title="尚無生命徵象紀錄">
+    <UQueryState :loading="loading && !vitals" :ready="!!vitals" empty-title="尚無生命徵象紀錄" :error="error">
       <section>
         <h3 class="mb-2 text-sm font-semibold text-slate-700">趨勢（最近 {{ recent.length }} 筆）</h3>
         <!-- 欄數依區塊實際寬度：每張至少 18rem（ULineChart 下限 240px 再留點空間），四張圖在一般寬度排成 2×2、很寬時一列四張。

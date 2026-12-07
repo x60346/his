@@ -9,9 +9,9 @@ import { useAction, useQuery } from '@/composables/useService'
 const props = defineProps<{ mode: 'stats' | 'clusters' | 'notify' }>()
 const emit = defineEmits<{ changed: [] }>()
 const router = useRouter()
-const { data: stats, loading: l1 } = useQuery(async () => (props.mode === 'stats' ? ipcApi.infectionStats(30) : undefined), [() => props.mode])
-const { data: cl, loading: l2, reload: reloadCl } = useQuery(async () => (props.mode === 'clusters' ? ipcApi.listClusters() : undefined), [() => props.mode])
-const { data: nf, loading: l3 } = useQuery(async () => (props.mode === 'notify' ? ipcApi.listNotifiable() : undefined), [() => props.mode])
+const { data: stats, loading: l1, error: statsError } = useQuery(async () => (props.mode === 'stats' ? ipcApi.infectionStats(30) : undefined), [() => props.mode])
+const { data: cl, loading: l2, reload: reloadCl, error: clError } = useQuery(async () => (props.mode === 'clusters' ? ipcApi.listClusters() : undefined), [() => props.mode])
+const { data: nf, loading: l3, error: nfError } = useQuery(async () => (props.mode === 'notify' ? ipcApi.listNotifiable() : undefined), [() => props.mode])
 const rate = (x: number | null) => (x === null ? '—' : x)
 const hm = (s: string) => s.slice(5, 16).replace('-', '/')
 
@@ -35,7 +35,7 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
   <div class="text-sm">
     <!-- 指標 -->
     <UCard v-if="mode === 'stats'" :padded="false">
-      <UQueryState :loading="l1 && !stats" :ready="!!stats">
+      <UQueryState :loading="l1 && !stats" :ready="!!stats" :error="statsError">
         <div v-if="stats" class="overflow-x-auto p-3">
           <p class="mb-2 text-xs text-slate-500">{{ stats.from }} ～ {{ stats.to }}，判定成立的院內感染。密度＝每千住院人日；裝置相關＝每千管路日（導尿管、中心靜脈導管、氣管內管）</p>
           <table class="tabular w-full min-w-[40rem] text-xs">
@@ -52,7 +52,7 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
     </UCard>
 
     <!-- 群聚 -->
-    <UQueryState v-else-if="mode === 'clusters'" :loading="l2 && !cl" :ready="!!cl" >
+    <UQueryState v-else-if="mode === 'clusters'" :loading="l2 && !cl" :ready="!!cl" :error="clError">
       <div v-if="cl" class="space-y-3">
         <p class="text-xs text-slate-500">同病房 14 天內兩例以上同菌種（從培養結果認得出的）或同感染部位；被判定不成立的個案不算。</p>
         <UEmpty v-if="!cl.clusters.length" compact class="bg-white" title="最近 60 天沒有疑似群聚" />
@@ -74,7 +74,7 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
     </UQueryState>
 
     <!-- 法定傳染病 -->
-    <UQueryState v-else :loading="l3 && !nf" :ready="!!nf">
+    <UQueryState v-else :loading="l3 && !nf" :ready="!!nf" :error="nfError">
       <div v-if="nf" class="space-y-3">
         <UCard :padded="false">
           <div class="border-b border-slate-100 px-3 py-2 font-semibold text-slate-700">待通報 {{ nf.pending.length }}</div>

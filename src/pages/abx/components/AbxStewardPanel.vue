@@ -12,7 +12,7 @@ import { abxStewardApi, type AbxInterventionView, type StewardFindingView, type 
 import { useAction, useQuery } from '@/composables/useService'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 
-const { data, loading } = useQuery(() => abxStewardApi.listAbxStewardship())
+const { data, loading, error } = useQuery(() => abxStewardApi.listAbxStewardship())
 type Tab = 'todo' | 'all' | 'sent' | 'done'
 const tab = ref<Tab>('todo')
 const todo = computed(() => (data.value?.items ?? []).filter((x) => x.open > 0))
@@ -59,7 +59,7 @@ const presets = computed(() => {
     <UCard :padded="false" class="self-start">
       <div class="px-4 pt-1"><UTabs v-model="tab" :tabs="tabs" /></div>
       <p v-if="data && !data.canReview" class="mx-4 mt-2 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">每日審視由感染科醫師處理；您可以查看建議與回覆。</p>
-      <UQueryState v-if="isOrderTab" :loading="loading && !data" :ready="items.length > 0" :empty-title="tab === 'todo' ? '沒有待審視的抗生素' : '住院中沒有在用的抗生素'">
+      <UQueryState v-if="isOrderTab" :loading="loading && !data" :ready="items.length > 0" :empty-title="tab === 'todo' ? '沒有待審視的抗生素' : '住院中沒有在用的抗生素'" :error="error">
         <ul class="divide-y divide-slate-100">
           <li v-for="x in items" :key="x.order.id">
             <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">
@@ -76,7 +76,7 @@ const presets = computed(() => {
           </li>
         </ul>
       </UQueryState>
-      <UQueryState v-else :loading="loading && !data" :ready="ivs.length > 0" :empty-title="tab === 'sent' ? '沒有等主治回覆的建議' : '最近 7 天沒有處理紀錄'">
+      <UQueryState v-else :loading="loading && !data" :ready="ivs.length > 0" :empty-title="tab === 'sent' ? '沒有等主治回覆的建議' : '最近 7 天沒有處理紀錄'" :error="error">
         <ul class="divide-y divide-slate-100">
           <li v-for="v in ivs" :key="v.id">
             <button type="button" :class="['list-row text-sm', v.id === selId && 'list-row-active']" @click="selId = v.id">

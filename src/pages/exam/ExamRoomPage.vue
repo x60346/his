@@ -17,7 +17,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { addDays, now, today } from '@/utils/date'
 
 const date = ref(today())
-const { data, loading } = useQuery(() => examApi.examBoard(date.value), [date])
+const { data, loading, error } = useQuery(() => examApi.examBoard(date.value), [date])
 const board = computed<ExamBoard | undefined>(() => (data.value?.date === date.value ? data.value : undefined))
 // 預設排在下一個整點（開放時段內）
 const nextSlot = () => {
@@ -119,7 +119,7 @@ const CONTRAST_TONE = { ok: 'text-slate-600', hydrate: 'text-amber-800', unknown
       <UButton v-if="board?.canPerform" variant="secondary" :icon="Wrench" @click="openDowntime">登記停機</UButton>
       <input v-model="date" type="date" class="form-control w-44" aria-label="日期" />
     </UPageHeader>
-    <UQueryState :loading="loading && !board" :ready="!!board">
+    <UQueryState :loading="loading && !board" :ready="!!board" :error="error">
       <template v-if="board">
         <UCard :padded="false">
           <template #title><span class="flex items-center gap-2 text-sm font-semibold"><CalendarClock class="h-4 w-4" />待排程 <UBadge v-if="board.toSchedule.length" tone="yellow">{{ board.toSchedule.length }}</UBadge></span></template>

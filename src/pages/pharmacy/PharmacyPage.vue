@@ -27,7 +27,7 @@ const date = ref(today())
 const work = useWorkLocation()
 const arrive = computed(() => (work.multi.value ? `${work.locations.value.find((l) => l.dispensesOpd)?.name ?? '門診藥局'}簽收撥補後` : '到貨入庫後'))
 const todayStr = followToday(date) // 原本看今天的，跨日時自動換到新的一天
-const { data: all, loading } = useQuery(() => pharmacyApi.listDispenses({ date: date.value }), [date])
+const { data: all, loading, error: allError } = useQuery(() => pharmacyApi.listDispenses({ date: date.value }), [date])
 const tab = ref<DispenseStatus>('pending')
 // 搜尋：病人遞上領藥單時，輸入領藥號按 Enter 就選中，不必捲清單找。三個分頁一起篩，分頁數字跟著變
 const kw = ref('')
@@ -61,7 +61,7 @@ useRevealOnNarrow(selectedId) // 窄螢幕點選後把明細捲進畫面
 watch(date, () => (selectedId.value = undefined))
 
 // 右側以 id 直接查最新的調劑單（不依賴清單上可能過期的狀態）
-const { data: detail, loading: detailLoading } = useQuery(async () => (selectedId.value ? pharmacyApi.getDispense(selectedId.value) : undefined), [selectedId])
+const { data: detail, loading: detailLoading, error: detailError } = useQuery(async () => (selectedId.value ? pharmacyApi.getDispense(selectedId.value) : undefined), [selectedId])
 const d = computed(() => (detail.value?.id === selectedId.value ? detail.value : undefined))
 const shortages = computed(() => (d.value?.items ?? []).filter((i) => i.shortage))
 
@@ -154,7 +154,7 @@ const print = () => window.print()
       <template #actions><div class="flex items-center gap-1"><UButton size="sm" variant="ghost" @click="statsOpen = true">掃描統計</UButton><div class="w-40"><UInput v-model="date" type="date" :max="todayStr" /></div></div></template>
       <div class="px-3 pt-2"><UInput v-model="kw" placeholder="領藥號、姓名、病歷號（Enter 選取）" aria-label="搜尋調劑單" @keydown.enter.prevent="onSearchEnter" /></div>
       <div class="px-3"><UTabs v-model="tab" :tabs="tabs" /></div>
-      <UQueryState :loading="loading" :ready="list.length > 0" :empty-title="kw.trim() ? `沒有符合「${kw.trim()}」的${dispenseStatus[tab].label}單` : `沒有${dispenseStatus[tab].label}的單`">
+      <UQueryState :loading="loading" :ready="list.length > 0" :empty-title="kw.trim() ? `沒有符合「${kw.trim()}」的${dispenseStatus[tab].label}單` : `沒有${dispenseStatus[tab].label}的單`" :error="allError">
       <ul class="max-h-[calc(100vh-15rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="(x, i) in list" :key="x.id">
           <div v-if="isCarried(x) && (i === 0 || !isCarried(list[i - 1]))" class="bg-slate-50 px-3 py-1 text-xs font-medium text-slate-500">前幾日未領</div>
@@ -181,7 +181,7 @@ const print = () => window.print()
 
     <!-- 調劑單 -->
     <UCard v-if="!selectedId" data-detail class="no-print"><UEmpty title="請從清單選擇調劑單" description="依領藥號順序處理" /></UCard>
-    <UCard v-else-if="!d" data-detail class="no-print"><UQueryState :loading="detailLoading" :ready="false" empty-title="找不到這張調劑單" /></UCard>
+    <UCard v-else-if="!d" data-detail class="no-print"><UQueryState :loading="detailLoading" :ready="false" empty-title="找不到這張調劑單" :error="detailError" /></UCard>
     <div v-else data-detail class="no-print min-w-0 space-y-3">
       <PatientBanner :patient="d">
         <UBadge tone="blue">領藥號 {{ createdDay(d) !== todayStr ? createdDay(d).slice(5).replace('-', '/') + '・' : '' }}{{ d.pickupNo }}</UBadge>

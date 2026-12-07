@@ -22,7 +22,7 @@ const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
 const isNurse = computed(() => auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => surgeryApi.patientSurgeries(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => surgeryApi.patientSurgeries(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const { data: opts } = useQuery(() => surgeryApi.surgeryOptions())
 const tone = (s: SurgeryView) => (s.status === 'cancelled' ? 'gray' : s.status === 'done' ? 'green' : s.status === 'in-progress' || s.status === 'sent' ? 'red' : s.status === 'scheduled' ? 'blue' : 'yellow')
@@ -100,7 +100,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex items-center gap-2">
           <p class="text-slate-500">手術室排程、三段安全查核在「手術室」頁；病房在這裡做術前準備、送手術室。</p>

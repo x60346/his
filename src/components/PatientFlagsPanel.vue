@@ -22,7 +22,7 @@ const auth = useAuth()
 const ui = useUi()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
 const canIsolate = computed(() => auth.user?.role === 'doctor' || auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => flagApi.getPatientFlags(props.patientId), [() => props.patientId])
+const { data, loading, error } = useQuery(() => flagApi.getPatientFlags(props.patientId), [() => props.patientId])
 const f = computed(() => (data.value?.patientId === props.patientId ? data.value : undefined))
 const { data: doctors } = useQuery(() => masterApi.listDoctors(undefined, true))
 // 法定傳染病：隔離原因或診斷符合就列待通報（時限、逾時）；主治或感染管制按「通報」
@@ -108,7 +108,7 @@ const docWho = (d: DnrView) =>
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !f" :ready="!!f">
+    <UQueryState :loading="loading && !f" :ready="!!f" :error="error">
       <template v-if="f">
         <UNotice v-if="f.placementWarning" tone="red" class="font-medium" role="alert">請安排轉床：{{ f.placementWarning }}</UNotice>
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">

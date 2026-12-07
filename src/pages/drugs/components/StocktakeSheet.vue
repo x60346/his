@@ -17,7 +17,7 @@ import { now, toRoc } from '@/utils/date'
 const props = defineProps<{ sheetId: string; statusView: Record<StocktakeView['status'], { label: string; tone: 'yellow' | 'blue' | 'green' | 'gray' }> }>()
 const auth = useAuth()
 const ui = useUi()
-const { data, loading } = useQuery(async () => ({ id: props.sheetId, sheet: await stocktakeApi.getStocktake(props.sheetId) }), [() => props.sheetId])
+const { data, loading, error } = useQuery(async () => ({ id: props.sheetId, sheet: await stocktakeApi.getStocktake(props.sheetId) }), [() => props.sheetId])
 const s = computed(() => (data.value?.id === props.sheetId ? data.value.sheet : undefined))
 const isPharmacist = computed(() => auth.user?.role === 'pharmacist')
 
@@ -131,7 +131,7 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
 </script>
 
 <template>
-  <UQueryState :loading="loading && !s" :ready="!!s">
+  <UQueryState :loading="loading && !s" :ready="!!s" :error="error">
     <div v-if="s" class="print-area space-y-3">
       <header class="no-print flex flex-wrap items-start gap-2">
         <div class="min-w-0 flex-[1_1_10rem]">

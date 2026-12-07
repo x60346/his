@@ -17,7 +17,7 @@ const tab = ref(isDiet.value ? 'work' : 'meal')
 const tabs = computed(() => [...(isDiet.value ? [{ key: 'work', label: '待評估' }] : []), { key: 'meal', label: '送餐清單' }])
 
 // ---------- 待評估 ----------
-const { data: work, loading } = useQuery(async () => (isDiet.value ? nutritionApi.listNutritionWork() : undefined))
+const { data: work, loading, error: workError } = useQuery(async () => (isDiet.value ? nutritionApi.listNutritionWork() : undefined))
 const target = ref<NutritionWorkItem>()
 const open = computed({ get: () => !!target.value, set: (x) => !x && (target.value = undefined) })
 const form = reactive({ kcal: undefined as number | undefined, protein: undefined as number | undefined, assessment: '', recommendation: '' })
@@ -48,7 +48,7 @@ const nextMeal = (() => {
   return m ? { date: today(), meal: m.key } : { date: new Date(Date.parse(today()) + 86400000).toISOString().slice(0, 10), meal: 'breakfast' as MealKey }
 })()
 const q = reactive({ ward: wards[0], date: nextMeal.date, meal: nextMeal.meal as MealKey })
-const { data: meal, loading: mealLoading } = useQuery(() => nutritionApi.mealList(q.ward, q.date, q.meal), [() => q.ward, () => q.date, () => q.meal])
+const { data: meal, loading: mealLoading, error: mealError } = useQuery(() => nutritionApi.mealList(q.ward, q.date, q.meal), [() => q.ward, () => q.date, () => q.meal])
 const print = () => window.print()
 </script>
 
@@ -58,7 +58,7 @@ const print = () => window.print()
     <UTabs v-model="tab" :tabs="tabs" class="print:hidden" />
 
     <template v-if="tab === 'work'">
-      <UQueryState :loading="loading && !work" :ready="!!work">
+      <UQueryState :loading="loading && !work" :ready="!!work" :error="workError">
         <template v-if="work">
           <UEmpty v-if="!work.toAssess.length" compact class="bg-white" title="目前沒有待評估的病人" />
           <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white text-sm">
@@ -88,7 +88,7 @@ const print = () => window.print()
         <USelect v-model="q.meal" label="餐別" :options="MEALS.map((m) => ({ label: `${m.label}（${m.at}）`, value: m.key }))" class="w-36" />
         <UButton variant="secondary" :icon="Printer" @click="print">列印</UButton>
       </div>
-      <UQueryState :loading="mealLoading && !meal" :ready="!!meal">
+      <UQueryState :loading="mealLoading && !meal" :ready="!!meal" :error="mealError">
         <article v-if="meal" class="rounded-md border border-slate-200 bg-white p-4 text-sm print:border-0 print:p-0">
           <h2 class="text-base font-bold text-slate-900">送餐清單・{{ meal.ward }}・{{ meal.date }} {{ meal.mealLabel }}</h2>
           <p class="mb-2 text-xs text-slate-600">{{ Object.entries(meal.counts).map(([k, n]) => `${k} ${n}`).join('・') || '沒有病人' }}（以 {{ MEALS.find((m) => m.key === meal!.meal)?.at }} 有效的飲食醫囑為準）</p>

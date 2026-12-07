@@ -58,7 +58,7 @@ watch(doctors, (list) => {
   if (doctorId.value === undefined && list?.length) doctorId.value = list[0].id
 })
 const todayStr = useToday() // 跨日時候診清單換成新的一天
-const { data: queue, loading: queueLoading } = useQuery(
+const { data: queue, loading: queueLoading, error: queueError } = useQuery(
   () => (doctorId.value === undefined ? Promise.resolve<QueueItem[]>([]) : opdApi.listQueue({ date: todayStr.value, doctorId: String(doctorId.value) })),
   [doctorId, todayStr],
 )
@@ -526,7 +526,7 @@ const lastOpen = ref(true)
           <UButton size="sm" variant="secondary" @click="(replyVisitId = r.visitId), (replyOpen = true)">回覆</UButton>
         </div>
       </div>
-      <UQueryState :loading="queueLoading" :ready="!!queue?.length" empty-title="今天沒有掛號病人">
+      <UQueryState :loading="queueLoading" :ready="!!queue?.length" empty-title="今天沒有掛號病人" :error="queueError">
       <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto">
         <li v-for="v in queue" :key="v.id">
           <button

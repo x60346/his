@@ -18,7 +18,7 @@ import { addDays, today } from '@/utils/date'
 
 const ui = useUi()
 const tab = ref('requests')
-const { data, loading } = useQuery(() => bloodApi.listBloodWork())
+const { data, loading, error } = useQuery(() => bloodApi.listBloodWork())
 const tabs = computed(() => [
   { key: 'requests', label: '備血單', count: data.value?.requests.length || undefined },
   { key: 'units', label: '血袋庫存' },
@@ -99,7 +99,7 @@ const shownUnits = computed(() => (data.value?.units ?? []).filter((u) => !produ
   <div class="space-y-4">
     <UPageHeader title="血庫" description="驗血型、交叉試驗配血、發血；血袋入庫與報廢" />
     <UTabs v-model="tab" :tabs="tabs" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <template v-if="data">
         <!-- 備血單 -->
         <div v-if="tab === 'requests'" class="space-y-3">

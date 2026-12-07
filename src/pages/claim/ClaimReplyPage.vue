@@ -10,7 +10,7 @@ import RecordDoctorSection from './RecordDoctorSection.vue'
 import OpdReviewDoctorSection from './OpdReviewDoctorSection.vue'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => claimCutApi.myCuts(), [])
+const { data, loading, error } = useQuery(() => claimCutApi.myCuts(), [])
 const fmt = (n: number) => n.toLocaleString('zh-TW')
 const rep = ref<CutItem>()
 const open = computed({ get: () => !!rep.value, set: (x) => !x && (rep.value = undefined) })
@@ -34,7 +34,7 @@ async function submit() {
     <RecordDoctorSection />
     <OpdReviewDoctorSection />
     <h2 class="font-semibold text-slate-700">核減</h2>
-    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="沒有核減">
+    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="沒有核減" :error="error">
       <ul v-if="data" class="space-y-2 text-sm">
         <li v-for="c in data" :key="c.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">

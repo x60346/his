@@ -14,7 +14,7 @@ const props = defineProps<{ ward: string; clock: string; only?: string[] }>()
 const emit = defineEmits<{ open: [admissionId: string, tab: string] }>()
 
 // 時鐘每 30 秒走一次：「可給」「逾時」跟著時間變，所以時間變了就重新查（服務層用同一個 marUrgency 判斷）
-const { data, loading } = useQuery(async () => ({ ward: props.ward, tasks: await nursingApi.listWardTasks(props.ward) }), [() => props.ward, () => props.clock])
+const { data, loading, error } = useQuery(async () => ({ ward: props.ward, tasks: await nursingApi.listWardTasks(props.ward) }), [() => props.ward, () => props.clock])
 const tasks = computed(() => (data.value?.ward === props.ward ? data.value.tasks.filter((t) => !props.only || props.only.includes(t.admissionId)) : undefined))
 // 病房常備：本班還沒點班、或有低於基準量的品項就提醒（點班在「常備點班」分頁）
 // 日間手術沒有病房常備（不查）
@@ -57,7 +57,7 @@ const counts = computed(() => ({
     <UNotice tone="violet" v-if="stockNote" class="mb-3">{{ stockNote }}（「常備點班」分頁）</UNotice>
     <WardUdCarts :ward="ward" />
     <WardSendBack :ward="ward" />
-    <UQueryState :loading="loading && !tasks" :ready="!!tasks?.length" empty-title="本班目前沒有待辦" empty-description="給藥、臨時醫囑、醫囑核對、生命徵象都已完成">
+    <UQueryState :loading="loading && !tasks" :ready="!!tasks?.length" empty-title="本班目前沒有待辦" empty-description="給藥、臨時醫囑、醫囑核對、生命徵象都已完成" :error="error">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="t in tasks" :key="t.id">
           <button type="button" :class="['list-row flex items-center gap-3 text-sm', (t.urgency === 'upcoming' || t.waiting) && 'text-slate-500']" @click="emit('open', t.admissionId, tabOf[t.kind])">

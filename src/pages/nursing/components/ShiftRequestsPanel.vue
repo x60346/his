@@ -11,7 +11,7 @@ import { useAuth } from '@/stores/auth'
 const emit = defineEmits<{ changed: [] }>()
 const auth = useAuth()
 const isNurse = computed(() => auth.user?.role === 'nurse')
-const { data, loading, reload } = useQuery(() => shiftRequestApi.listShiftRequests())
+const { data, loading, reload, error } = useQuery(() => shiftRequestApi.listShiftRequests())
 const { data: myShifts, reload: reloadShifts } = useQuery(async () => (isNurse.value ? shiftRequestApi.myUpcomingShifts() : []))
 const statusView: Record<ShiftRequestView['status'], { text: string; tone: 'yellow' | 'cyan' | 'green' | 'red' | 'gray' }> = {
   'pending-peer': { text: '等對方同意', tone: 'cyan' }, pending: { text: '等護理長核准', tone: 'yellow' }, approved: { text: '已核准', tone: 'green' },
@@ -77,7 +77,7 @@ async function run<T>(p: Promise<T | undefined>) {
         <UButton size="sm" variant="secondary" @click="(sw.shiftId = ''), (sw.date = ''), (sw.targetShiftId = ''), (sw.reason = ''), (swap.fieldErrors.value = {}), (swOpen = true)">申請換班</UButton>
       </span>
     </template>
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="space-y-3 p-4 text-sm">
         <section v-if="data.toApprove.length">
           <div class="mb-1 font-semibold text-slate-700">待核准 {{ data.toApprove.length }}</div>

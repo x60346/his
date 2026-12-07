@@ -20,7 +20,7 @@ const presets = [
 const from = ref(presets[0].from)
 const to = ref(presets[0].to)
 const ready = computed(() => !!from.value && !!to.value && from.value <= to.value)
-const { data, loading } = useQuery(async () => (ready.value ? controlledApi.controlledReport({ from: from.value, to: to.value }) : undefined), [from, to])
+const { data, loading, error } = useQuery(async () => (ready.value ? controlledApi.controlledReport({ from: from.value, to: to.value }) : undefined), [from, to])
 const print = () => window.print()
 function exportXlsx() {
   if (data.value) downloadFile(controlledReportXlsx(data.value), XLSX_MIME, controlledReportXlsxFileName(data.value))
@@ -47,7 +47,7 @@ function exportCsv() {
         <UButton variant="secondary" :icon="Printer" :disabled="!data" @click="print">列印</UButton>
       </div>
     </div>
-    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇申報期間">
+    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇申報期間" :error="error">
       <div v-if="data" class="print-area space-y-2">
         <div class="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">
           <div class="text-base font-bold text-slate-800">管制藥品收支結存申報表</div>

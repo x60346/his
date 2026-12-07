@@ -8,7 +8,7 @@ import { implantApi, type ImplantCard } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ patientId: string }>()
-const { data: v, loading } = useQuery(() => implantApi.patientImplants(props.patientId), [() => props.patientId])
+const { data: v, loading, error: vError } = useQuery(() => implantApi.patientImplants(props.patientId), [() => props.patientId])
 const MRI_TONE = { safe: 'green', conditional: 'yellow', unsafe: 'red' } as const
 
 const addOpen = ref(false)
@@ -35,7 +35,7 @@ const MRI_TEXT = { safe: 'MRI 安全', conditional: 'MRI 有條件', unsafe: 'MR
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="vError">
     <div v-if="v" class="space-y-3 p-4 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <UBadge v-if="v.mri" :tone="MRI_TONE[v.mri]">{{ v.mriLabel }}</UBadge>

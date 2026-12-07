@@ -6,7 +6,7 @@ import { UBadge, UButton, UDialog, UNotice, UQueryState, USelect, UTextarea } fr
 import { recordAuditApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => recordAuditApi.myIncompleteRecords(), [])
+const { data, loading, error } = useQuery(() => recordAuditApi.myIncompleteRecords(), [])
 // 住院中：最近 7 天每天至少一筆病程紀錄（在「住院醫囑」頁寫；過了那天的在這裡補寫）
 const { data: prog } = useQuery(() => recordAuditApi.myMissingProgressNotes(), [])
 
@@ -40,7 +40,7 @@ async function submitLate() {
       </ul>
     </template>
     <h2 class="font-semibold text-slate-700">出院病歷待完成<span class="ml-2 text-xs font-normal text-slate-500">出院後 14 天內要完成</span></h2>
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="出院病歷都完成了">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="出院病歷都完成了" :error="error">
       <ul v-if="data" class="space-y-2 text-sm">
         <li v-for="x in data" :key="x.admissionId" :class="['rounded-md border bg-white px-3 py-2', x.overdue ? 'border-red-300' : 'border-slate-200']">
           <div class="flex flex-wrap items-center gap-2">

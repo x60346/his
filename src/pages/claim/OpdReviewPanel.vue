@@ -9,7 +9,7 @@ import { today } from '@/utils/date'
 
 const prevMonth = (() => { const d = new Date(`${today().slice(0, 7)}-01T00:00:00`); d.setDate(0); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })()
 const month = ref(prevMonth)
-const { data, loading } = useQuery(() => opdReviewApi.opdReviewBoard(month.value), [month])
+const { data, loading, error } = useQuery(() => opdReviewApi.opdReviewBoard(month.value), [month])
 const sampleAct = useAction(opdReviewApi.sampleOpdReviews, { success: (b) => `已抽 ${b.reviews.length} 份` })
 
 const cur = ref<OpdReviewView>()
@@ -34,7 +34,7 @@ async function submit() {
       <UButton v-if="data && !data.sampled" :loading="sampleAct.pending.value" :disabled="!data.candidates.encounters" @click="sampleAct.run(month)">抽樣（每位醫師 {{ OPD_REVIEW_PER_DOCTOR }} 份）</UButton>
       <span v-if="data" class="text-xs text-slate-500">這個月完成的門診病歷 {{ data.candidates.encounters }} 份、{{ data.candidates.doctors }} 位醫師（急診、慢箋領藥不抽）</span>
     </div>
-    <UQueryState :loading="loading && !data" :ready="!!data?.reviews.length" empty-title="這個月還沒抽樣">
+    <UQueryState :loading="loading && !data" :ready="!!data?.reviews.length" empty-title="這個月還沒抽樣" :error="error">
       <div v-if="data" class="space-y-3">
         <table class="w-full rounded-md border border-slate-200 bg-white">
           <thead class="text-xs text-slate-500"><tr><th class="px-2 py-1 text-left">醫師</th><th class="text-right">抽</th><th class="text-right">已審</th><th class="px-2 text-right">平均分數</th></tr></thead>

@@ -6,12 +6,12 @@ import { UQueryState } from '@/components/ui'
 import { useQuery } from '@/composables/useService'
 
 const props = defineProps<{ ward: string }>()
-const { data, loading } = useQuery(async () => ({ ward: props.ward, s: await lineApi.wardLineStats(props.ward, 30), q: await deliriumApi.wardSafetyStats(props.ward, 30), p: await woundApi.wardPressureStats(props.ward, 30), icu: props.ward === masterApi.staticCodes.icuWard ? await icuMoveApi.icuStats(30) : undefined }), [() => props.ward])
+const { data, loading, error } = useQuery(async () => ({ ward: props.ward, s: await lineApi.wardLineStats(props.ward, 30), q: await deliriumApi.wardSafetyStats(props.ward, 30), p: await woundApi.wardPressureStats(props.ward, 30), icu: props.ward === masterApi.staticCodes.icuWard ? await icuMoveApi.icuStats(30) : undefined }), [() => props.ward])
 </script>
 
 <template>
   <div class="p-4 text-sm">
-    <UQueryState :loading="loading && !data" :ready="!!data && data.ward === ward">
+    <UQueryState :loading="loading && !data" :ready="!!data && data.ward === ward" :error="error">
       <template v-if="data">
         <div class="mb-2 flex flex-wrap items-baseline gap-x-3">
           <span class="font-semibold text-slate-700">品質指標・{{ ward }}</span>

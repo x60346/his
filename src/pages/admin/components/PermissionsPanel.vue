@@ -22,7 +22,7 @@ const pages = computed(() =>
 )
 const allowedPage = (p: { roles?: Role[] }, role: Role) => role === 'admin' || !p.roles?.length || p.roles.includes(role)
 
-const { data: rows, loading } = useQuery(() => permissionApi.listPermissions())
+const { data: rows, loading, error: rowsError } = useQuery(() => permissionApi.listPermissions())
 const { data: users } = useQuery(() => adminApi.listUsers())
 
 // ---------- 調整角色 ----------
@@ -85,7 +85,7 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
         由權限目錄產生，服務層每個受控操作都檢查同一份——這張表就是系統實際的規則。只能在<b>法規允許的角色</b>內調整（灰色格子不能勾）；
         <Lock class="inline h-3 w-3" /> 固定的權限牽涉醫療紀錄與法律責任，不能調整。
       </p>
-      <UQueryState :loading="loading && !rows" :ready="!!rows">
+      <UQueryState :loading="loading && !rows" :ready="!!rows" :error="rowsError">
         <div class="overflow-x-auto rounded-md border border-slate-200">
           <table class="w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">

@@ -11,7 +11,7 @@ import PhraseHint from '@/components/PhraseHint.vue'
 const props = defineProps<{ admission: AdmissionView; /** 從別的分頁帶入的草稿（呼叫醫師） */ draft?: { callId: string; focus: string; data: string; action: string } }>()
 const emit = defineEmits<{ 'draft-used': [] }>()
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const id = props.admission.id
     return { id, list: await nursingApi.listNursingNotes(id) }
@@ -63,7 +63,7 @@ async function respond(noteId: string) {
       <div class="mt-2 text-right"><UButton size="sm" :loading="save.pending.value" @click="submit">儲存護理紀錄</UButton></div>
     </div>
 
-    <UQueryState :loading="loading && !notes" :ready="!!notes?.length" empty-title="尚無護理紀錄">
+    <UQueryState :loading="loading && !notes" :ready="!!notes?.length" empty-title="尚無護理紀錄" :error="error">
       <article v-for="n in notes" :key="n.id" class="mb-3 rounded-md border border-slate-200 p-3 text-sm last:mb-0">
         <header class="mb-1.5 flex items-center gap-2 text-xs text-slate-500">
           <span class="tabular font-medium text-slate-700">{{ n.at?.slice(5).replace('-', '/') }}</span>

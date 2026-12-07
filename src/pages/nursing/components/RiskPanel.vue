@@ -14,7 +14,7 @@ import type { RiskLevel, RiskScale } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admission: AdmissionView }>()
-const { data, loading } = useQuery(() => riskApi.getRiskOverview(props.admission.id), [() => props.admission.id])
+const { data, loading, error } = useQuery(() => riskApi.getRiskOverview(props.admission.id), [() => props.admission.id])
 const ov = computed(() => (data.value?.admissionId === props.admission.id ? data.value : undefined))
 const SCALES: RiskScale[] = ['fall', 'pressure']
 const levelTone: Record<RiskLevel, 'red' | 'yellow' | 'green'> = { high: 'red', moderate: 'yellow', low: 'green' }
@@ -65,7 +65,7 @@ async function confirmVoid(reason: string) {
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !ov" :ready="!!ov">
+    <UQueryState :loading="loading && !ov" :ready="!!ov" :error="error">
       <div v-if="ov" class="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section v-for="s in SCALES" :key="s" class="space-y-2 rounded-md border border-slate-200 p-3">
           <div class="flex flex-wrap items-center gap-2">

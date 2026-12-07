@@ -7,7 +7,7 @@ import { UButton, UCard, UCheckbox, UDialog, UInput, UQueryState } from '@/compo
 import { labLimitApi, LAB_LIMIT_RANGE, type LabLimitRow } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => labLimitApi.labLimitList())
+const { data, loading, error } = useQuery(() => labLimitApi.labLimitList())
 const editing = ref<LabLimitRow>()
 const form = reactive({ stat: '', routine: '', callout: '', noTat: false, reason: '' })
 function edit(r: LabLimitRow) {
@@ -25,7 +25,7 @@ const open = reactive<Record<string, boolean>>({})
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <UCard v-if="data" :padded="false">
       <template #title><span class="text-sm font-semibold">檢驗時限（分鐘）</span></template>
       <p class="px-4 pt-2 text-xs text-slate-500">空白＝預設：急件 {{ data.defaults.stat }}、一般 {{ data.defaults.routine }}、危急值通報 {{ data.defaults.callout }}。急件＝住院臨時檢驗、急診；一般＝門診、長期檢驗。{{ data.canEdit ? '' : '要改請找有「檢驗時限設定」權限的人（預設管理員）。' }}</p>

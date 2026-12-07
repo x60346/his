@@ -13,7 +13,7 @@ import type { NoticeRow } from '@/services/schedule'
 
 const ui = useUi()
 const can = useCan()
-const { data: notices, loading } = useQuery(() => scheduleApi.listSuspendNotices())
+const { data: notices, loading, error: noticesError } = useQuery(() => scheduleApi.listSuspendNotices())
 const mark = useAction(scheduleApi.markNotified, { success: '已記錄通知' })
 // 「已通知」不先確認（要連續按很多次），改成可以撤銷；撤銷較少用，所以先確認
 const unmark = useAction(scheduleApi.unmarkNotified, { success: '已改回待通知' })
@@ -29,7 +29,7 @@ const undo = async (n: NoticeRow) => {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !notices" :ready="!!notices?.length" empty-title="沒有待通知的停診病人">
+  <UQueryState :loading="loading && !notices" :ready="!!notices?.length" empty-title="沒有待通知的停診病人" :error="noticesError">
     <p class="mb-2 text-sm text-slate-600">
       待通知 <b class="tabular text-red-600">{{ notices!.filter((n) => !n.notifiedAt).length }}</b> 位・已通知 {{ notices!.filter((n) => n.notifiedAt).length }} 位
     </p>

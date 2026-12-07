@@ -9,7 +9,7 @@ import { icuMoveApi, type IcuRequestView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
 const router = useRouter()
-const { data, loading, reload } = useQuery(() => icuMoveApi.listIcuWork())
+const { data, loading, reload, error } = useQuery(() => icuMoveApi.listIcuWork())
 const bedOpts = computed(() => (data.value?.emptyBeds ?? []).map((b) => ({ label: b.bedNo, value: b.id })))
 const statusText: Record<IcuRequestView['status'], string> = { pending: '待同意', accepted: '候床中', declined: '不同意', cancelled: '已取消', placed: '已轉入' }
 
@@ -46,7 +46,7 @@ async function submitPlace() {
 <template>
   <div class="space-y-4">
     <UPageHeader title="加護病房" description="轉入申請：同意並選床（直接轉入）、同意候床、或不同意；下面是床邊看板" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <UCard :padded="false" class="self-start">
           <div class="border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">待同意 {{ data.pending.length }}<span class="ml-2 text-xs font-normal text-slate-500">空床 {{ data.emptyBeds.length }}</span></div>

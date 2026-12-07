@@ -8,7 +8,7 @@ import { bmiOf, ipdApi, NUTRITION_IMPAIRED, NUTRITION_RISK_FROM, NUTRITION_SEVER
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading, reload } = useQuery(() => nutritionApi.patientNutrition(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => nutritionApi.patientNutrition(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const dueText: Record<string, string> = { todo: '待篩檢', due: '快到期', overdue: '逾時' }
 
@@ -36,7 +36,7 @@ async function applyTube(id: string) {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-slate-500">目前飲食</span>

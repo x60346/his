@@ -15,7 +15,7 @@ const VASO_REASONS = ['MAP 低於目標，調升', 'MAP 高於目標，調降', 
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading, reload } = useQuery(() => infusionApi.patientInfusions(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => infusionApi.patientInfusions(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const stateTone = { ok: 'blue', due: 'yellow', overdue: 'red' } as const
 
@@ -66,7 +66,7 @@ async function onStop(reason: string) {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <UEmpty v-if="!v.items.length && !v.orphans.length" compact title="沒有點滴醫囑（醫師在住院醫囑開給藥 → 勾「點滴」）" />
         <UNotice v-if="v.canNurse && !v.hasIvLine && v.items.length" tone="amber">病人沒有周邊留置針或 CVC：接上前請先放置並在「管路」登錄。</UNotice>

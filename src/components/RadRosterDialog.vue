@@ -10,7 +10,7 @@ import { addDays, today } from '@/utils/date'
 
 const open = defineModel<boolean>({ required: true })
 const from = ref(today())
-const { data, loading } = useQuery(async () => (open.value ? { from: from.value, v: await radRosterApi.radRoster(from.value, 7) } : undefined), [open, from])
+const { data, loading, error } = useQuery(async () => (open.value ? { from: from.value, v: await radRosterApi.radRoster(from.value, 7) } : undefined), [open, from])
 const r = computed(() => (data.value?.from === from.value ? data.value.v : undefined))
 const set = useAction(radRosterApi.setRadShift, { success: '已更新排班' })
 function onPick(date: string, room: RadShift['room'], block: RadShift['block'], e: Event) {
@@ -42,7 +42,7 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
         <UButton size="sm" variant="secondary" @click="from = addDays(from, 7)">下一週</UButton>
         <span class="text-xs text-slate-500">超音波由醫師做、心電圖由技術員做，不用排放射師</span>
       </div>
-      <UQueryState :loading="loading && !r" :ready="!!r">
+      <UQueryState :loading="loading && !r" :ready="!!r" :error="error">
         <template v-if="r">
           <div class="overflow-x-auto">
             <table class="min-w-[36rem] text-xs">

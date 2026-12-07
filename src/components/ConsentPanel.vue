@@ -16,7 +16,7 @@ import { useAuth } from '@/stores/auth'
 const props = defineProps<{ patientId: string; patientName: string }>()
 const auth = useAuth()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
-const { data, loading } = useQuery(() => consentApi.listConsents(props.patientId), [() => props.patientId])
+const { data, loading, error } = useQuery(() => consentApi.listConsents(props.patientId), [() => props.patientId])
 const { data: tg } = useQuery(() => consentApi.consentTargets(props.patientId), [() => props.patientId])
 
 const target = ref<{ kind: 'transfusion' | 'procedure'; admissionId?: string; examId?: string; lineKind?: LineKind; bedsideKind?: BedsideKind; sided?: boolean; label: string }>()
@@ -63,7 +63,7 @@ async function onScanFiles(e: Event) {
 }
 const viewing = ref<ConsentView>()
 const viewOpen = computed({ get: () => !!viewing.value, set: (x) => !x && (viewing.value = undefined) })
-const { data: scanData, loading: scanLoading } = useQuery(async () => (viewing.value ? { id: viewing.value.id, v: await consentApi.consentScanOf(viewing.value.id) } : undefined), [() => viewing.value?.id])
+const { data: scanData, loading: scanLoading, error: scanDataError } = useQuery(async () => (viewing.value ? { id: viewing.value.id, v: await consentApi.consentScanOf(viewing.value.id) } : undefined), [() => viewing.value?.id])
 const scanView = computed(() => (scanData.value && scanData.value.id === viewing.value?.id ? scanData.value.v : undefined))
 
 const revokeId = ref<string>()
@@ -102,7 +102,7 @@ async function onRevoke(reason: string) {
       </div>
       <p class="text-xs text-slate-500">手術、麻醉同意書在「住院醫囑」或「護理站」的「手術」分頁記錄。</p>
     </div>
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有同意書紀錄">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有同意書紀錄" :error="error">
       <ul v-if="data" class="space-y-2">
         <li v-for="c in data" :key="c.id" :class="['rounded-md border bg-white px-3 py-2', c.revoked ? 'border-slate-200 opacity-60' : 'border-slate-200']">
           <div class="flex flex-wrap items-center gap-2">
@@ -154,7 +154,7 @@ async function onRevoke(reason: string) {
     </UDialog>
     <input ref="fileInput" type="file" accept="image/jpeg,image/png" multiple class="hidden" @change="onScanFiles" />
     <UDialog v-model="viewOpen" :title="`紙本掃描：${viewing?.no ?? ''} ${viewing?.kindLabel ?? ''}`" size="lg">
-      <UQueryState :loading="scanLoading && !scanView" :ready="!!scanView">
+      <UQueryState :loading="scanLoading && !scanView" :ready="!!scanView" :error="scanDataError">
         <template v-if="scanView">
           <p v-if="scanView.scan" class="mb-2 text-xs text-slate-500">{{ scanView.scan.at.slice(5).replace('-', '/') }} {{ scanView.scan.byName }} 掃描・{{ scanView.scan.pages }} 頁</p>
           <UEmpty v-if="!scanView.pages.length" compact title="示範資料只有掃描紀錄，沒有影像檔" />

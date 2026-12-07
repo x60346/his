@@ -12,7 +12,7 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ order: [preset: { drugId: string; dose?: number; freq?: string; route?: string }] }>()
-const { data, loading } = useQuery(() => medrecApi.getMedRec(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => medrecApi.getMedRec(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 
 // 建清單：建議預設勾選，院外的手打
@@ -49,7 +49,7 @@ const TONE = { continue: 'green', hold: 'yellow', change: 'blue' } as const
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
     <div v-if="v" class="space-y-3">
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <UBadge :tone="v.state === 'done' ? 'green' : v.overdue ? 'red' : 'yellow'">{{ v.state === 'done' ? '整合完成' : v.state === 'unbuilt' ? '待建居家用藥清單' : `待主治決定 ${v.left} 項` }}</UBadge>

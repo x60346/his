@@ -12,7 +12,7 @@ const props = defineProps<{ fromLocationId: string; fromLocationName?: string }>
 const emit = defineEmits<{ created: [id: string] }>()
 const ui = useUi()
 
-const { data: cands, loading } = useQuery(() => transferApi.returnCandidates(props.fromLocationId), [() => props.fromLocationId])
+const { data: cands, loading, error: candsError } = useQuery(() => transferApi.returnCandidates(props.fromLocationId), [() => props.fromLocationId])
 const FLAG = { expired: { label: '已過期', tone: 'red' }, expiring: { label: '近效期', tone: 'yellow' }, overstock: { label: '存量偏多', tone: 'blue' } } as const
 const showAll = ref(false)
 const shown = computed(() => (cands.value ?? []).filter((c) => showAll.value || c.flag))
@@ -50,7 +50,7 @@ async function onSend() {
   <div class="space-y-3">
     <h2 class="text-lg font-bold text-slate-800">退回藥庫<template v-if="fromLocationName">（{{ fromLocationName }}）</template></h2>
     <p class="text-xs text-slate-500">勾選要退的批號（批號、效期跟著藥走）。過期的也能退，送藥庫集中報廢。先送申請（不扣帳、照常發藥），藥庫同意後再送出，送出時才扣帳；藥庫簽收才入。</p>
-    <UQueryState :loading="loading && !cands" :ready="!!cands?.length" empty-title="這個藥局沒有庫存可以退">
+    <UQueryState :loading="loading && !cands" :ready="!!cands?.length" empty-title="這個藥局沒有庫存可以退" :error="candsError">
       <div class="overflow-x-auto rounded-md border border-slate-200">
         <table class="tabular w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">

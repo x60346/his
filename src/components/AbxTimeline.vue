@@ -10,7 +10,7 @@ import { useQuery } from '@/composables/useService'
 import { today } from '@/utils/date'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading } = useQuery(() => abxTimelineApi.abxTimeline(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => abxTimelineApi.abxTimeline(props.admissionId), [() => props.admissionId])
 
 const LABEL_W = 168
 const CELL = 22
@@ -46,7 +46,7 @@ watch(t, async () => {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !t" :ready="!!t">
+  <UQueryState :loading="loading && !t" :ready="!!t" :error="error">
     <div v-if="t" class="space-y-2">
       <p v-if="!t.rows.length && !t.cultures.length" class="text-sm text-slate-400">這次住院沒有用過抗生素、也沒有細菌培養。</p>
       <div v-else ref="scroller" class="overflow-x-auto rounded border border-slate-200 bg-white">

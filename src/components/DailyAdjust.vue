@@ -11,7 +11,7 @@ const emit = defineEmits<{ suspended: [] }>()
 const date = ref(addDays(today(), 1))
 const deptId = ref<string | number | undefined>('')
 const { data: depts } = useQuery(() => masterApi.listDepartments())
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const d = date.value
     return { d, list: await scheduleApi.listSessions({ date: d, deptId: String(deptId.value ?? '') || undefined }) }
@@ -67,7 +67,7 @@ const reasonPresets = computed(() => (form.mode === 'substitute' ? ['請假', '�
       <span class="pb-2 text-sm text-slate-600">{{ weekdayLabel(date) ? `星期${weekdayLabel(date)}` : '' }}</span>
     </div>
 
-    <UQueryState :loading="loading && !sessions" :ready="!!sessions?.length" empty-title="這一天沒有門診">
+    <UQueryState :loading="loading && !sessions" :ready="!!sessions?.length" empty-title="這一天沒有門診" :error="error">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="s in sessions" :key="s.id" :class="['flex items-center gap-3 px-3 py-2 text-sm', s.suspended && 'bg-slate-50 text-slate-400']">
           <span class="w-12 text-xs font-medium text-slate-600">{{ periodLabel[s.period] }}</span>

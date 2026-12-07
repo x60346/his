@@ -9,7 +9,7 @@ import { UBadge, UButton, UCheckbox, UDialog, UInput, UNotice, UPageHeader, UQue
 import { PATH_STAGE_LABEL, pathologyApi, type FrozenItem, type PathItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => pathologyApi.pathBoard())
+const { data, loading, error } = useQuery(() => pathologyApi.pathBoard())
 const wait = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分`)
 
 // 收件
@@ -62,7 +62,7 @@ async function reportFrozen() {
 <template>
   <div class="space-y-4">
     <UPageHeader title="病理" description="手術檢體收件（逐件核對）、病理報告；惡性或和術前診斷不符，主刀要確認" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <template v-if="data">
         <section class="rounded-md border p-3 text-sm" :class="data.frozen.some((x) => x.overdue) ? 'border-red-300 bg-red-50/50' : 'border-slate-200 bg-white'">
           <h3 class="mb-2 font-semibold text-slate-700">冰凍切片待回報 {{ data.frozen.length }}<span class="ml-2 text-xs font-normal text-slate-500">手術中送的，{{ data.frozenMinutes }} 分鐘內口頭回報手術室</span></h3>

@@ -23,7 +23,7 @@ const months = (() => {
   }
   return [shift(-1), m, shift(1)]
 })()
-const { data, loading, reload } = useQuery(() => staffingApi.getSchedule(q.ward, q.month), [() => q.ward, () => q.month])
+const { data, loading, reload, error } = useQuery(() => staffingApi.getSchedule(q.ward, q.month), [() => q.ward, () => q.month])
 const weekday = (d: string) => '日一二三四五六'[new Date(d).getDay()]
 
 // ---------- 改一班 ----------
@@ -84,7 +84,7 @@ async function submitRatio() {
       <span v-if="data" class="text-xs text-slate-500">護病比上限：{{ q.ward === masterApi.staticCodes.icuWard ? `加護病房三班 1:${data.icuRatio}` : SHIFTS.map((s) => `${s} 1:${data!.ratio[s]}`).join('・') }}<template v-if="!data.canEdit">（要改班表請找有「護理排班」權限的人）</template></span>
     </div>
     <ShiftRequestsPanel @changed="reload" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="overflow-x-auto rounded-md border border-slate-200 bg-white">
         <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">

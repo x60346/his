@@ -7,14 +7,14 @@ import { PATH_STAGE_LABEL, pathologyApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ surgeryId: string }>()
-const { data: p, loading } = useQuery(() => pathologyApi.pathOf(props.surgeryId), [() => props.surgeryId])
+const { data: p, loading, error: pError } = useQuery(() => pathologyApi.pathOf(props.surgeryId), [() => props.surgeryId])
 const note = ref('')
 const ack = useAction(pathologyApi.ackPath, { success: '已確認病理報告' })
 const TONE = { sent: 'yellow', received: 'blue', reported: 'purple', acked: 'green' } as const
 </script>
 
 <template>
-  <UQueryState :loading="loading && p === undefined" :ready="p !== undefined">
+  <UQueryState :loading="loading && p === undefined" :ready="p !== undefined" :error="pError">
     <section v-if="p" class="space-y-1 rounded-md border p-3 text-sm" :class="p.critical && p.stage === 'reported' ? 'border-red-300 bg-red-50/40' : 'border-slate-200'">
       <div class="flex flex-wrap items-center gap-2">
         <h4 class="font-semibold text-slate-700">病理</h4>
