@@ -50,7 +50,7 @@ async function submit() {
 }
 const { data: mine } = useQuery(() => incidentApi.myIncidents())
 const { data: access } = useQuery(() => incidentApi.incidentAccess())
-const { data: board, loading } = useQuery(async () => (access.value?.canReview ? incidentApi.listIncidents() : undefined), [() => access.value?.canReview])
+const { data: board, loading, error: boardError } = useQuery(async () => (access.value?.canReview ? incidentApi.listIncidents() : undefined), [() => access.value?.canReview])
 // 審查
 const rv = reactive<Record<string, { sac: number; cause: string; actions: string }>>({})
 const rvOf = (x: IncidentView) => (rv[x.id] ??= { sac: x.review?.sac ?? x.sacSuggested, cause: x.review?.cause ?? '', actions: x.review?.actions ?? '' })
@@ -100,7 +100,7 @@ const sacOptions = [1, 2, 3, 4].map((v) => ({ value: v, label: SAC_LABEL[v as 1 
       </ul>
     </UCard>
 
-    <UQueryState v-if="access?.canReview" :loading="loading && !board" :ready="!!board">
+    <UQueryState v-if="access?.canReview" :loading="loading && !board" :ready="!!board" :error="boardError">
       <UCard v-if="board" :padded="false">
         <template #title>
           <span class="flex flex-wrap items-center gap-2 text-sm font-semibold">審查 <UBadge v-if="board.pending" tone="red">待處理 {{ board.pending }}</UBadge>

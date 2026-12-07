@@ -20,7 +20,7 @@ watch(opts, (o) => {
   if (!locationId.value) locationId.value = o.locations.find((l) => l.kind === 'ward')?.id ?? o.locations[0]?.id
 }, { immediate: true })
 const ready = computed(() => !!drugId.value && !!locationId.value && !!from.value && !!to.value && from.value <= to.value)
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => (ready.value ? controlledApi.controlledLedger({ drugId: String(drugId.value), locationId: String(locationId.value), from: from.value, to: to.value }) : undefined),
   [drugId, locationId, from, to],
 )
@@ -47,7 +47,7 @@ function exportCsv() {
         <UButton variant="secondary" :icon="Printer" :disabled="!data" @click="print">列印</UButton>
       </div>
     </div>
-    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇管制藥、地點與期間">
+    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇管制藥、地點與期間" :error="error">
       <template v-if="data">
         <div class="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">
           <div class="text-base font-bold text-slate-800">管制藥品收支結存簿冊</div>

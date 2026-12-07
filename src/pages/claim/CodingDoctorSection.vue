@@ -5,7 +5,7 @@ import { UBadge, UButton, UDialog, UInput, UQueryState } from '@/components/ui'
 import { codingApi, type CodingItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => codingApi.myCodingChanges(), [])
+const { data, loading, error } = useQuery(() => codingApi.myCodingChanges(), [])
 const cur = ref<CodingItem>()
 const open = computed({ get: () => !!cur.value, set: (x) => !x && (cur.value = undefined) })
 const note = ref('')
@@ -18,7 +18,7 @@ async function submit() {
 <template>
   <section class="space-y-2">
     <h2 class="font-semibold text-slate-700">編碼修改</h2>
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有被修改的編碼">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有被修改的編碼" :error="error">
       <ul v-if="data" class="space-y-2 text-sm">
         <li v-for="x in data" :key="x.admissionId" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">

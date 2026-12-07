@@ -7,7 +7,7 @@ import { OR_ONTIME_MINUTES, surgeryApi } from '@/services'
 import { useQuery } from '@/composables/useService'
 
 const days = ref<string | number | undefined>(30)
-const { data: m, loading } = useQuery(() => surgeryApi.orMetrics(Number(days.value)), [days])
+const { data: m, loading, error: mError } = useQuery(() => surgeryApi.orMetrics(Number(days.value)), [days])
 const pctText = (x: number | null) => (x === null ? '—' : `${x}%`)
 </script>
 
@@ -17,7 +17,7 @@ const pctText = (x: number | null) => (x === null ? '—' : `${x}%`)
       <div class="w-36"><USelect v-model="days" label="期間" :options="[{ label: '最近 7 天', value: 7 }, { label: '最近 30 天', value: 30 }, { label: '最近 90 天', value: 90 }]" /></div>
       <p v-if="m" class="pb-2 text-xs text-slate-500">{{ m.from }} ～ {{ m.to }}・急刀不算首台與換台（使用率照算）</p>
     </div>
-    <UQueryState :loading="loading && !m" :ready="!!m">
+    <UQueryState :loading="loading && !m" :ready="!!m" :error="mError">
       <template v-if="m">
         <div class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
           <UStatCard label="首台準時開刀率" :value="pctText(m.firstCase.pct)" :alert="m.firstCase.pct !== null && m.firstCase.pct < 80" :hint="`${m.firstCase.ontime}/${m.firstCase.total} 台：麻醉前查核在排程開始 ${OR_ONTIME_MINUTES} 分鐘內`" />

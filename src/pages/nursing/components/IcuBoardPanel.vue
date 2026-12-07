@@ -7,7 +7,7 @@ import { HOURLY_LATE_MIN, icuApi, PUPIL_LIGHT_SHORT } from '@/services'
 import { useQuery } from '@/composables/useService'
 
 const emit = defineEmits<{ open: [admissionId: string, tab: string] }>()
-const { data, loading, reload } = useQuery(() => icuApi.icuBoard(), [])
+const { data, loading, reload, error } = useQuery(() => icuApi.icuBoard(), [])
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => (timer = setInterval(reload, 60_000)))
 onBeforeUnmount(() => clearInterval(timer))
@@ -18,7 +18,7 @@ const bad = (r: { last?: { abnormal: string[] } }, k: string) => !!r.last?.abnor
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-semibold text-slate-700">床邊看板</span>
         <span class="text-xs text-slate-500">{{ occupied }}／{{ data?.length }} 床使用中</span>

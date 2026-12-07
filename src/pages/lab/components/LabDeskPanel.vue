@@ -11,7 +11,7 @@ import FastingCollect from '@/components/FastingCollect.vue'
 import { labDeskApi, TUBE_COLOR, type DeskPatient, type DeskSpecimen } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => labDeskApi.labDesk())
+const { data, loading, error } = useQuery(() => labDeskApi.labDesk())
 const checkIn = useAction(labDeskApi.checkInLab, { success: (c) => `已報到：${c.no} 號` })
 const labels = ref<{ p: DeskPatient; xs: DeskSpecimen[] }>()
 const print = useAction(labDeskApi.printDeskLabels, { success: (xs) => `已產生 ${xs.length} 支條碼${xs.some((x) => x.selfCollect) ? '（含發給病人的容器）' : ''}` })
@@ -48,7 +48,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <div v-if="data" class="space-y-4">
     <!-- 窗口：誰開著、正在叫幾號、今天採了幾位 -->
     <div class="flex flex-wrap items-center gap-2 text-sm">

@@ -11,7 +11,7 @@ import { useAction, useQuery } from '@/composables/useService'
 const props = defineProps<{ surgeryId?: string }>()
 const open = defineModel<boolean>({ default: false })
 
-const { data: plan, loading } = useQuery(() => (props.surgeryId && open.value ? postopApi.postopPlan(props.surgeryId) : Promise.resolve(undefined)), [() => props.surgeryId, open])
+const { data: plan, loading, error: planError } = useQuery(() => (props.surgeryId && open.value ? postopApi.postopPlan(props.surgeryId) : Promise.resolve(undefined)), [() => props.surgeryId, open])
 const mode = ref<'set' | 'keep'>('set')
 const setId = ref<string | number | undefined>('')
 const picked = ref<number[]>([])
@@ -31,7 +31,7 @@ watch(plan, (p) => {
   if (p && !setId.value && p.sets.length) setId.value = p.sets[0].id
   for (const o of p?.npoOrders ?? []) if (!(o.id in npo)) npo[o.id] = ''
 })
-const { data: preview, loading: pvLoading } = useQuery(
+const { data: preview, loading: pvLoading, error: previewError } = useQuery(
   () => (props.surgeryId && setId.value && mode.value === 'set' && plan.value?.canWrite ? postopApi.postopPreview(props.surgeryId, String(setId.value)) : Promise.resolve(undefined)),
   [() => props.surgeryId, setId, mode, () => plan.value?.canWrite],
 )
@@ -80,7 +80,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
 
 <template>
   <UDialog v-model="open" :title="`術後醫囑：${plan?.patientName ?? ''}`" size="lg" @submit="submit">
-    <UQueryState :loading="loading && !plan" :ready="!!plan">
+    <UQueryState :loading="loading && !plan" :ready="!!plan" :error="planError">
       <div v-if="plan" class="space-y-3 text-sm">
         <p class="text-slate-600">{{ plan.procName }}・術後醫囑由主刀或本科醫師開；套用時每一項照住院醫囑的檢查（停用、過敏、重複、劑量、交互作用）。</p>
         <UNotice v-if="plan.doneText" tone="emerald">已開：{{ plan.doneText }}</UNotice>
@@ -99,7 +99,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
             </div>
             <p v-if="!plan.sets.length" class="text-xs text-amber-800">這個術式還沒有您能用的組套：可以先開好醫囑，再用下面的「存成組套」，或選「沿用術前醫囑」。</p>
             <p v-if="chosen?.updatedByName" class="text-xs text-slate-500">最後修改：{{ chosen.updatedByName }} {{ chosen.updatedAt.slice(5).replace('-', '/') }}</p>
-            <UQueryState :loading="pvLoading && !preview" :ready="!!preview || !setId">
+            <UQueryState :loading="pvLoading && !preview" :ready="!!preview || !setId" :error="previewError">
               <ul v-if="preview" class="divide-y divide-slate-100 rounded border border-slate-200">
                 <li v-for="x in preview" :key="x.idx" class="flex flex-wrap items-start gap-2 px-3 py-1.5" :class="x.status === 'blocked' ? 'bg-slate-50 text-slate-500' : ''">
                   <UCheckbox :model-value="picked.includes(x.idx)" :disabled="x.status === 'blocked'" :label="x.text" @update:model-value="(on: boolean) => togglePick(x.idx, on)" />

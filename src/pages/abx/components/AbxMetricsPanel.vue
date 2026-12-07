@@ -6,7 +6,7 @@ import { UBadge, UCard, UQueryState, UStatCard } from '@/components/ui'
 import { abxMetricsApi, AST_DRUGS, AST_MIN_ISOLATES } from '@/services'
 import { useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => abxMetricsApi.abxMetrics())
+const { data, loading, error } = useQuery(() => abxMetricsApi.abxMetrics())
 const num = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : v.toFixed(d))
 // 藥敏表的欄：有出現在任何一種菌的藥敏組合裡的抗生素（依主檔順序）
 const astCols = computed(() => AST_DRUGS.filter((d) => data.value?.antibiogram.rows.some((r) => r.drugs.some((x) => x.key === d.key))))
@@ -16,7 +16,7 @@ const tone = (pct: number | null, insufficient: boolean) => (pct === null || ins
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <div v-if="data" class="space-y-4">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
         <UStatCard label="DDD／千住院人日" :value="num(data.total.dddRate)" />

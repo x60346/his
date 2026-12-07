@@ -11,7 +11,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { useAuth } from '@/stores/auth'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading } = useQuery(() => examApi.admissionExams(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => examApi.admissionExams(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const TONE = { scheduled: 'blue', arrived: 'yellow', done: 'green' } as const
 const auth = useAuth()
@@ -23,7 +23,7 @@ const ackMet = useAction(examApi.ackMetforminAlert, { success: '已處理 Metfor
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
     <div v-if="v" class="space-y-2 text-sm">
       <p v-if="!v.exams.length && !v.unscheduled.length" class="text-slate-400">沒有待做的影像檢查。</p>
       <ul v-if="v.exams.length" class="divide-y divide-slate-100 rounded border border-slate-200">

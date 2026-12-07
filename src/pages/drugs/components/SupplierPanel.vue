@@ -10,13 +10,13 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const can = useCan()
 const showInactive = ref(false)
-const { data: suppliers, loading } = useQuery(() => purchaseApi.listSuppliers({ includeInactive: true }))
+const { data: suppliers, loading, error: suppliersError } = useQuery(() => purchaseApi.listSuppliers({ includeInactive: true }))
 const rows = computed(() => (suppliers.value ?? []).filter((x) => showInactive.value || x.active))
 const inactiveCount = computed(() => (suppliers.value ?? []).filter((x) => !x.active).length)
 
 const selectedId = ref<string>()
 const selected = computed(() => suppliers.value?.find((x) => x.id === selectedId.value))
-const { data: prices, loading: pLoading } = useQuery(async () => (selectedId.value ? purchaseApi.supplierPrices(selectedId.value) : []), [selectedId])
+const { data: prices, loading: pLoading, error: pricesError } = useQuery(async () => (selectedId.value ? purchaseApi.supplierPrices(selectedId.value) : []), [selectedId])
 
 // ---------- 新增／編輯 ----------
 const open = ref(false)
@@ -45,7 +45,7 @@ const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '')
     <UCard :padded="false" class="self-start">
       <template #title><span class="text-sm font-semibold">供應商</span></template>
       <template #actions><UButton v-if="can('supplier.edit')" size="sm" :icon="Plus" @click="edit()">新增供應商</UButton></template>
-      <UQueryState :loading="loading && !suppliers" :ready="!!suppliers">
+      <UQueryState :loading="loading && !suppliers" :ready="!!suppliers" :error="suppliersError">
         <UEmpty v-if="!rows.length" :icon="Truck" title="還沒有供應商" description="採購單只能選這裡有的供應商" />
         <ul v-else class="max-h-[calc(100vh-16rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="s in rows" :key="s.id">
@@ -86,7 +86,7 @@ const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '')
 
         <h3 class="text-sm font-semibold text-slate-700">以前的進價</h3>
         <!-- 換一家時舊結果還在：載入中一律顯示載入，不然會閃「還沒有向這家採購過」 -->
-        <UQueryState :loading="pLoading" :ready="!!prices && !pLoading">
+        <UQueryState :loading="pLoading" :ready="!!prices && !pLoading" :error="pricesError">
           <p v-if="!prices?.length" class="text-sm text-slate-400">還沒有向這家採購過（核准訂購過的才算；草稿、待核准、取消的不算）</p>
           <div v-else class="overflow-x-auto rounded-md border border-slate-200">
             <table class="tabular w-full text-sm">

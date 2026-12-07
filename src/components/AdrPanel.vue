@@ -13,7 +13,7 @@ import { now } from '@/utils/date'
 const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const canReport = computed(() => auth.user?.role === 'doctor' || auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => adrApi.patientAdrs(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => adrApi.patientAdrs(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 
 const open = ref(false)
@@ -35,7 +35,7 @@ const sevTone = { mild: 'gray', moderate: 'yellow', severe: 'red' } as const
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
     <div v-if="v" class="space-y-3">
       <div class="flex items-center gap-2">
         <p class="flex-1 text-sm text-slate-600">懷疑是藥物引起的不良反應（皮疹、過敏、肝腎功能異常…）請通報，藥師評估因果後，很可能以上會加入過敏紀錄。</p>

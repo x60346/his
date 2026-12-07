@@ -8,7 +8,7 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ ward: string; canRecord: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
-const { data, loading, reload } = useQuery(async () => ({ ward: props.ward, rooms: await pressureApi.listNegativeRooms(props.ward) }), [() => props.ward])
+const { data, loading, reload, error } = useQuery(async () => ({ ward: props.ward, rooms: await pressureApi.listNegativeRooms(props.ward) }), [() => props.ward])
 const rooms = computed(() => (data.value?.ward === props.ward ? data.value.rooms : undefined))
 const tone = { ok: 'green', missing: 'yellow', abnormal: 'red' } as const
 
@@ -29,7 +29,7 @@ const bad = computed(() => f.pa !== undefined && (f.pa as unknown) !== '' && pre
 <template>
   <div class="space-y-3 p-4 text-sm">
     <p class="text-xs text-slate-500">每班至少記錄一次壓差（Pa，負值）。高於 {{ PRESSURE_LIMIT }} Pa 是負壓不足，要寫處理；這一班沒記錄或負壓不足的負壓室，不能新收空氣隔離病人。</p>
-    <UQueryState :loading="loading && !rooms" :ready="!!rooms?.length" empty-title="這個病房沒有負壓隔離室">
+    <UQueryState :loading="loading && !rooms" :ready="!!rooms?.length" empty-title="這個病房沒有負壓隔離室" :error="error">
       <section v-for="r in rooms" :key="r.bedId" class="rounded-md border border-slate-200 p-3">
         <div class="flex flex-wrap items-center gap-2">
           <b class="tabular">{{ r.bedNo }}</b>

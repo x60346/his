@@ -13,7 +13,7 @@ const ui = useUi()
 const deptId = ref<string | number | undefined>('')
 const { data: depts } = useQuery(() => adminApi.listDepartments())
 const { data: doctors } = useQuery(() => adminApi.listDoctors())
-const { data: slots, loading } = useQuery(() => scheduleApi.listWeeklySlots({ deptId: String(deptId.value ?? '') || undefined }), [deptId])
+const { data: slots, loading, error: slotsError } = useQuery(() => scheduleApi.listWeeklySlots({ deptId: String(deptId.value ?? '') || undefined }), [deptId])
 // 診間：只能從主檔選。同一時段已被別的門診占用的列出來但不能選，並寫明被誰占用（不分科別篩選，要看全院）
 const { data: rooms } = useQuery(() => scheduleApi.listRooms())
 const { data: allSlots } = useQuery(() => scheduleApi.listWeeklySlots())
@@ -72,7 +72,7 @@ async function remove() {
       <p class="pb-2 text-xs text-slate-500">點醫師可編輯，點格子右上角 ＋ 新增。</p>
     </div>
     <!-- 載入中不能顯示空白表格：管理員會以為「沒有排班」而重複新增 -->
-    <UQueryState :loading="loading && !slots" :ready="!!slots">
+    <UQueryState :loading="loading && !slots" :ready="!!slots" :error="slotsError">
     <div class="overflow-x-auto rounded-md border border-slate-200">
       <table class="w-full min-w-[56rem] table-fixed text-sm">
         <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">

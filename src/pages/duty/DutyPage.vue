@@ -9,7 +9,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { addDays, today } from '@/utils/date'
 
 const from = ref(today())
-const { data, loading } = useQuery(async () => ({ from: from.value, v: await dutyApi.dutyRoster(from.value, 7) }), [from])
+const { data, loading, error } = useQuery(async () => ({ from: from.value, v: await dutyApi.dutyRoster(from.value, 7) }), [from])
 const r = computed(() => (data.value?.from === from.value ? data.value.v : undefined))
 const set = useAction(dutyApi.setDuty, { success: '已更新值班' })
 // 醫師：我這一班被呼叫的（下班前對一遍：回覆了沒、值班紀錄寫了沒）
@@ -21,7 +21,7 @@ const wd = (d: string) => '日一二三四五六'[new Date(`${d}T00:00:00`).getD
 <template>
   <div class="space-y-4">
     <UPageHeader title="醫師值班" description="各科每天一位值班醫師（平日 17:00 到隔天 08:00、週六日全天）：下班時間主治不在，判讀異常升級與危急值通報找值班醫師" />
-    <UQueryState :loading="loading && !r" :ready="!!r">
+    <UQueryState :loading="loading && !r" :ready="!!r" :error="error">
       <template v-if="r">
         <div class="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm">
           <template v-if="r.now.offHours">現在值班：<span v-for="x in r.now.onCall" :key="x.deptName" class="mr-3"><b>{{ x.deptName }}</b> {{ x.name }}</span><span v-if="!r.now.onCall.length" class="text-amber-700">沒有排值班</span></template>

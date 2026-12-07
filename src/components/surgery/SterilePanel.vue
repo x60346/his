@@ -7,7 +7,7 @@ import { UBadge, UButton, UCheckbox, UDialog, UInput, UQueryState, USelect, UNot
 import { PACK_CONTENTS, PACK_SET_LABEL, PACK_SETS, STERILIZERS, sterileApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data: v, loading } = useQuery(() => sterileApi.sterileBoard(), [])
+const { data: v, loading, error: vError } = useQuery(() => sterileApi.sterileBoard(), [])
 
 // 登記一鍋
 const regOpen = ref(false)
@@ -43,7 +43,7 @@ const wdAct = useAction(sterileApi.withdrawPack, { success: (r) => `${r.no} 已�
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="vError">
     <div v-if="v" class="space-y-3 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <p class="text-slate-500">滅菌後 30 天有效；生物指示劑培養 24 小時判讀，會放植入物的手術要等陰性。手術中由流動護理師在那一台的「器械包」掃包號。</p>

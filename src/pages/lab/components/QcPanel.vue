@@ -7,7 +7,7 @@ import { UBadge, UButton, UCard, UInput, UQueryState } from '@/components/ui'
 import { qcApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => qcApi.qcOverview())
+const { data, loading, error } = useQuery(() => qcApi.qcOverview())
 const sel = ref('K')
 const a = computed(() => data.value?.analytes.find((x) => x.code === sel.value))
 const form = reactive({ v1: '' as string | number, v2: '' as string | number, correction: '' })
@@ -31,7 +31,7 @@ const dot = (z: number) => (Math.abs(z) > 3 ? 'fill-red-600' : Math.abs(z) > 2 ?
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <div v-if="data" class="grid grid-cols-1 gap-4 xl:grid-cols-[18rem_1fr]">
       <UCard :padded="false" class="self-start" title="今日品管">
         <ul class="divide-y divide-slate-100">

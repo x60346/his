@@ -10,7 +10,7 @@ import { today } from '@/utils/date'
 
 const props = defineProps<{ ward: string }>()
 const date = ref(today())
-const { data: st, loading } = useQuery(() => scanApi.scanStats(props.ward, date.value), [() => props.ward, date])
+const { data: st, loading, error: stError } = useQuery(() => scanApi.scanStats(props.ward, date.value), [() => props.ward, date])
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '—')
 </script>
 
@@ -20,7 +20,7 @@ const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '�
       <div class="w-44"><UInput v-model="date" type="date" :max="today()" label="日期" /></div>
       <p class="text-xs text-slate-500">以病人現在所在的病房計算；不需要掃描時（設定關閉）給的藥另列。</p>
     </div>
-    <UQueryState :loading="loading && !st" :ready="!!st">
+    <UQueryState :loading="loading && !st" :ready="!!st" :error="stError">
       <template v-if="st">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-md border border-slate-200 px-3 py-2"><div class="text-xs text-slate-500">已給藥</div><div class="tabular text-2xl font-bold">{{ st.given }}</div></div>

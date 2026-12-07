@@ -10,7 +10,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { addDays, periodLabel, today, weekdayLabel } from '@/utils/date'
 
 const includeClosed = ref(false)
-const { data: list, loading } = useQuery(() => bookingApi.listNoShows({ includeClosed: includeClosed.value }), [includeClosed])
+const { data: list, loading, error: listError } = useQuery(() => bookingApi.listNoShows({ includeClosed: includeClosed.value }), [includeClosed])
 const open = computed(() => (list.value ?? []).filter((x) => !x.closed))
 const md = (d: string) => `${d.slice(5).replace('-', '/')}（${weekdayLabel(d)}）`
 
@@ -22,7 +22,7 @@ watch(rb, () => {
   rbDate.value = addDays(today(), 1)
   rbNote.value = ''
 })
-const { data: sessions, loading: sLoading } = useQuery(async () => (rb.value && rbDate.value >= today() ? scheduleApi.listSessions({ date: rbDate.value, deptId: rb.value.deptId }) : undefined), [rb, rbDate])
+const { data: sessions, loading: sLoading, error: sessionsError } = useQuery(async () => (rb.value && rbDate.value >= today() ? scheduleApi.listSessions({ date: rbDate.value, deptId: rb.value.deptId }) : undefined), [rb, rbDate])
 const rebook = useAction(bookingApi.rebookNoShow, { success: (v) => `已改約：${md(v.date)} ${periodLabel[v.period]} ${v.doctorName} 第 ${v.seqNo} 號` })
 async function onRebook(sessionId: string) {
   if (rb.value && (await rebook.run(rb.value.id, { sessionId, note: rbNote.value }))) rb.value = undefined
@@ -52,7 +52,7 @@ async function onRecord() {
       </p>
       <UCheckbox v-model="includeClosed" class="ml-auto">含已結案</UCheckbox>
     </div>
-    <UQueryState :loading="loading && !list" :ready="!!list?.length" empty-title="最近 14 天沒有預約未到">
+    <UQueryState :loading="loading && !list" :ready="!!list?.length" empty-title="最近 14 天沒有預約未到" :error="listError">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="x in list" :key="x.id" :class="['space-y-1 px-3 py-2', x.closed && 'text-slate-400']">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -90,7 +90,7 @@ async function onRecord() {
           <div class="w-44"><UInput v-model="rbDate" type="date" :min="today()" label="改約日期" /></div>
           <div class="min-w-48 flex-1"><UInput v-model="rbNote" label="備註（選填）" placeholder="例：病人說忘記了" /></div>
         </div>
-        <UQueryState :loading="sLoading && !sessions" :ready="!!sessions?.length" empty-title="這天這一科沒有門診">
+        <UQueryState :loading="sLoading && !sessions" :ready="!!sessions?.length" empty-title="這天這一科沒有門診" :error="sessionsError">
           <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
             <li v-for="s in sessions" :key="s.id" :class="['flex flex-wrap items-center gap-3 px-3 py-2', !s.bookable && 'text-slate-400']">
               <span class="tabular w-32">{{ periodLabel[s.period] }}・{{ s.roomNo }} 診</span>

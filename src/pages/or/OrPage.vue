@@ -35,7 +35,7 @@ const qDate = useRoute().query.date
 const date = ref(typeof qDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? qDate : today())
 // 排程與查核／效率指標
 const mode = ref('board')
-const { data, loading } = useQuery(() => surgeryApi.orBoard(date.value), [date])
+const { data, loading, error } = useQuery(() => surgeryApi.orBoard(date.value), [date])
 const board = computed(() => (data.value?.date === date.value ? data.value : undefined))
 const tone = (s: SurgeryView) => (s.status === 'done' ? 'green' : s.status === 'in-progress' ? 'red' : s.status === 'sent' ? 'purple' : s.status === 'scheduled' ? 'blue' : 'yellow')
 
@@ -122,7 +122,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
     <SterilePanel v-else-if="mode === 'sterile'" />
     <ImplantStockPanel v-else-if="mode === 'implant'" />
     <DayPanel v-else-if="mode === 'day'" />
-    <UQueryState v-else :loading="loading && !board" :ready="!!board">
+    <UQueryState v-else :loading="loading && !board" :ready="!!board" :error="error">
       <template v-if="board">
         <UNotice v-if="board.lateFirst.length" tone="red">
           <h3 class="font-semibold text-red-800">首台延誤 {{ board.lateFirst.length }} 間</h3>

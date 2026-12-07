@@ -21,7 +21,7 @@ const kind = ref<'opd' | 'ipd' | 'cuts' | 'preauth'>(kindOf(route.query.tab) ?? 
 watch(() => route.query.tab, (q) => { const k = kindOf(q); if (k) kind.value = k })
 const month = ref<string>()
 watch(kind, () => (month.value = undefined))
-const { data, loading } = useQuery(async () => (kind.value === 'cuts' || kind.value === 'preauth' ? undefined : claimApi.claimBoard(kind.value, month.value)), [kind, month])
+const { data, loading, error } = useQuery(async () => (kind.value === 'cuts' || kind.value === 'preauth' ? undefined : claimApi.claimBoard(kind.value, month.value)), [kind, month])
 const b = computed(() => (data.value && data.value.kind === kind.value ? data.value : undefined))
 const onlyProblems = ref(false)
 const rows = computed(() => (b.value?.rows ?? []).filter((r) => !onlyProblems.value || r.problems.length))
@@ -93,7 +93,7 @@ async function submitEx() {
     <UTabs v-model="kind" :tabs="[{ key: 'opd', label: '門診（含急診）' }, { key: 'ipd', label: '住院（含日間手術）' }, { key: 'cuts', label: '核減與申復' }, { key: 'preauth', label: '事前審查' }]" />
     <ClaimCutPanel v-if="kind === 'cuts'" />
     <PreAuthPanel v-else-if="kind === 'preauth'" />
-    <UQueryState v-else :loading="loading && !b" :ready="!!b">
+    <UQueryState v-else :loading="loading && !b" :ready="!!b" :error="error">
       <template v-if="b">
         <section class="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white p-3 text-sm">
           <div><div class="text-xs text-slate-500">{{ b.month }} 申報</div><div class="tabular text-2xl font-semibold text-slate-800">{{ fmt(b.totals.claim) }} 點</div></div>

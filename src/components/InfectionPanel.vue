@@ -11,7 +11,7 @@ import { today } from '@/utils/date'
 
 const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ changed: [] }>()
-const { data, loading, reload } = useQuery(() => infectionApi.patientInfections(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => infectionApi.patientInfections(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const statusView = { reported: { text: '待判定', tone: 'yellow' }, confirmed: { text: '成立', tone: 'red' }, rejected: { text: '不成立', tone: 'gray' } } as const
 
@@ -46,7 +46,7 @@ async function onDecide(reason: string) {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex items-center">
           <span class="font-semibold text-slate-700">院內感染</span>

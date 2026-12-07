@@ -20,8 +20,8 @@ const { data: items } = useQuery(() => preventApi.listPreventItems())
 const itemOf = (code?: string) => items.value?.find((i) => i.code === code)
 
 // ---------- 今日工作 ----------
-const { data: worklist, loading: wlLoading } = useQuery(() => preventApi.todayWorklist())
-const { data: pendingReports, loading: prLoading } = useQuery(() => preventApi.listPreventRecords({ result: '待報告' }))
+const { data: worklist, loading: wlLoading, error: worklistError } = useQuery(() => preventApi.todayWorklist())
+const { data: pendingReports, loading: prLoading, error: pendingReportsError } = useQuery(() => preventApi.listPreventRecords({ result: '待報告' }))
 const todoCount = computed(() => (worklist.value ?? []).filter((w) => w.items.some((i) => !i.done)).length)
 
 // ---------- 病人 ----------
@@ -43,7 +43,7 @@ function onSearch(p: Patient) {
   openPatient(p.id)
 }
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const id = patientId.value
     return id ? { id, profile: await preventApi.getPreventProfile(id) } : undefined
@@ -121,7 +121,7 @@ const dataText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) =
       <div v-if="tab === 'today'" class="space-y-6 p-4">
         <section>
           <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><ClipboardCheck class="h-4 w-4" />今日掛號時勾選的預防保健</h3>
-          <UQueryState :loading="wlLoading && !worklist" :ready="!!worklist?.length" empty-title="今天沒有掛號時勾選預防保健的病人">
+          <UQueryState :loading="wlLoading && !worklist" :ready="!!worklist?.length" empty-title="今天沒有掛號時勾選預防保健的病人" :error="worklistError">
             <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
               <li v-for="w in worklist" :key="w.visit.id">
                 <button class="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-slate-50" @click="openPatient(w.visit.patientId, w)">
@@ -141,7 +141,7 @@ const dataText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) =
 
         <section>
           <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><FileClock class="h-4 w-4" />待補登報告（{{ pendingReports?.length ?? 0 }}）</h3>
-          <UQueryState :loading="prLoading && !pendingReports" :ready="!!pendingReports?.length" empty-title="沒有待補登的報告">
+          <UQueryState :loading="prLoading && !pendingReports" :ready="!!pendingReports?.length" empty-title="沒有待補登的報告" :error="pendingReportsError">
             <UTable :columns="pendingColumns" :rows="pendingReports" :row-key="(r) => r.id" dense>
               <template #cell-act="{ row }"><UButton size="sm" variant="secondary" @click="startReport(row)">補登報告</UButton></template>
             </UTable>
@@ -152,7 +152,7 @@ const dataText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) =
       <!-- 資格查詢・登錄 -->
       <div v-else-if="tab === 'patient'" class="space-y-4 p-4">
         <UEmpty v-if="!patientId" title="請先查詢病人" description="右上角輸入病歷號或姓名，或從「今日工作」點選病人" />
-        <UQueryState v-else :loading="loading && !profile" :ready="!!profile">
+        <UQueryState v-else :loading="loading && !profile" :ready="!!profile" :error="error">
           <template v-if="profile">
             <PatientBanner :patient="profile.patient">
               <span v-if="fromVisit" class="text-sm text-slate-600">本次掛號：{{ fromVisit.visit.deptName }}・{{ fromVisit.visit.doctorName }} #{{ fromVisit.visit.seqNo }}</span>

@@ -13,7 +13,7 @@ const props = defineProps<{ ward: string; patients: WardPatient[]; selectedId?: 
 // 換班時（例：00:00 小夜 → 大夜）重新查詢，清單跟著往前推一班
 const currentShift = computed(() => `${props.clock.slice(0, 10)} ${shiftOf(props.clock)}`)
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const ward = props.ward
     return { ward, groups: await nursingApi.listHandovers(ward) }
@@ -131,7 +131,7 @@ async function submit() {
       </div>
     </section>
 
-    <UQueryState :loading="loading && !grouped" :ready="!!grouped?.length" :empty-title="`${ward} 最近一天沒有交班紀錄`">
+    <UQueryState :loading="loading && !grouped" :ready="!!grouped?.length" :empty-title="`${ward} 最近一天沒有交班紀錄`" :error="error">
       <section v-for="g in grouped" :key="g.date + g.shift" class="mb-4 last:mb-0">
         <h3 class="mb-2 text-sm font-semibold text-slate-700"><span class="tabular">{{ g.date.slice(5).replace('-', '/') }}</span> {{ g.shift }}</h3>
         <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">

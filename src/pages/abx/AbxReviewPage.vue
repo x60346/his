@@ -24,7 +24,7 @@ const mode = ref<Mode>(route.query.tab === 'steward' || route.query.tab === 'met
 watch(mode, (m) => router.replace({ query: m === 'review' ? {} : { tab: m } }))
 const modes = [{ key: 'review', label: '管制性抗生素審核' }, { key: 'steward', label: '每日審視' }, { key: 'metrics', label: '指標' }]
 
-const { data, loading } = useQuery(() => abxApi.listAbxReviews())
+const { data, loading, error } = useQuery(() => abxApi.listAbxReviews())
 const tab = ref<'pending' | 'decided'>('pending')
 const tabs = computed(() => [
   { key: 'pending', label: '待審核', count: data.value?.pending.length },
@@ -56,7 +56,7 @@ const STEP: Record<string, string> = { request: '開立', approve: '核准', rej
       <UCard :padded="false" class="self-start">
         <div class="px-4 pt-1"><UTabs v-model="tab" :tabs="tabs" /></div>
         <p v-if="data && !data.canReview" class="mx-4 mt-2 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">管制性抗生素由感染科醫師審核；您可以查看進度。</p>
-        <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的管制性抗生素' : '最近 7 天沒有審核紀錄'">
+        <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的管制性抗生素' : '最近 7 天沒有審核紀錄'" :error="error">
           <ul class="divide-y divide-slate-100">
             <li v-for="x in list" :key="x.order.id">
               <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">

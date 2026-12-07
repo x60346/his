@@ -16,7 +16,7 @@ const months = Array.from({ length: 6 }, (_, i) => {
 const month = ref<string | number | undefined>(months[0])
 const monthLabel = (s: string) => `${Number(s.slice(0, 4)) - 1911} 年 ${Number(s.slice(5))} 月`
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const m = String(month.value)
     return { m, list: await preventApi.monthlyStats(m) }
@@ -45,7 +45,7 @@ const columns: Column<PreventStat>[] = [
       <USelect v-model="month" label="月份" :options="months.map((m) => ({ label: monthLabel(m), value: m }))" class="w-40" />
       <div class="pb-2 text-sm text-slate-600">共 <b class="tabular text-slate-800">{{ total }}</b> 人次</div>
     </div>
-    <UQueryState :loading="loading && !stats" :ready="!!stats">
+    <UQueryState :loading="loading && !stats" :ready="!!stats" :error="error">
       <UBarChart :data="bars" value-labels="nonzero" :title="`${monthLabel(String(month))}各項目服務人次`" unit="人次" :height="220" />
       <UTable :columns="columns" :rows="stats" :row-key="(r) => r.code" dense class="mt-4">
         <template #cell-abnormal="{ row }"><span :class="['tabular', row.abnormal && 'font-semibold text-red-600']">{{ row.abnormal }}</span></template>

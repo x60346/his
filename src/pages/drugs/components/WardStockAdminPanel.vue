@@ -9,7 +9,7 @@ import WitnessDialog from '@/components/WitnessDialog.vue'
 import { useAction, useQuery } from '@/composables/useService'
 import type { Drug } from '@/types'
 
-const { data: wards, loading } = useQuery(() => wardStockApi.listWardStocks())
+const { data: wards, loading, error: wardsError } = useQuery(() => wardStockApi.listWardStocks())
 // '' ＝正在改、欄位清空了（不能當 0：基準量 0 是「移除品項」）
 const pars = reactive<Record<string, number | '' | undefined>>({})
 const key = (w: string, d: string) => `${w}|${d}`
@@ -51,7 +51,7 @@ const totalBelow = computed(() => (wards.value ?? []).reduce((n, w) => n + w.row
 </script>
 
 <template>
-  <UQueryState :loading="loading && !wards" :ready="!!wards">
+  <UQueryState :loading="loading && !wards" :ready="!!wards" :error="wardsError">
     <p class="mb-3 text-sm text-slate-600">各病房櫃子裡的常備藥：PRN、STAT 給藥從這裡扣；低於基準量的在「住院藥局」頁補充<template v-if="totalBelow">（目前 {{ totalBelow }} 項待補）</template>。護理站每班點班。</p>
     <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
       <UCard v-for="w in wards" :key="w.ward" :padded="false" class="self-start">

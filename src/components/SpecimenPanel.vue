@@ -15,7 +15,7 @@ import { useAuth } from '@/stores/auth'
 const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const isNurse = computed(() => auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => specimenApi.wardSpecimens(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => specimenApi.wardSpecimens(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 
 const labels = ref<SpecimenView[]>()
@@ -62,7 +62,7 @@ const scanLabel = (s: SpecimenView) => (!s.scan ? '' : s.scan.mode === 'scanned'
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
     <div v-if="v" class="space-y-3 text-sm">
       <UNotice v-if="v.recollect.length" tone="red" role="alert">
         <b>檢體被退件，請重新採檢：</b>

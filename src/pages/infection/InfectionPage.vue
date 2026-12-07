@@ -8,7 +8,7 @@ import InfectionPanel from '@/components/InfectionPanel.vue'
 import { infectionApi } from '@/services'
 import { useQuery } from '@/composables/useService'
 
-const { data, loading, reload } = useQuery(() => infectionApi.listInfectionWork())
+const { data, loading, reload, error } = useQuery(() => infectionApi.listInfectionWork())
 const picked = ref<string>()
 // 分頁：個案判定、指標、群聚、法定傳染病
 // 首頁卡片帶 ?tab= 直接到對的分頁（群聚、法定傳染病）
@@ -33,7 +33,7 @@ const sel = computed(() => [...(data.value?.pending ?? []), ...(data.value?.deci
     <IpcPanels v-if="tab !== 'cases'" :mode="tab" @changed="reload" />
     <div v-else class="grid grid-cols-1 gap-4 lg:grid-cols-[24rem_1fr]">
       <UCard :padded="false" class="self-start">
-        <UQueryState :loading="loading && !data" :ready="!!data">
+        <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
           <div v-if="data" class="text-sm">
             <div class="border-b border-slate-100 px-3 py-2 font-semibold text-slate-700">待判定 {{ data.pending.length }}</div>
             <p v-if="!data.pending.length" class="px-3 py-4 text-center text-slate-400">沒有待判定的個案</p>

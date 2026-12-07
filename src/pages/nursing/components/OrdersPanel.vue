@@ -15,7 +15,7 @@ import type { NursingOrderView } from '@/services/nursing'
 import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admission: AdmissionView }>()
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => ({ id: props.admission.id, groups: await nursingApi.listNursingOrders(props.admission.id) }),
   [() => props.admission.id],
 )
@@ -51,7 +51,7 @@ const md = (s?: string) => (s ? `${s.slice(5, 10).replace('-', '/')} ${s.slice(1
       </span>
       <UButton v-if="ackable.length" size="sm" :icon="CheckCheck" :loading="ack.pending.value" @click="onAckAll">全部核對（{{ ackable.length }} 項）</UButton>
     </div>
-    <UQueryState :loading="loading && !groups" :ready="!!groups?.length" empty-title="目前沒有醫囑">
+    <UQueryState :loading="loading && !groups" :ready="!!groups?.length" empty-title="目前沒有醫囑" :error="error">
       <section v-for="g in groups" :key="g.category" class="mb-4 last:mb-0">
         <h3 class="mb-2 text-sm font-semibold text-slate-700">{{ g.label }}</h3>
         <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">

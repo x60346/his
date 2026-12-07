@@ -10,7 +10,7 @@ import ReasonDialog from '@/components/ReasonDialog.vue'
 import { analyzerApi, AUTO_RULE_LABEL, HEMOLYSIS_DAYS, HIL_LIMITS, LAB_FLAG_TEXT, type AnalyzerHeldView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => analyzerApi.analyzerBoard())
+const { data, loading, error } = useQuery(() => analyzerApi.analyzerBoard())
 const code = ref('')
 const load = useAction(analyzerApi.loadAnalyzer, { success: (r) => `上機完成：自動發出 ${r.auto} 份${r.held ? `，${r.held} 份待審核` : ''}` })
 async function onScan() {
@@ -33,7 +33,7 @@ const ixHigh = (k: 'H' | 'I' | 'L', v: number) => v >= (k === 'H' ? HIL_LIMITS.H
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data">
+  <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
     <div v-if="data" class="space-y-4">
       <div class="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm">
         <Cpu class="h-4 w-4 text-slate-500" />

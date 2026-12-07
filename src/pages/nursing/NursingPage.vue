@@ -77,7 +77,7 @@ if (!wards.includes(String(useRoute().query.ward)) && useAuth().user?.role === '
 // 現在的值班醫師（下班時間）：只列這個病房有病人的科
 const { data: onCall } = useQuery(() => dutyApi.onCallNow(), [() => clock.value.slice(0, 13)])
 const wardOnCall = computed(() => (onCall.value?.offHours ? onCall.value.list.filter((x) => (data.value?.list ?? []).some((p) => p.deptId === x.deptId)) : []))
-const { data, loading, reload } = useQuery(
+const { data, loading, reload, error } = useQuery(
   async () => {
     const w = ward.value
     return { w, list: await nursingApi.listWardPatients(w) }
@@ -266,7 +266,7 @@ const wardTotals = computed(() => ({
           <div class="text-sm font-semibold text-slate-800">{{ ward }}</div>
           <div class="text-xs text-slate-500">{{ showMine ? `我的病人 ${patients?.length ?? 0} 位（全病房 ${allPatients?.length ?? 0}）` : `住院中 ${patients?.length ?? 0} 位` }}</div>
         </template>
-        <UQueryState :loading="loading && !patients" :ready="!!patients?.length" empty-title="這個病房目前沒有住院病人">
+        <UQueryState :loading="loading && !patients" :ready="!!patients?.length" empty-title="這個病房目前沒有住院病人" :error="error">
           <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
             <li v-for="p in patients" :key="p.id">
               <button :class="['list-row', p.id === admissionId && 'list-row-active']" @click="admissionId = p.id">

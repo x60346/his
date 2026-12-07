@@ -12,7 +12,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import { today } from '@/utils/date'
 
 const date = ref(today())
-const { data: board, loading } = useQuery(() => dayApi.dayBoard(date.value), [date])
+const { data: board, loading, error: boardError } = useQuery(() => dayApi.dayBoard(date.value), [date])
 const TONE: Record<string, 'yellow' | 'blue' | 'purple' | 'red' | 'green' | 'gray'> = { reserved: 'yellow', checkedIn: 'blue', inOr: 'red', pacu: 'purple', phase2: 'purple', out: 'green', converted: 'gray', cancelled: 'gray' }
 
 // ---------- 報到、術前準備、送手術室 ----------
@@ -120,7 +120,7 @@ async function followUp() {
       <p class="text-xs text-slate-500">當天報到、當天回家：ASA ≤ 3；回家要 PADSS ≥ {{ PADSS_MIN }}、成人陪同、出院衛教</p>
       <UButton v-if="board?.canRequest" size="sm" class="ml-auto" :icon="Plus" @click="openReq">申請日間手術</UButton>
     </div>
-    <UQueryState :loading="loading && !board" :ready="!!board">
+    <UQueryState :loading="loading && !board" :ready="!!board" :error="boardError">
       <template v-if="board">
         <UNotice v-if="board.followUps.length" tone="amber">
           <h3 class="mb-1 font-semibold text-amber-900">回家後待電話追蹤 {{ board.followUps.length }}</h3>

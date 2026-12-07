@@ -12,7 +12,7 @@ import { addDays, periodLabel, today, weekdayLabel } from '@/utils/date'
 const props = defineProps<{ admissionId?: string }>()
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ booked: [v: VisitView] }>()
-const { data: opts, loading } = useQuery(async () => (open.value && props.admissionId ? bookingApi.afterDischargeOptions(props.admissionId) : undefined), [open, () => props.admissionId])
+const { data: opts, loading, error: optsError } = useQuery(async () => (open.value && props.admissionId ? bookingApi.afterDischargeOptions(props.admissionId) : undefined), [open, () => props.admissionId])
 const { data: depts } = useQuery(() => masterApi.listDepartments())
 const deptId = ref('')
 const date = ref('')
@@ -27,7 +27,7 @@ watch(open, (v) => {
 watch(opts, (o) => {
   if (o && !deptId.value) deptId.value = o.deptId
 })
-const { data: sessions, loading: sLoading } = useQuery(
+const { data: sessions, loading: sLoading, error: sessionsError } = useQuery(
   async () => (open.value && props.admissionId && deptId.value && date.value > today() ? bookingApi.afterDischargeSessions(props.admissionId, date.value, deptId.value) : undefined),
   [date, deptId, open],
 )
@@ -48,7 +48,7 @@ async function onBook(sessionId: string) {
 
 <template>
   <UDialog v-model="open" :title="`預約出院後回診${opts ? `：${opts.patientName}` : ''}`" size="lg">
-    <UQueryState :loading="loading && !opts" :ready="!!opts">
+    <UQueryState :loading="loading && !opts" :ready="!!opts" :error="optsError">
       <div v-if="opts" class="space-y-4 text-sm">
         <p class="text-xs text-slate-500">出院後 30 天內第一次回診，門診基本部分負擔比照經轉診。病人沒來時，櫃台的「預約未到追蹤」會優先追。</p>
         <UNotice v-if="needAgain" tone="amber" role="status">
@@ -75,7 +75,7 @@ async function onBook(sessionId: string) {
             <div class="w-40"><USelect v-model="deptId" label="科別" :options="(depts ?? []).map((d) => ({ value: d.id, label: d.name }))" /></div>
             <div class="w-44"><UInput v-model="date" type="date" :min="addDays(today(), 1)" label="回診日期" /></div>
           </div>
-          <UQueryState v-if="date" :loading="sLoading && !sessions" :ready="!!sessions?.length" empty-title="這天這一科沒有門診">
+          <UQueryState v-if="date" :loading="sLoading && !sessions" :ready="!!sessions?.length" empty-title="這天這一科沒有門診" :error="sessionsError">
             <ul class="mt-2 divide-y divide-slate-100 rounded-md border border-slate-200">
               <li v-for="s in sessions" :key="s.id" :class="['flex flex-wrap items-center gap-3 px-3 py-2', s.blocked && 'text-slate-400']">
                 <span class="tabular w-32">{{ periodLabel[s.period] }}・{{ s.roomNo }} 診</span>

@@ -23,7 +23,7 @@ const ui = useUi()
 const role = computed(() => auth.user?.role)
 const can = useCan()
 
-const { data, loading } = useQuery(async () => (props.orderId ? purchaseApi.getPurchaseOrder(props.orderId) : undefined), [() => props.orderId])
+const { data, loading, error } = useQuery(async () => (props.orderId ? purchaseApi.getPurchaseOrder(props.orderId) : undefined), [() => props.orderId])
 const po = computed(() => data.value)
 const editable = computed(() => role.value === 'pharmacist' && (!props.orderId || po.value?.status === 'draft'))
 
@@ -125,7 +125,7 @@ const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
 </script>
 
 <template>
-  <UQueryState :loading="!!orderId && loading && !po" :ready="!orderId || !!po">
+  <UQueryState :loading="!!orderId && loading && !po" :ready="!orderId || !!po" :error="error">
     <div class="space-y-3">
       <header class="flex flex-wrap items-start gap-2">
         <div class="min-w-0 flex-[1_1_10rem]">

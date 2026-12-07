@@ -11,7 +11,7 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ openFlowsheet: [] }>()
-const { data, loading, reload } = useQuery(() => ventApi.patientVent(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => ventApi.patientVent(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const statusText = { ok: '', due: '（快到了）', overdue: '（逾時）' } as const
 const vsText = { in: '在目標內', deep: '比目標深', light: '比目標淺' } as const
@@ -84,7 +84,7 @@ async function submitWean() {
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-slate-700">呼吸器與鎮靜</span>

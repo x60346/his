@@ -18,10 +18,10 @@ import CertificatePanel from '@/components/CertificatePanel.vue'
 import { money, payMethodLabel } from '@/utils/labels'
 import { toRoc } from '@/utils/date'
 
-const { data: list, loading } = useQuery(() => ipdChargeApi.listIpdBilling())
+const { data: list, loading, error: listError } = useQuery(() => ipdChargeApi.listIpdBilling())
 const selId = ref<string>()
 useRevealOnNarrow(selId)
-const { data: v, loading: vLoading } = useQuery(async () => (selId.value ? ipdChargeApi.getIpdBill(selId.value) : undefined), [selId])
+const { data: v, loading: vLoading, error: vError } = useQuery(async () => (selId.value ? ipdChargeApi.getIpdBill(selId.value) : undefined), [selId])
 const view = computed(() => (v.value?.admission.id === selId.value ? v.value : undefined))
 
 /** 帳單或收據的明細（同一個顯示） */
@@ -104,7 +104,7 @@ async function openStatement() {
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_1fr]">
     <UCard :padded="false" class="no-print self-start">
       <template #title><span class="flex items-center gap-2 text-sm font-semibold text-slate-800"><BedDouble class="h-4 w-4" />住院結帳</span></template>
-      <UQueryState :loading="loading && !list" :ready="!!list?.length" empty-title="沒有住院中的病人">
+      <UQueryState :loading="loading && !list" :ready="!!list?.length" empty-title="沒有住院中的病人" :error="listError">
         <ul class="max-h-[calc(100vh-14rem)] divide-y divide-slate-100 overflow-y-auto">
           <li v-for="x in list" :key="x.admissionId">
             <button :class="['list-row flex items-start gap-3', x.admissionId === selId && 'list-row-active']" @click="selId = x.admissionId">
@@ -124,7 +124,7 @@ async function openStatement() {
     </UCard>
 
     <UCard v-if="!selId" data-detail class="no-print"><UEmpty title="請從左邊選擇住院病人" description="醫師簽准出院後才能結帳；其他病人可以先看試算" /></UCard>
-    <UCard v-else-if="!view" data-detail class="no-print"><UQueryState :loading="vLoading" :ready="false" empty-title="找不到住院紀錄" /></UCard>
+    <UCard v-else-if="!view" data-detail class="no-print"><UQueryState :loading="vLoading" :ready="false" empty-title="找不到住院紀錄" :error="vError" /></UCard>
     <div v-else data-detail class="min-w-0 space-y-3">
       <!-- 帳單（已結帳時是收據，可列印） -->
       <UCard :class="view.charge && !receiptView && 'print-area'">

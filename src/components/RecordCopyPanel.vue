@@ -16,7 +16,7 @@ import { useUi } from '@/stores/ui'
 
 const props = defineProps<{ patientId: string }>()
 const ui = useUi()
-const { data: list, loading } = useQuery(() => copyApi.listRecordCopies(props.patientId), [() => props.patientId])
+const { data: list, loading, error: listError } = useQuery(() => copyApi.listRecordCopies(props.patientId), [() => props.patientId])
 
 // ---------- 新申請 ----------
 const open = ref(false)
@@ -80,7 +80,7 @@ const KIND_OPTIONS = (['', 'opd', 'discharge', 'lab', 'imaging'] as const).map((
       <p class="text-slate-500">病人本人或代理人申請病歷影本：核對證件、當場收費、列印（每頁標「影本」）。</p>
       <UButton size="sm" class="ml-auto" :icon="FilePlus2" @click="openNew">新申請</UButton>
     </div>
-    <UQueryState :loading="loading && !list" :ready="!!list">
+    <UQueryState :loading="loading && !list" :ready="!!list" :error="listError">
       <p v-if="!list?.length" class="py-6 text-center text-slate-400">沒有申請紀錄</p>
       <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="r in list" :key="r.id" :class="['px-3 py-2', r.voided && 'opacity-60']">

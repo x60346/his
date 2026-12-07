@@ -16,7 +16,7 @@ import type { DrugLot, StockTxnType } from '@/types'
 /** locationId：哪個地點的批號與異動；locationName：多地點時才給（顯示在標題，單一藥局不必提） */
 const props = defineProps<{ drugId: string; locationId?: string; locationName?: string }>()
 
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const id = props.drugId
     const loc = props.locationId || undefined
@@ -83,7 +83,7 @@ function onScrapApproved(token: string) {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !ledger" :ready="!!ledger">
+  <UQueryState :loading="loading && !ledger" :ready="!!ledger" :error="error">
     <div v-if="ledger && row" class="space-y-4">
       <header class="flex items-start gap-3">
         <div class="min-w-0 flex-1">

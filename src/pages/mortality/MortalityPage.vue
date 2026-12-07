@@ -9,7 +9,7 @@ import type { Admission } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
 
 const router = useRouter()
-const { data, loading, reload } = useQuery(() => mortalityApi.listMortality(30))
+const { data, loading, reload, error } = useQuery(() => mortalityApi.listMortality(30))
 const hm = (s?: string) => s?.slice(5, 16).replace('-', '/') ?? ''
 const pct = (x: number | null) => (x === null ? '—' : `${x}%`)
 
@@ -36,7 +36,7 @@ const gradeTone = { unavoidable: 'gray', possibly: 'yellow', avoidable: 'red', d
 <template>
   <div class="space-y-4">
     <UPageHeader title="死亡審查" description="最近 30 天的院內死亡：非預期的要審查（結論、檢討、改善事項），需要的排病例討論" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_20rem]">
         <UCard :padded="false" class="self-start">
           <div class="border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">院內死亡 {{ data.cases.length }}<span class="ml-2 text-xs font-normal text-slate-500">待審查 {{ data.toReview }}</span></div>

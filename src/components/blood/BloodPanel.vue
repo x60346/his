@@ -23,7 +23,7 @@ const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
 const isNurse = computed(() => auth.user?.role === 'nurse')
-const { data, loading } = useQuery(() => bloodApi.patientBlood(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => bloodApi.patientBlood(props.admissionId), [() => props.admissionId])
 // 15 分鐘生命徵象到時間了沒：用走動的時鐘判斷（分頁不會自己重查，等到時間按鈕要自己亮起來）
 const clock = useNow()
 const checkReady = (todo: { check?: string; checkDueAt?: string }) => !!todo.check || (!!todo.checkDueAt && clock.value >= todo.checkDueAt)
@@ -109,7 +109,7 @@ const toggleSymptom = (s: string, on: boolean) => (symptoms.value = on ? [...new
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !b" :ready="!!b">
+    <UQueryState :loading="loading && !b" :ready="!!b" :error="error">
       <template v-if="b">
         <UNotice v-if="b.reactionsUnacked" tone="red" class="font-medium" role="alert">
           有 {{ b.reactionsUnacked }} 筆輸血反應{{ isDoctor ? '待確認：請寫處置' : '，已通知醫師' }}

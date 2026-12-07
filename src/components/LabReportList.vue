@@ -9,7 +9,7 @@ import { useAction, useQuery } from '@/composables/useService'
 import CultureView from './CultureView.vue'
 
 const props = defineProps<{ patientId?: string }>()
-const { data, loading } = useQuery(async () => (props.patientId ? labApi.patientLabs(props.patientId) : undefined), [() => props.patientId])
+const { data, loading, error } = useQuery(async () => (props.patientId ? labApi.patientLabs(props.patientId) : undefined), [() => props.patientId])
 const ack = useAction(labApi.ackLab, { success: (r) => `已確認 ${r.procName}` })
 const showAll = ref(false)
 const reports = computed(() => (showAll.value ? data.value?.reports : data.value?.reports.slice(0, 5)) ?? [])
@@ -19,7 +19,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data?.reports.length" empty-title="沒有檢驗報告" empty-description="開立的檢驗發出報告後會出現在這裡">
+  <UQueryState :loading="loading && !data" :ready="!!data?.reports.length" empty-title="沒有檢驗報告" empty-description="開立的檢驗發出報告後會出現在這裡" :error="error">
     <div v-if="data" class="space-y-4">
       <!-- 趨勢：各檢驗值最近 6 次（舊→新） -->
       <section>

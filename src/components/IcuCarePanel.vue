@@ -12,7 +12,7 @@ import NewsPanel from './NewsPanel.vue'
 import VasoPanel from './VasoPanel.vue'
 
 const props = defineProps<{ admissionId: string }>()
-const { data, loading, reload } = useQuery(() => icuMoveApi.patientIcu(props.admissionId), [() => props.admissionId])
+const { data, loading, reload, error } = useQuery(() => icuMoveApi.patientIcu(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const statusText = { pending: '待加護病房主治同意', accepted: '已同意，候床中', declined: '不同意', cancelled: '已取消', placed: '已轉入' } as const
 const sofaKeys = Object.keys(SOFA_LABEL) as SofaKey[]
@@ -68,7 +68,7 @@ const pts = (n: number | null) => (n === null ? '—' : n)
 
 <template>
   <div class="space-y-4 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <NewsPanel v-if="!v.inIcu" :admission-id="admissionId" />
         <!-- 轉入申請 -->

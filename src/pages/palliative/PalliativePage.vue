@@ -7,7 +7,7 @@ import { palliativeApi, SYMPTOM_SEVERE, SYMPTOMS } from '@/services'
 import { useQuery } from '@/composables/useService'
 
 const router = useRouter()
-const { data, loading } = useQuery(() => palliativeApi.listPalliative())
+const { data, loading, error } = useQuery(() => palliativeApi.listPalliative())
 const hm = (s?: string) => s?.slice(5, 16).replace('-', '/') ?? ''
 const open = (id: string) => router.push({ name: 'ipd', query: { admission: id, tab: 'palliative' } })
 </script>
@@ -15,7 +15,7 @@ const open = (id: string) => router.push({ name: 'ipd', query: { admission: id, 
 <template>
   <div class="space-y-4">
     <UPageHeader title="安寧" description="安寧共同照護：照會收案（末期評估）、每週訪視（症狀評估）、家屬會議" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_18rem]">
         <div class="space-y-4">
           <UCard :padded="false">

@@ -6,7 +6,7 @@ import { UBadge, UButton, UDialog, UInput, UNotice, UQueryState, UTextarea } fro
 import { preAuthApi, type PreAuthView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => preAuthApi.myPreAuths(), [])
+const { data, loading, error } = useQuery(() => preAuthApi.myPreAuths(), [])
 const TONE = { draft: 'yellow', ready: 'gray', submitted: 'blue', more: 'yellow', approved: 'green', rejected: 'red' } as const
 
 const mode = ref<'fill' | 'self' | 'emergency'>()
@@ -33,7 +33,7 @@ const errs = computed(() => (mode.value === 'fill' ? fillAct : mode.value === 's
 <template>
   <section class="space-y-2">
     <h2 class="font-semibold text-slate-700">事前審查</h2>
-    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有事前審查">
+    <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="沒有事前審查" :error="error">
       <ul v-if="data" class="space-y-2 text-sm">
         <li v-for="p in data" :key="p.id" class="rounded-md border border-slate-200 bg-white px-3 py-2">
           <div class="flex flex-wrap items-center gap-2">

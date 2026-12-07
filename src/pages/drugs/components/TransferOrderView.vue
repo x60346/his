@@ -26,7 +26,7 @@ const isPharmacist = computed(() => auth.user?.role === 'pharmacist')
 const can = useCan()
 const isWarehouse = computed(() => isPharmacist.value && can('transfer.warehouse'))
 
-const { data, loading } = useQuery(async () => (props.transferId ? transferApi.getTransfer(props.transferId) : undefined), [() => props.transferId])
+const { data, loading, error } = useQuery(async () => (props.transferId ? transferApi.getTransfer(props.transferId) : undefined), [() => props.transferId])
 const tr = computed(() => data.value)
 const md = (t?: string) => (t ? t.slice(5, 16).replace('-', '/') : '')
 
@@ -143,7 +143,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
 </script>
 
 <template>
-  <UQueryState :loading="!!transferId && loading && !tr" :ready="!transferId || !!tr">
+  <UQueryState :loading="!!transferId && loading && !tr" :ready="!transferId || !!tr" :error="error">
     <div class="space-y-3">
       <!-- 新請領 -->
       <template v-if="!transferId">

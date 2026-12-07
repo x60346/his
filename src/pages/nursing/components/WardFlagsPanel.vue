@@ -7,12 +7,12 @@ import { useQuery } from '@/composables/useService'
 
 const props = defineProps<{ ward: string }>()
 const emit = defineEmits<{ open: [admissionId: string, tab: string] }>()
-const { data: rows, loading } = useQuery(() => flagApi.wardFlags(props.ward), [() => props.ward])
+const { data: rows, loading, error: rowsError } = useQuery(() => flagApi.wardFlags(props.ward), [() => props.ward])
 </script>
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !rows" :ready="!!rows?.length" empty-title="這個病房沒有隔離中或有 DNR 的病人">
+    <UQueryState :loading="loading && !rows" :ready="!!rows?.length" empty-title="這個病房沒有隔離中或有 DNR 的病人" :error="rowsError">
       <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
         <li v-for="r in rows" :key="r.admissionId">
           <button type="button" class="list-row space-y-1" @click="emit('open', r.admissionId, 'flags')">

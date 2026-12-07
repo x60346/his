@@ -25,8 +25,8 @@ import type { BedStatus } from '@/types'
 const ui = useUi()
 
 // ---------- 資料 ----------
-const { data: beds, loading: bedsLoading } = useQuery(() => admissionApi.listBeds())
-const { data: reservations } = useQuery(() => admissionApi.listAdmissions({ status: ['reserved'] }))
+const { data: beds, loading: bedsLoading, error: bedsError } = useQuery(() => admissionApi.listBeds())
+const { data: reservations, error: reservationsError } = useQuery(() => admissionApi.listAdmissions({ status: ['reserved'] }))
 const { data: doctors } = useQuery(() => masterApi.listDoctors(undefined, true))
 const doctorName = (id?: string) => doctors.value?.find((d) => d.id === id)?.name ?? ''
 
@@ -194,7 +194,7 @@ const reserveOpen = ref(false)
         <UButton class="ml-auto" size="sm" variant="ghost" :icon="X" @click="cancelMode">結束選床</UButton>
       </div>
 
-      <UQueryState :loading="bedsLoading" :ready="rooms.length > 0" empty-title="此病房沒有病床">
+      <UQueryState :loading="bedsLoading" :ready="rooms.length > 0" empty-title="此病房沒有病床" :error="bedsError">
         <div class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 2xl:grid-cols-3">
           <section v-for="r in rooms" :key="r.roomNo" class="rounded-lg border border-slate-200 p-2">
             <div class="mb-1.5 flex justify-between px-1 text-xs text-slate-500">
@@ -274,7 +274,7 @@ const reserveOpen = ref(false)
 
       <UCard title="待報到" :subtitle="`共 ${reservations?.length ?? 0} 位`" :padded="false">
         <template #actions><UButton size="sm" variant="secondary" :icon="CalendarPlus" @click="reserveOpen = true">新增預約</UButton></template>
-        <UQueryState :loading="!reservations" :ready="sortedReservations.length > 0" empty-title="目前沒有待報到的住院預約">
+        <UQueryState :loading="!reservations" :ready="sortedReservations.length > 0" empty-title="目前沒有待報到的住院預約" :error="reservationsError">
           <ul class="divide-y divide-slate-100">
             <li v-for="a in sortedReservations" :key="a.id" :class="['px-4 py-3 text-sm', target?.id === a.id && 'bg-brand-50']">
               <div class="flex items-center gap-2">

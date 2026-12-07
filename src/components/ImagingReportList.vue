@@ -9,13 +9,13 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ patientId?: string }>()
 const router = useRouter()
-const { data, loading } = useQuery(async () => (props.patientId ? imagingApi.patientImaging(props.patientId) : undefined), [() => props.patientId])
+const { data, loading, error } = useQuery(async () => (props.patientId ? imagingApi.patientImaging(props.patientId) : undefined), [() => props.patientId])
 const ack = useAction(imagingApi.ackImaging, { success: (r) => `已確認 ${r.procName}` })
 const when = (s: string) => s.slice(5, 16).replace('-', '/')
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data && (data.reports.length > 0 || data.pending.length > 0)" empty-title="沒有影像檢查" empty-description="開立的 X 光、超音波、心電圖、電腦斷層判讀後會出現在這裡">
+  <UQueryState :loading="loading && !data" :ready="!!data && (data.reports.length > 0 || data.pending.length > 0)" empty-title="沒有影像檢查" empty-description="開立的 X 光、超音波、心電圖、電腦斷層判讀後會出現在這裡" :error="error">
     <div v-if="data" class="space-y-4">
       <section v-if="data.pending.length">
         <h4 class="mb-1.5 text-xs font-semibold text-slate-500">還沒判讀</h4>

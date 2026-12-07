@@ -29,7 +29,7 @@ const dateTabs = computed(() => [
 ])
 
 // 回傳時帶上「這是誰、哪一天的資料」，切換病人時舊資料不會短暫套到新病人身上
-const { data, loading } = useQuery(
+const { data, loading, error } = useQuery(
   async () => {
     const id = props.admission.id
     const d = date.value
@@ -301,7 +301,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
       <span class="ml-auto text-xs text-slate-400">預定時間前 {{ MAR_EARLY_MIN }} 分鐘起可給藥</span>
     </div>
 
-    <UQueryState :loading="loading && !board" :ready="!!board">
+    <UQueryState :loading="loading && !board" :ready="!!board" :error="error">
       <template v-if="board">
         <!-- 排程給藥 -->
         <section>

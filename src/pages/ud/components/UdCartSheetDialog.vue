@@ -9,14 +9,14 @@ import { HOSPITAL } from '@/utils/hospital'
 
 const props = defineProps<{ dispenseId?: string }>()
 const open = defineModel<boolean>({ default: false })
-const { data, loading } = useQuery(async () => (open.value && props.dispenseId ? udApi.udCartSheet(props.dispenseId) : undefined), [open, () => props.dispenseId])
+const { data, loading, error } = useQuery(async () => (open.value && props.dispenseId ? udApi.udCartSheet(props.dispenseId) : undefined), [open, () => props.dispenseId])
 const print = () => window.print()
 const when = (s: string) => s.slice(5, 16).replace('-', '/')
 </script>
 
 <template>
   <UDialog v-model="open" title="藥車簽收單" size="lg">
-    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="找不到調劑單">
+    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="找不到調劑單" :error="error">
       <div v-if="data" class="print-area space-y-4">
         <article v-for="w in data.wards" :key="w.ward" class="break-after-page rounded-md border-2 border-slate-800 p-4 text-sm text-slate-900 last:break-after-auto">
           <header class="border-b-2 border-slate-800 pb-2">

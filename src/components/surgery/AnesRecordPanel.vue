@@ -11,7 +11,7 @@ import { now } from '@/utils/date'
 
 const props = defineProps<{ surgeryId: string }>()
 const emit = defineEmits<{ changed: [] }>()
-const { data, loading, reload } = useQuery(() => anesthesiaApi.anesChart(props.surgeryId), [() => props.surgeryId])
+const { data, loading, reload, error } = useQuery(() => anesthesiaApi.anesChart(props.surgeryId), [() => props.surgeryId])
 const c = computed<AnesChart | undefined>(() => (data.value?.surgeryId === props.surgeryId ? data.value : undefined))
 
 // ---------- 時間軸 ----------
@@ -104,7 +104,7 @@ const e = (k: string) => addAct.fieldErrors.value[k]
 
 <template>
   <section class="space-y-2 rounded-md border border-slate-200 p-3 text-sm">
-    <UQueryState :loading="loading && !c" :ready="!!c">
+    <UQueryState :loading="loading && !c" :ready="!!c" :error="error">
       <template v-if="c">
         <div class="flex flex-wrap items-center gap-2">
           <h4 class="font-semibold text-slate-700">麻醉紀錄</h4>

@@ -6,7 +6,7 @@ import { UBadge, UButton, UDialog, UInput, UQueryState, USelect } from '@/compon
 import { OPD_PREAUTH_VALID_DAYS, preAuthApi, PREAUTH_DAYS, type PreAuthView } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => preAuthApi.preAuthBoard(), [])
+const { data, loading, error } = useQuery(() => preAuthApi.preAuthBoard(), [])
 // 只看門診快到期的（30 天內到期、核准量或次數快用完、還沒續約）：提醒主治續約
 const onlyExpiring = ref(false)
 const list = computed(() => (data.value ?? []).filter((p) => !onlyExpiring.value || p.expiring))
@@ -27,7 +27,7 @@ async function submitRes() {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !data" :ready="!!data" empty-title="沒有事前審查">
+  <UQueryState :loading="loading && !data" :ready="!!data" empty-title="沒有事前審查" :error="error">
     <div v-if="data" class="space-y-2 text-sm">
       <p class="text-xs text-slate-500">需事前審查的藥開住院醫囑時自動建單、特殊材料由主刀申請、門診的由看診醫師在處方旁申請（核准沒寫期限＝{{ OPD_PREAUTH_VALID_DAYS }} 天）；主治填好就能送審。送審超過 {{ PREAUTH_DAYS }} 天沒結果標紅。核准前不能用（病人同意自費、醫師寫緊急理由除外）。</p>
       <label v-if="data.some((p) => p.expiring)" class="flex items-center gap-1 text-xs text-slate-600"><input v-model="onlyExpiring" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />只看門診快到期的（{{ data.filter((p) => p.expiring).length }}）</label>

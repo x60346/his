@@ -15,7 +15,7 @@ import { addDays, today } from '@/utils/date'
 const props = defineProps<{ admissionId: string }>()
 const date = ref(today())
 watch(() => props.admissionId, () => (date.value = today()))
-const { data, loading, reload } = useQuery(async () => ({ id: props.admissionId, d: date.value, v: await icuApi.getFlowsheet(props.admissionId, date.value) }), [() => props.admissionId, date])
+const { data, loading, reload, error } = useQuery(async () => ({ id: props.admissionId, d: date.value, v: await icuApi.getFlowsheet(props.admissionId, date.value) }), [() => props.admissionId, date])
 const fs = computed(() => (data.value?.id === props.admissionId && data.value.d === date.value ? data.value.v : undefined))
 // 24 欄放不下：打開（或換病人、換日期）時把「現在這一小時」捲到看得見的地方（過去的日子捲到最右邊），不用護理師自己找
 const clock = useNow()
@@ -85,7 +85,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : String(n))
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !fs" :ready="!!fs">
+    <UQueryState :loading="loading && !fs" :ready="!!fs" :error="error">
       <template v-if="fs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-slate-700">重症流程表</span>

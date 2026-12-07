@@ -7,7 +7,7 @@ import DischargePlanPanel from '@/components/DischargePlanPanel.vue'
 import { dischargePlanApi, type PlanWorkItem } from '@/services'
 import { useQuery } from '@/composables/useService'
 
-const { data, loading } = useQuery(() => dischargePlanApi.listPlanWork())
+const { data, loading, error } = useQuery(() => dischargePlanApi.listPlanWork())
 const picked = ref<string>()
 const stageLabel: Record<PlanWorkItem['stage'], { text: string; tone: 'red' | 'yellow' | 'cyan' | 'purple' | 'blue' }> = {
   follow: { text: '出院追蹤', tone: 'blue' }, screen: { text: '待篩選', tone: 'cyan' }, needs: { text: '待評估', tone: 'purple' }, refer: { text: '轉介', tone: 'yellow' },
@@ -20,7 +20,7 @@ const sel = computed(() => data.value?.find((x) => x.admissionId === picked.valu
     <UPageHeader title="出院準備" description="篩選、需求評估、長照與居家轉介、出院後電話追蹤" />
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[24rem_1fr]">
       <UCard :padded="false" class="self-start">
-        <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="目前沒有要處理的出院準備">
+        <UQueryState :loading="loading && !data" :ready="!!data?.length" empty-title="目前沒有要處理的出院準備" :error="error">
           <ul class="max-h-[calc(100vh-12rem)] divide-y divide-slate-100 overflow-y-auto text-sm">
             <li v-for="i in data" :key="`${i.stage}-${i.admissionId}`">
               <button :class="['list-row', i.admissionId === picked && 'list-row-active']" @click="picked = i.admissionId">

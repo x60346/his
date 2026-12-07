@@ -8,7 +8,7 @@ import { useAction, useQuery } from '@/composables/useService'
 
 const props = defineProps<{ admissionId: string }>()
 const emit = defineEmits<{ note: [draft: { callId: string; focus: string; data: string; action: string }] }>()
-const { data, loading } = useQuery(async () => ({ id: props.admissionId, v: await doctorCallApi.listDoctorCalls(props.admissionId) }), [() => props.admissionId])
+const { data, loading, error } = useQuery(async () => ({ id: props.admissionId, v: await doctorCallApi.listDoctorCalls(props.admissionId) }), [() => props.admissionId])
 const v = computed(() => (data.value?.id === props.admissionId ? data.value.v : undefined))
 const f = reactive({ toUserId: '' as string | number | undefined, urgency: 'routine' as 'urgent' | 'routine', reason: '' })
 // 換病人：表單是上一位的（父層也會依住院重建這個元件，這裡再保險一次）
@@ -26,7 +26,7 @@ const rrt = useAction(doctorCallApi.callRrtFromCall, { success: '已呼叫快速
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
           <div class="font-semibold text-slate-700">呼叫醫師</div>

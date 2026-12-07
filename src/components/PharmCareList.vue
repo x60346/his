@@ -11,7 +11,7 @@ import { useAuth } from '@/stores/auth'
 const props = defineProps<{ admissionId: string }>()
 const auth = useAuth()
 const isDoctor = computed(() => auth.user?.role === 'doctor')
-const { data, loading } = useQuery(() => pharmCareApi.patientPharmCare(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => pharmCareApi.patientPharmCare(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const replying = ref<{ note: PharmCareView; accept: boolean }>()
 const replyOpen = computed({ get: () => !!replying.value, set: (x) => !x && (replying.value = undefined) })
@@ -24,7 +24,7 @@ const TONE = { sent: 'blue', accepted: 'green', declined: 'red' } as const
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
     <div v-if="v" class="space-y-2">
       <p v-if="!v.notes.length" class="text-sm text-slate-400">這次住院沒有藥事照護紀錄。</p>
       <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200 text-sm">

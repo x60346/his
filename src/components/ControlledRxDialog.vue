@@ -8,13 +8,13 @@ import ControlledRxSheet from './ControlledRxSheet.vue'
 
 const props = defineProps<{ encounterId?: string }>()
 const open = defineModel<boolean>({ default: false })
-const { data, loading } = useQuery(async () => (open.value && props.encounterId ? controlledApi.specialRxSheet(props.encounterId) : undefined), [open, () => props.encounterId])
+const { data, loading, error } = useQuery(async () => (open.value && props.encounterId ? controlledApi.specialRxSheet(props.encounterId) : undefined), [open, () => props.encounterId])
 const print = () => window.print()
 </script>
 
 <template>
   <UDialog v-model="open" title="管制藥品專用處方箋" size="lg">
-    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="找不到處方">
+    <UQueryState :loading="loading && !data" :ready="!!data" empty-title="找不到處方" :error="error">
       <ControlledRxSheet v-if="data" :s="data" />
     </UQueryState>
     <template #footer>

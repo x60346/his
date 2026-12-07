@@ -12,8 +12,11 @@ import { createServer } from 'vite'
 const RealDate = Date
 let clockBase = 0
 let realBase = 0
+// 測試的「今天」在開始時定好：整輪跑到一半跨過午夜（TZ=UTC，台灣早上 8 點）時，setClock 仍撥回同一天，
+// 不然 T（開始時的今天）和撥鐘後的日期差一天，值班、排程這類「今天」的資料會對不上
+const baseDay = new RealDate()
 function setClock(hh, mm) {
-  const d = new RealDate()
+  const d = new RealDate(baseDay.getTime())
   d.setHours(hh, mm, 0, 0)
   clockBase = d.getTime()
   realBase = RealDate.now()

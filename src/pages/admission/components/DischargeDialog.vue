@@ -18,7 +18,7 @@ watch(open, (v) => v && (confirmUnfinished.value = false))
 
 const ready = computed(() => !!props.admission?.dischargeReady)
 // 對話框打開、醫師已准予出院時才查，資料是「按下出院那一刻」附近的狀態
-const { data: check, loading } = useQuery(
+const { data: check, loading, error: checkError } = useQuery(
   async () => (open.value && ready.value && props.admission ? admissionApi.dischargeCheck(props.admission.id) : undefined),
   [open, ready, () => props.admission?.id],
 )
@@ -54,7 +54,7 @@ const md = (s: string) => `${s.slice(5, 10).replace('-', '/')} ${s.slice(11)}`
         <!-- 醫師約好的出院後回診：辦出院時提醒病人、印預約單 -->
         <AfterDischargePanel v-if="admission" :admission-id="admission.id" />
 
-        <UQueryState :loading="loading && !check" :ready="!!check">
+        <UQueryState :loading="loading && !check" :ready="!!check" :error="checkError">
           <template v-if="check">
             <!-- 住院費用：結清（或記欠款）才能出院；結帳後又有新費用要櫃台作廢重結（服務層 discharge 擋） -->
             <UNotice tone="amber" v-if="!check.billing.receiptNo" class="mb-2" role="status">住院費用還沒結帳：請櫃台在「批價結帳 → 住院結帳」結清後再辦理出院。</UNotice>

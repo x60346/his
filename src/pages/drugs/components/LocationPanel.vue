@@ -12,7 +12,7 @@ import { useUi } from '@/stores/ui'
 
 const ui = useUi()
 const can = useCan()
-const { data, loading } = useQuery(() => inventoryApi.listStockLocations({ includeInactive: true }))
+const { data, loading, error } = useQuery(() => inventoryApi.listStockLocations({ includeInactive: true }))
 const locations = computed(() => data.value?.locations ?? [])
 const kindLabel = (k: StockLocationView['kind']) => (k === 'warehouse' ? '藥庫' : k === 'quarantine' ? '待報廢區' : k === 'ward' ? '病房常備' : '藥局')
 const roleLabel = (r: LocationRole) => LOCATION_ROLES.find((x) => x.key === r)!.label
@@ -58,7 +58,7 @@ async function onMove(role: LocationRole) {
     <UCard :padded="false" class="self-start">
       <template #title><span class="text-sm font-semibold">庫存地點</span></template>
       <template #actions><UButton v-if="can('location.edit')" size="sm" :icon="Plus" @click="edit()">新增地點</UButton></template>
-      <UQueryState :loading="loading && !data" :ready="!!data">
+      <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
         <UEmpty v-if="!locations.length" :icon="Warehouse" title="沒有庫存地點" />
         <ul v-else class="divide-y divide-slate-100">
           <li v-for="l in locations" :key="l.id" :class="['flex items-start gap-3 px-4 py-2.5', !l.active && 'text-slate-400']">

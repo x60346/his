@@ -9,7 +9,7 @@ import type { IcuCategory } from '@/types'
 import { useAction, useQuery } from '@/composables/useService'
 
 const router = useRouter()
-const { data, loading, reload } = useQuery(() => rrtApi.listRrt())
+const { data, loading, reload, error } = useQuery(() => rrtApi.listRrt())
 const { data: cq } = useQuery(() => codeApi.codeQuality())
 const at = (s?: string) => s?.slice(5, 16).replace('-', '/') ?? ''
 const tone = { low: 'green', medium: 'yellow', high: 'red' } as const
@@ -41,7 +41,7 @@ const toIpd = (id: string) => router.push({ name: 'ipd', query: { admission: id 
 <template>
   <div class="space-y-4">
     <UPageHeader title="快速反應" description="一般病房 NEWS2 ≥7 自動呼叫、護理師擔心病人手動呼叫：到場評估，留原病房或申請轉加護病房" />
-    <UQueryState :loading="loading && !data" :ready="!!data">
+    <UQueryState :loading="loading && !data" :ready="!!data" :error="error">
       <div v-if="data" class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_20rem]">
         <UCard :padded="false" class="self-start">
           <div class="border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">等到場評估 {{ data.pending.length }}</div>

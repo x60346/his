@@ -12,7 +12,7 @@ import { useUi } from '@/stores/ui'
 
 const props = defineProps<{ admissionId: string }>()
 const ui = useUi()
-const { data, loading } = useQuery(() => pcaApi.patientPca(props.admissionId), [() => props.admissionId])
+const { data, loading, error } = useQuery(() => pcaApi.patientPca(props.admissionId), [() => props.admissionId])
 const v = computed(() => (data.value?.admissionId === props.admissionId ? data.value : undefined))
 const statusView = { ordered: { text: '已開，待架設', tone: 'yellow' }, running: { text: '使用中', tone: 'blue' }, ended: { text: '已結束', tone: 'gray' }, cancelled: { text: '已取消', tone: 'gray' } } as const
 
@@ -90,7 +90,7 @@ function openEnd(p: PcaView) {
 
 <template>
   <div class="space-y-3 p-4 text-sm">
-    <UQueryState :loading="loading && !v" :ready="!!v">
+    <UQueryState :loading="loading && !v" :ready="!!v" :error="error">
       <template v-if="v">
         <div class="flex items-center">
           <span class="font-semibold text-slate-700">病人自控止痛（PCA）</span>

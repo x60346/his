@@ -10,7 +10,7 @@ import { downloadFile } from '@/utils/download'
 import { today } from '@/utils/date'
 
 const month = ref(today().slice(0, 7))
-const { data, loading } = useQuery(() => managementApi.managementReport(month.value), [month])
+const { data, loading, error } = useQuery(() => managementApi.managementReport(month.value), [month])
 const r = computed(() => (data.value?.month === month.value ? data.value : undefined))
 const groups = ['門診', '住院', '收入', '醫療服務量', '健保申報'] as const
 const changeTone = (t: string) => (t.startsWith('+') ? 'text-emerald-700' : t.startsWith('−') ? 'text-red-700' : 'text-slate-400')
@@ -28,7 +28,7 @@ function exportXlsx() {
         <input v-model="month" type="month" :max="today().slice(0, 7)" class="form-control w-40" aria-label="月份" />
         <UButton variant="secondary" :icon="FileSpreadsheet" :disabled="!r" @click="exportXlsx">匯出 Excel</UButton>
     </UPageHeader>
-    <UQueryState :loading="loading && !r" :ready="!!r">
+    <UQueryState :loading="loading && !r" :ready="!!r" :error="error">
       <template v-if="r">
         <p v-if="r.partial" class="text-sm text-amber-800">本月還沒過完：算到 {{ r.to }}（比較的月份是整個月）。</p>
         <p v-if="r.closedAt" class="text-sm text-slate-500">已月結（{{ r.closedAt.slice(5, 10).replace('-', '/') }}）：數字是結算當時的，之後補登的不會改變。</p>

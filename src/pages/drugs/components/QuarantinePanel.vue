@@ -9,7 +9,7 @@ import WitnessDialog from '@/components/WitnessDialog.vue'
 import { inventoryApi, witnessApi, type QuarantineRow } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 
-const { data: rows, loading } = useQuery(() => inventoryApi.listQuarantine())
+const { data: rows, loading, error: rowsError } = useQuery(() => inventoryApi.listQuarantine())
 const total = computed(() => (rows.value ?? []).reduce((n, r) => n + r.qty, 0))
 const md = (s?: string) => (s ? s.slice(5, 16).replace('-', '/') : '')
 
@@ -46,7 +46,7 @@ async function onScrapApproved(token: string) {
       <div class="flex items-center gap-2 text-sm font-semibold text-slate-800"><PackageX class="h-4 w-4 text-red-600" />待報廢區<UBadge v-if="rows?.length" tone="red">{{ rows.length }} 批・{{ total }}</UBadge></div>
       <div class="text-xs text-slate-500">退回藥庫時選「待報廢」的藥：不算可用庫存（開藥、撥補都不會用到），全院總量仍算，報廢了才扣</div>
     </template>
-    <UQueryState :loading="loading && !rows" :ready="!!rows">
+    <UQueryState :loading="loading && !rows" :ready="!!rows" :error="rowsError">
       <UEmpty v-if="!rows?.length" :icon="PackageX" title="待報廢區是空的" description="藥局退回藥庫時，藥庫簽收可以把過期、破損的批號放到這裡" class="py-8" />
       <ul v-else class="divide-y divide-slate-100">
         <li v-for="r in rows" :key="r.lotId" class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">

@@ -8,7 +8,7 @@ import { implantApi } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { addDays, today } from '@/utils/date'
 
-const { data: v, loading } = useQuery(() => implantApi.implantBoard(), [])
+const { data: v, loading, error: vError } = useQuery(() => implantApi.implantBoard(), [])
 const TONE = { available: 'green', empty: 'gray', expired: 'yellow', recalled: 'red' } as const
 
 const recvOpen = ref(false)
@@ -53,7 +53,7 @@ async function submitNotify() {
 </script>
 
 <template>
-  <UQueryState :loading="loading && !v" :ready="!!v">
+  <UQueryState :loading="loading && !v" :ready="!!v" :error="vError">
     <div v-if="v" class="space-y-3 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <p class="text-slate-500">手術中由流動護理師在那一台的「植入物」登記批號；會放植入物的手術完成前至少一筆。自費品項要病房先記錄病人同意。</p>

@@ -10,7 +10,7 @@ import { pharmApi, type PharmItem } from '@/services'
 import { useAction, useQuery } from '@/composables/useService'
 import { useRevealOnNarrow } from '@/composables/useRevealOnNarrow'
 
-const { data, loading } = useQuery(() => pharmApi.listPharmReview())
+const { data, loading, error } = useQuery(() => pharmApi.listPharmReview())
 type Tab = 'pending' | 'queried' | 'recent'
 const tab = ref<Tab>('pending')
 const tabs = computed(() => [
@@ -46,7 +46,7 @@ const RES = { kept: '維持原醫囑', modified: '已修改', stopped: '已停�
   <div class="grid grid-cols-1 gap-4 xl:grid-cols-[24rem_1fr]">
     <UCard :padded="false" class="self-start">
       <div class="px-4 pt-1"><UTabs v-model="tab" :tabs="tabs" /></div>
-      <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的醫囑' : tab === 'queried' ? '沒有等醫師回覆的疑義' : '最近 24 小時沒有通過的'">
+      <UQueryState :loading="loading && !data" :ready="list.length > 0" :empty-title="tab === 'pending' ? '沒有待審核的醫囑' : tab === 'queried' ? '沒有等醫師回覆的疑義' : '最近 24 小時沒有通過的'" :error="error">
         <ul class="divide-y divide-slate-100">
           <li v-for="x in list" :key="x.order.id">
             <button type="button" :class="['list-row text-sm', x.order.id === selId && 'list-row-active']" @click="selId = x.order.id">
