@@ -31,7 +31,7 @@ async function submit() {
 
 <template>
   <div class="space-y-4">
-    <UPageHeader title="病歷與健保回覆" description="事前審查的填寫與補件；病歷室修改的編碼；出院病歷待完成；門診病歷抽審；我的病人被健保核減的：申復（寫理由）或接受" />
+    <UPageHeader title="病歷與健保回覆" :description="isAdmin ? '全院主治的事前審查、編碼修改、出院病歷待完成、門診病歷抽審、健保核減' : '事前審查的填寫與補件；病歷室修改的編碼；出院病歷待完成；門診病歷抽審；我的病人被健保核減的：申復（寫理由）或接受'" />
     <PreAuthDoctorSection />
     <CodingDoctorSection />
     <RecordDoctorSection />

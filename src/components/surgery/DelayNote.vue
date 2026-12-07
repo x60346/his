@@ -2,7 +2,7 @@
 // 急刀插台順延：每次的經過、主刀與病房的已讀、禁食太久提醒、超過開放時段（改期或同意加班）。
 // 手術室的手術視窗、病房「手術」分頁都用這一塊；誰能讀、能不能同意加班由服務層判斷（surgery.ackDelay、acceptOvertime）
 import { computed } from 'vue'
-import { UButton } from '@/components/ui'
+import { UButton, UNotice } from '@/components/ui'
 import { OR_DAY, surgeryApi, type SurgeryView } from '@/services'
 import { useAction } from '@/composables/useService'
 import { useAuth } from '@/stores/auth'
@@ -19,9 +19,9 @@ const pullAct = useAction(surgeryApi.pullBackSurgery, { success: (x) => `已拉�
 </script>
 
 <template>
-  <div v-if="s.delayRows.length" :class="['space-y-1 rounded-md border px-3 py-2 text-xs', s.delayOverflow ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50/60']">
+  <UNotice v-if="s.delayRows.length" :tone="s.delayOverflow ? 'red' : 'amber'" class="space-y-1">
     <div class="flex flex-wrap items-center gap-2">
-      <b :class="s.delayOverflow ? 'text-red-800' : 'text-amber-900'">{{ s.delayMinutes ? `被急刀順延 ${s.delayMinutes} 分` : '急刀順延後已拉回原時間' }}</b>
+      <b>{{ s.delayMinutes ? `被急刀順延 ${s.delayMinutes} 分` : '急刀順延後已拉回原時間' }}</b>
       <span class="text-slate-600">原排 {{ s.originalStart?.slice(5).replace('-', '/') }}，現排 {{ s.scheduleText }}</span>
       <UButton v-if="canAck" size="sm" class="ml-auto" :loading="ackAct.pending.value" @click="ackAct.run(s.id)">已讀</UButton>
     </div>
@@ -46,5 +46,5 @@ const pullAct = useAction(surgeryApi.pullBackSurgery, { success: (x) => `已拉�
       <span v-else class="font-normal text-slate-600">（由有「手術排程」權限的人處理）</span>
     </div>
     <p v-else-if="s.overtimeText" class="text-slate-600">{{ s.overtimeText }}</p>
-  </div>
+  </UNotice>
 </template>

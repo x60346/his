@@ -49,13 +49,13 @@ const print = () => window.print()
           </span>
         </div>
         <UNotice v-if="r.allergyWarnings.length" tone="red" class="flex items-start gap-1.5"><AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />過敏警示：{{ r.allergyWarnings.map((w) => `${w.drugName}（病人對 ${w.allergen} 過敏）`).join('、') }}</UNotice>
-        <table class="tabular w-full text-sm">
+        <table class="tbl-compact tabular w-full text-sm">
           <tbody>
             <tr v-for="i in r.items" :key="i.drugId" :class="['border-t border-slate-100', i.shortage && 'bg-red-50']">
-              <td class="py-1 pr-2"><div class="font-medium text-slate-800">{{ i.drugName }}<UBadge v-if="i.highAlert" tone="purple" class="ml-1">高警訊</UBadge></div><div class="text-xs text-slate-500">{{ i.drugNameZh }}・{{ i.spec }}</div></td>
-              <td class="px-2 text-slate-700">每次 {{ i.dose }} {{ i.doseUnit }}・{{ i.freq }}・{{ i.route }}<div v-if="i.timingText" class="text-xs text-slate-500">{{ i.timingText }}</div></td>
-              <td class="whitespace-nowrap px-2 text-right">{{ i.days }} 天</td>
-              <td class="whitespace-nowrap px-2 text-right font-semibold">{{ i.qty }} {{ i.unit }}</td>
+              <td class="pr-2"><div class="font-medium text-slate-800">{{ i.drugName }}<UBadge v-if="i.highAlert" tone="purple" class="ml-1">高警訊</UBadge></div><div class="text-xs text-slate-500">{{ i.drugNameZh }}・{{ i.spec }}</div></td>
+              <td class="text-slate-700">每次 {{ i.dose }} {{ i.doseUnit }}・{{ i.freq }}・{{ i.route }}<div v-if="i.timingText" class="text-xs text-slate-500">{{ i.timingText }}</div></td>
+              <td class="whitespace-nowrap text-right">{{ i.days }} 天</td>
+              <td class="whitespace-nowrap text-right font-semibold">{{ i.qty }} {{ i.unit }}</td>
               <td v-if="r.status === 'pending'" :class="['whitespace-nowrap pl-2 text-right text-xs', i.shortage ? 'font-semibold text-red-600' : 'text-slate-500']">庫存 {{ i.stock }}<div v-if="i.shortage">不足</div></td>
             </tr>
           </tbody>

@@ -142,7 +142,7 @@ async function confirmBed() {
 }
 
 // ---------- 使用中病床的住院資訊 ----------
-const { data: occData } = useQuery(
+const { data: occData, error: occError } = useQuery(
   async () => (selectedBed.value?.status === 'occupied' && selectedBed.value.admissionId ? admissionApi.getAdmission(selectedBed.value.admissionId) : undefined),
   [() => selectedBed.value?.admissionId, () => selectedBed.value?.status],
 )
@@ -223,7 +223,7 @@ const reserveOpen = ref(false)
     <div class="space-y-4">
       <UCard v-if="selectedBed && !picking" :title="`${selectedBed.bedNo}・${bedStatus[selectedBed.status].label}`" :subtitle="`${selectedBed.ward}・${selectedBed.bedClass}`">
         <template v-if="selectedBed.status === 'occupied'">
-          <UQueryState :loading="!occupied" :ready="!!occupied">
+          <UQueryState :loading="!occupied && !occError" :ready="!!occupied" :error="occError">
             <dl v-if="occupied" class="space-y-1.5 text-sm">
               <div class="flex gap-2"><dt class="w-16 text-slate-500">病人</dt><dd class="font-medium">{{ occupied.patientName }}（{{ occupied.chartNo }}）</dd></div>
               <div class="flex gap-2"><dt class="w-16 text-slate-500">住院號</dt><dd class="tabular">{{ occupied.admitNo }}</dd></div>

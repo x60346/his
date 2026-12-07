@@ -118,27 +118,27 @@ async function submitEx() {
 
         <UCheckbox v-if="!b.submitted && b.totals.problems" v-model="onlyProblems" label="只看檢核有問題的" />
         <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
-          <table class="w-full text-sm">
+          <table class="tbl-compact w-full text-sm">
             <thead class="bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-2 py-1.5 text-left">{{ b.kind === 'ipd' ? '出院日' : '就醫日' }}</th><th class="px-2 text-left">案件</th><th class="px-2 text-left">病人</th><th class="px-2 text-left">醫師</th><th class="px-2 text-left">主診斷</th>
-                <th v-if="b.kind === 'ipd'" class="px-2 text-right">天數</th>
-                <th class="whitespace-nowrap px-2 text-right">健保點數</th><th class="whitespace-nowrap px-2 text-right">部分負擔</th><th class="whitespace-nowrap px-2 text-right">申請點數</th><th class="px-2" />
+                <th class="text-left">{{ b.kind === 'ipd' ? '出院日' : '就醫日' }}</th><th class="text-left">案件</th><th class="text-left">病人</th><th class="text-left">醫師</th><th class="text-left">主診斷</th>
+                <th v-if="b.kind === 'ipd'" class="text-right">天數</th>
+                <th class="whitespace-nowrap text-right">健保點數</th><th class="whitespace-nowrap text-right">部分負擔</th><th class="whitespace-nowrap text-right">申請點數</th><th />
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               <template v-for="r in rows" :key="r.refId + (r.supplementOf ?? '')">
                 <tr :class="r.excluded ? 'text-slate-400' : r.problems.length ? 'bg-red-50/50' : ''">
-                  <td class="tabular whitespace-nowrap px-2 py-1.5">{{ r.date }}</td>
-                  <td class="px-2"><span class="whitespace-nowrap text-xs">{{ r.caseLabel }}</span><UBadge v-if="r.supplementOf" tone="yellow" class="ml-1">補報（{{ r.supplementOf }}）</UBadge><div v-if="r.supplementNote" class="text-xs text-amber-800">{{ r.supplementNote }}</div><UBadge v-if="r.interim" tone="blue" class="ml-1">期中（住院中，到 {{ r.interim.through.slice(5).replace('-', '/') }}）</UBadge><div v-if="r.interimPrior" class="text-xs text-blue-800">期中已報 {{ fmt(r.interimPrior) }} 點，這筆報差額</div></td>
-                  <td class="whitespace-nowrap px-2">{{ r.patientName }}<span class="ml-1 text-xs text-slate-400">{{ r.chartNo }}</span></td>
-                  <td class="whitespace-nowrap px-2 text-xs">{{ r.doctorName }}</td>
-                  <td class="px-2 text-xs">{{ r.diagnosis || '—' }}</td>
-                  <td v-if="b.kind === 'ipd'" class="tabular px-2 text-right">{{ r.days ?? '' }}</td>
-                  <td class="tabular px-2 text-right">{{ fmt(r.points) }}</td>
-                  <td class="tabular px-2 text-right">{{ fmt(r.copay) }}</td>
-                  <td class="tabular px-2 text-right font-medium">{{ fmt(r.claim) }}</td>
-                  <td class="px-2 text-right">
+                  <td class="tabular whitespace-nowrap">{{ r.date }}</td>
+                  <td><span class="whitespace-nowrap text-xs">{{ r.caseLabel }}</span><UBadge v-if="r.supplementOf" tone="yellow" class="ml-1">補報（{{ r.supplementOf }}）</UBadge><div v-if="r.supplementNote" class="text-xs text-amber-800">{{ r.supplementNote }}</div><UBadge v-if="r.interim" tone="blue" class="ml-1">期中（住院中，到 {{ r.interim.through.slice(5).replace('-', '/') }}）</UBadge><div v-if="r.interimPrior" class="text-xs text-blue-800">期中已報 {{ fmt(r.interimPrior) }} 點，這筆報差額</div></td>
+                  <td class="whitespace-nowrap">{{ r.patientName }}<span class="ml-1 text-xs text-slate-400">{{ r.chartNo }}</span></td>
+                  <td class="whitespace-nowrap text-xs">{{ r.doctorName }}</td>
+                  <td class="text-xs">{{ r.diagnosis || '—' }}</td>
+                  <td v-if="b.kind === 'ipd'" class="tabular text-right">{{ r.days ?? '' }}</td>
+                  <td class="tabular text-right">{{ fmt(r.points) }}</td>
+                  <td class="tabular text-right">{{ fmt(r.copay) }}</td>
+                  <td class="tabular text-right font-medium">{{ fmt(r.claim) }}</td>
+                  <td class="text-right">
                     <template v-if="b.submitted && !r.excluded && r.canReject">
                       <UButton v-if="r.rejected" size="sm" variant="ghost" :loading="unRjAct.pending.value" @click="unRjAct.run(b.kind, b.month, r.refId)">取消退件</UButton>
                       <UButton v-else size="sm" variant="ghost" @click="rjFor = { refId: r.refId, label: `${r.patientName} ${r.date}` }; rj = { code: '', note: '' }">記退件</UButton>
@@ -149,15 +149,15 @@ async function submitEx() {
                     </template>
                   </td>
                 </tr>
-                <tr v-if="r.problems.length && !r.excluded" class="bg-red-50/50"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="px-2 pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
-                <tr v-if="r.rejected"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="px-2 pb-1.5 text-xs text-red-700"><UBadge tone="red">退件</UBadge> {{ r.rejected.label }}<template v-if="r.rejected.note">：{{ r.rejected.note }}</template>（{{ r.rejected.byName }} {{ r.rejected.at.slice(5).replace('-', '/') }}）・改好資料後列在下一個還沒送的月份重送</td></tr>
-                <tr v-if="!b.submitted && r.supplementOf && r.problems.length"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="px-2 pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
-                <tr v-if="r.excluded"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="px-2 pb-1.5 text-xs text-slate-500">已排除：{{ r.excluded.reason }}（{{ r.excluded.byName }}）</td></tr>
-                <tr v-if="b.kind === 'ipd' && r.categories && !r.excluded"><td colspan="10" class="px-2 pb-1.5 text-xs text-slate-500">{{ CLAIM_CATEGORIES.filter((c) => r.categories?.[c]).map((c) => `${CLAIM_CATEGORY_LABEL[c]} ${fmt(r.categories![c]!)}`).join('・') }}
+                <tr v-if="r.problems.length && !r.excluded" class="bg-red-50/50"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
+                <tr v-if="r.rejected"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700"><UBadge tone="red">退件</UBadge> {{ r.rejected.label }}<template v-if="r.rejected.note">：{{ r.rejected.note }}</template>（{{ r.rejected.byName }} {{ r.rejected.at.slice(5).replace('-', '/') }}）・改好資料後列在下一個還沒送的月份重送</td></tr>
+                <tr v-if="!b.submitted && r.supplementOf && r.problems.length"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
+                <tr v-if="r.excluded"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-slate-500">已排除：{{ r.excluded.reason }}（{{ r.excluded.byName }}）</td></tr>
+                <tr v-if="b.kind === 'ipd' && r.categories && !r.excluded"><td colspan="10" class="pb-1.5 text-xs text-slate-500">{{ CLAIM_CATEGORIES.filter((c) => r.categories?.[c]).map((c) => `${CLAIM_CATEGORY_LABEL[c]} ${fmt(r.categories![c]!)}`).join('・') }}
                   <div v-if="r.drg" class="text-slate-700">DRG <b>{{ r.drg.code }}</b> {{ r.drg.name }}・定額 {{ fmt(r.drg.points) }}・給付 {{ fmt(r.drg.pay) }}（{{ DRG_PAY_RULE_LABEL[r.drg.rule] }}）・<span :class="r.drg.diff < 0 ? 'text-red-700' : 'text-emerald-700'">{{ r.drg.diff >= 0 ? '盈' : '虧' }} {{ fmt(Math.abs(r.drg.diff)) }}</span></div>
                   <div v-else-if="r.drgExempt" class="text-slate-600">不適用 DRG：{{ r.drgExempt }}（照實申報）</div></td></tr>
               </template>
-              <tr v-if="!rows.length"><td colspan="10" class="px-2 py-4 text-center text-slate-400">這個月沒有要申報的</td></tr>
+              <tr v-if="!rows.length"><td colspan="10" class="py-4 text-center text-slate-400">這個月沒有要申報的</td></tr>
             </tbody>
           </table>
         </div>

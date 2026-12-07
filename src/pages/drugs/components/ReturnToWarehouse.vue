@@ -52,24 +52,24 @@ async function onSend() {
     <p class="text-xs text-slate-500">勾選要退的批號（批號、效期跟著藥走）。過期的也能退，送藥庫集中報廢。先送申請（不扣帳、照常發藥），藥庫同意後再送出，送出時才扣帳；藥庫簽收才入。</p>
     <UQueryState :loading="loading && !cands" :ready="!!cands?.length" empty-title="這個藥局沒有庫存可以退" :error="candsError">
       <div class="overflow-x-auto rounded-md border border-slate-200">
-        <table class="tabular w-full text-sm">
+        <table class="tbl-compact tabular w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-            <tr><th class="w-8"></th><th class="px-2 py-1.5 text-left font-medium">藥品・批號（效期）</th><th class="px-2 text-right font-medium">庫存</th><th class="px-2 text-right font-medium">退回數量</th></tr>
+            <tr><th class="w-8"></th><th class="text-left font-medium">藥品・批號（效期）</th><th class="text-right font-medium">庫存</th><th class="text-right font-medium">退回數量</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="c in shown" :key="c.lotId" :class="isPicked(c) && 'bg-brand-50/50'">
-              <td class="px-2"><UCheckbox :model-value="isPicked(c)" :aria-label="`退回 ${c.drugName} 批號 ${c.lotNo}`" @update:model-value="(v) => toggle(c, v)" /></td>
-              <td class="px-2 py-1.5">
+              <td><UCheckbox :model-value="isPicked(c)" :aria-label="`退回 ${c.drugName} 批號 ${c.lotNo}`" @update:model-value="(v) => toggle(c, v)" /></td>
+              <td>
                 <div class="font-medium text-slate-800">{{ c.drugName }}<UBadge v-if="c.flag" :tone="FLAG[c.flag].tone" class="ml-1">{{ FLAG[c.flag].label }}</UBadge></div>
                 <div class="text-xs text-slate-500">{{ c.lotNo }}（{{ c.expiry }}）</div>
                 <div v-if="errOf(c)" class="text-xs text-red-600">{{ errOf(c) }}</div>
               </td>
-              <td class="px-2 text-right">{{ c.qty }} <span class="text-xs text-slate-400">{{ c.unit }}</span></td>
-              <td class="px-2 text-right">
+              <td class="text-right">{{ c.qty }} <span class="text-xs text-slate-400">{{ c.unit }}</span></td>
+              <td class="text-right">
                 <input v-if="isPicked(c)" v-model.number="picked[c.lotId]" type="number" min="1" :max="c.qty" step="1" class="form-control w-20 text-right" :aria-label="`${c.drugName} 批號 ${c.lotNo} 退回數量`" />
               </td>
             </tr>
-            <tr v-if="!shown.length"><td colspan="4" class="px-3 py-4 text-center text-sm text-slate-400">沒有過期、近效期或存量偏多的批號</td></tr>
+            <tr v-if="!shown.length"><td colspan="4" class="py-4 text-center text-sm text-slate-400">沒有過期、近效期或存量偏多的批號</td></tr>
           </tbody>
         </table>
       </div>

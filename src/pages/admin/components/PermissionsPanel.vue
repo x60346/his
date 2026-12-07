@@ -87,31 +87,31 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
       </p>
       <UQueryState :loading="loading && !rows" :ready="!!rows" :error="rowsError">
         <div class="overflow-x-auto rounded-md border border-slate-200">
-          <table class="w-full text-sm">
+          <table class="tbl w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
               <tr>
-                <th class="px-3 py-2 text-left font-medium">操作</th>
-                <th v-for="r in roles" :key="r" class="whitespace-nowrap px-2 py-2 text-center font-medium">{{ roleLabel[r] }}</th>
-                <th class="px-3 py-2 text-left font-medium">指定個人</th>
-                <th class="px-2 py-2" />
+                <th class="text-left font-medium">操作</th>
+                <th v-for="r in roles" :key="r" class="whitespace-nowrap text-center font-medium">{{ roleLabel[r] }}</th>
+                <th class="text-left font-medium">指定個人</th>
+                <th />
               </tr>
             </thead>
             <tbody v-for="g in groups" :key="g" class="divide-y divide-slate-100 border-t border-slate-200">
-              <tr><td :colspan="roles.length + 3" class="bg-slate-50/60 px-3 py-1 text-xs font-semibold text-slate-500">{{ g }}</td></tr>
+              <tr><td :colspan="roles.length + 3" class="bg-slate-50/60 text-xs font-semibold text-slate-500">{{ g }}</td></tr>
               <tr v-for="p in rows!.filter((x) => x.group === g)" :key="p.key" :class="p.changed && 'bg-amber-50/50'">
-                <td class="min-w-[12rem] px-3 py-1.5">
+                <td class="min-w-[12rem]">
                   <div class="flex items-center gap-1 font-medium text-slate-800">
                     <Lock v-if="p.fixed" class="h-3.5 w-3.5 text-slate-400" />{{ p.label }}
                     <UBadge v-if="p.changed" tone="yellow">已調整</UBadge>
                   </div>
                   <div class="text-xs text-slate-500">{{ p.covers }}<template v-if="p.note">・{{ p.note }}</template></div>
                 </td>
-                <td v-for="r in roles" :key="r" class="px-2 text-center">
+                <td v-for="r in roles" :key="r" class="text-center">
                   <Check v-if="p.roles.includes(r)" class="mx-auto h-4 w-4 text-emerald-600" :aria-label="`${roleLabel[r]}可以`" />
                   <span v-else-if="p.candidates.includes(r)" class="mx-auto block h-4 w-4 rounded border border-slate-300" :title="`可以開放給${roleLabel[r]}`" />
                   <Minus v-else class="mx-auto h-4 w-4 text-slate-200" :aria-label="`${roleLabel[r]}不在法規範圍`" />
                 </td>
-                <td class="min-w-[7rem] px-3 py-1.5 text-xs">
+                <td class="min-w-[7rem] text-xs">
                   <template v-if="p.grantable || p.grantOnly">
                     <span v-for="u in p.grantees" :key="u.userId" class="mb-0.5 mr-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-sky-800">
                       {{ u.name }}<button type="button" class="text-sky-600 hover:text-red-600" :aria-label="`收回 ${u.name}`" @click="revoking = { row: p, user: u }"><X class="h-3 w-3" /></button>
@@ -120,7 +120,7 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
                   </template>
                   <span v-else class="text-slate-300">—</span>
                 </td>
-                <td class="px-2 text-right">
+                <td class="text-right">
                   <UButton v-if="!p.fixed && !p.grantOnly" size="sm" variant="ghost" :icon="Pencil" @click="openEdit(p)">調整</UButton>
                 </td>
               </tr>
@@ -134,19 +134,19 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
       <h3 class="mb-1 text-sm font-semibold text-slate-700">頁面存取</h3>
       <p class="mb-2 text-xs text-slate-500">由路由設定自動產生（固定）。看得到頁面不代表能做每個操作，操作看上表。</p>
       <div class="overflow-x-auto rounded-md border border-slate-200">
-        <table class="w-full text-sm">
+        <table class="tbl w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th class="px-3 py-2 text-left font-medium">分組</th>
-              <th class="px-3 py-2 text-left font-medium">頁面</th>
-              <th v-for="r in roles" :key="r" class="px-3 py-2 text-center font-medium">{{ roleLabel[r] }}</th>
+              <th class="text-left font-medium">分組</th>
+              <th class="text-left font-medium">頁面</th>
+              <th v-for="r in roles" :key="r" class="text-center font-medium">{{ roleLabel[r] }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="p in pages" :key="p.title">
-              <td class="px-3 py-1.5 text-xs text-slate-500">{{ p.group }}</td>
-              <td class="px-3 py-1.5 text-slate-800">{{ p.title }}</td>
-              <td v-for="r in roles" :key="r" class="px-3 text-center">
+              <td class="text-xs text-slate-500">{{ p.group }}</td>
+              <td class="text-slate-800">{{ p.title }}</td>
+              <td v-for="r in roles" :key="r" class="text-center">
                 <!-- 受權限管的頁面（經營月報、編碼審查、出院準備…）：角色符合還要被授權，打勾會誤導 -->
                 <span v-if="allowedPage(p, r) && p.permission" class="text-xs text-amber-700" :title="`需要權限：${rows?.find((x) => x.key === p.permission)?.label ?? p.permission}`">需授權</span>
                 <Check v-else-if="allowedPage(p, r)" class="mx-auto h-4 w-4 text-emerald-600" :aria-label="`${roleLabel[r]}可進入`" />

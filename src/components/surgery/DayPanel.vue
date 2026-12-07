@@ -147,7 +147,7 @@ async function followUp() {
           <div v-if="x.stage === 'phase2'" class="text-xs" :class="x.padssUnmet.length ? 'text-amber-800' : 'text-emerald-700'">
             {{ x.latest ? `最近評分 ${x.latest.at.slice(11)} ${x.latest.byName}・` : '' }}{{ x.padssUnmet.length ? `還不能回家：${x.padssUnmet.join('；')}` : '達到回家標準（回家時填陪同與衛教）' }}
           </div>
-          <table v-if="x.padss.length && x.stage !== 'out'" class="text-xs">
+          <table v-if="x.padss.length && x.stage !== 'out'" class="tbl-compact text-xs">
             <tr class="text-slate-500"><th class="pr-3 text-left">時間</th><th v-for="it in PADSS_ITEMS" :key="it.key" class="px-1">{{ it.label }}</th><th class="px-1">合計</th></tr>
             <tr v-for="p in x.padss" :key="p.id" class="tabular text-center"><td class="pr-3 text-left">{{ p.at.slice(11) }}</td><td v-for="it in PADSS_ITEMS" :key="it.key">{{ p[it.key] }}</td><td :class="p.total < PADSS_MIN ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'">{{ p.total }}</td></tr>
           </table>

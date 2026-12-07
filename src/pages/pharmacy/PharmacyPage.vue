@@ -212,27 +212,27 @@ const print = () => window.print()
           <div class="text-sm font-semibold text-slate-800">處方內容<span v-if="d.refillSeq" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">慢箋第 {{ d.refillSeq }} 次</span><span v-if="d.specialRx" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">管制藥專用處方箋</span></div>
           <div class="text-xs text-slate-500">{{ d.deptName }}・{{ d.doctorName }}｜診斷：{{ d.diagnoses.join('、') }}</div>
         </template>
-        <table class="tabular w-full text-sm">
+        <table class="tbl tabular w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th class="px-4 py-2 text-left">藥品</th>
-              <th class="px-3 py-2 text-left">用法</th>
-              <th class="px-3 py-2 text-right">天數</th>
-              <th class="px-3 py-2 text-right">總量</th>
-              <th class="px-3 py-2 text-right">庫存</th>
+              <th class="text-left">藥品</th>
+              <th class="text-left">用法</th>
+              <th class="text-right">天數</th>
+              <th class="text-right">總量</th>
+              <th class="text-right">庫存</th>
             </tr>
           </thead>
           <tbody>
             <template v-for="it in d.items" :key="it.drugId">
             <tr :class="['border-t border-slate-100', it.shortage && 'bg-red-50']">
-              <td class="px-4 py-2">
+              <td>
                 <div class="font-medium text-slate-800">{{ it.drugName }}</div>
                 <div v-if="it.drugNameZh" class="text-xs text-slate-600">{{ it.drugNameZh }}</div>
                 <div class="flex items-center gap-1 text-xs text-slate-500">{{ it.spec }}<UBadge v-if="it.highAlert" tone="purple">高警訊</UBadge><UBadge v-if="it.controlled" tone="purple">{{ CONTROLLED_LEVEL_LABEL[it.controlled] }}管制</UBadge></div>
               </td>
-              <td class="px-3 py-2 text-slate-700">{{ it.dose }} {{ it.doseUnit }}・{{ it.freq }}・{{ it.route }}<span v-if="it.timingShort" :class="['ml-1 rounded px-1 text-xs', it.timingShort === '飯前飯後皆可' ? 'text-slate-500' : 'bg-amber-100 font-medium text-amber-800']">{{ it.timingShort }}</span><span v-if="it.timingByDoctor" class="ml-1 rounded bg-sky-100 px-1 text-xs font-medium text-sky-800" title="醫師為這張處方指定的服用時機，和藥品主檔不同">醫師指定</span></td>
-              <td class="px-3 py-2 text-right">{{ it.days }}</td>
-              <td class="px-3 py-2 text-right font-semibold">{{ it.qty }}<div v-if="it.returned" class="text-xs font-normal text-red-700">已退 {{ it.returned }}</div></td>
+              <td class="text-slate-700">{{ it.dose }} {{ it.doseUnit }}・{{ it.freq }}・{{ it.route }}<span v-if="it.timingShort" :class="['ml-1 rounded px-1 text-xs', it.timingShort === '飯前飯後皆可' ? 'text-slate-500' : 'bg-amber-100 font-medium text-amber-800']">{{ it.timingShort }}</span><span v-if="it.timingByDoctor" class="ml-1 rounded bg-sky-100 px-1 text-xs font-medium text-sky-800" title="醫師為這張處方指定的服用時機，和藥品主檔不同">醫師指定</span></td>
+              <td class="text-right">{{ it.days }}</td>
+              <td class="text-right font-semibold">{{ it.qty }}<div v-if="it.returned" class="text-xs font-normal text-red-700">已退 {{ it.returned }}</div></td>
               <td :class="['px-3 py-2 text-right', it.shortage ? 'font-semibold text-red-600' : 'text-slate-500']">
                 <!-- 盲盤：盤點中不顯示庫存數字（服務層已遮掉）；缺不缺仍照實提示 -->
                 <template v-if="it.counting"><span class="text-xs text-violet-700">盤點中</span><div v-if="it.shortage" class="text-xs">不足</div></template>
@@ -241,7 +241,7 @@ const print = () => window.print()
             </tr>
             <!-- 缺藥的處理放在下一列、跨整列：窄螢幕時明細只有 400px 寬，擠在最後一欄會撐出橫向捲軸 -->
             <tr v-if="it.shortage && dispenseOpen(d)" class="bg-red-50">
-              <td colspan="5" class="px-4 pb-2">
+              <td colspan="5" class="pb-2">
                 <div v-if="it.restock?.includesThis" class="flex flex-wrap items-center gap-2 text-xs text-sky-800">
                   <UBadge tone="blue">已申請補貨</UBadge>
                   <span>{{ it.restock.requestedAt.slice(5, 16).replace('-', '/') }} 申請，尚欠 {{ it.restock.outstanding }} {{ it.unit }}；{{ arrive }}即可{{ d.status === 'pending' ? '核對' : '發藥' }}</span>

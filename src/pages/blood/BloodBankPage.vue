@@ -173,20 +173,20 @@ const shownUnits = computed(() => (data.value?.units ?? []).filter((u) => !produ
             </section>
           </div>
           <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
-            <table class="w-full text-sm">
+            <table class="tbl w-full text-sm">
               <thead class="whitespace-nowrap bg-slate-50 text-left text-xs text-slate-500">
-                <tr><th class="px-3 py-2">血袋號</th><th class="px-3 py-2">血品</th><th class="px-3 py-2">血型</th><th class="px-3 py-2">效期</th><th class="px-3 py-2">狀態</th><th class="px-3 py-2"></th></tr>
+                <tr><th>血袋號</th><th>血品</th><th>血型</th><th>效期</th><th>狀態</th><th></th></tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="u in shownUnits" :key="u.id">
-                  <td class="tabular px-3 py-1.5">{{ u.unitNo }}</td>
-                  <td class="whitespace-nowrap px-3 py-1.5">{{ u.productLabel }}</td>
-                  <td class="whitespace-nowrap px-3 py-1.5">{{ u.typeText }}</td>
-                  <td class="tabular px-3 py-1.5">{{ u.expiresOn }}
+                  <td class="tabular">{{ u.unitNo }}</td>
+                  <td class="whitespace-nowrap">{{ u.productLabel }}</td>
+                  <td class="whitespace-nowrap">{{ u.typeText }}</td>
+                  <td class="tabular">{{ u.expiresOn }}
                     <UBadge v-if="u.expired" tone="red">已過期</UBadge><UBadge v-else-if="u.expiringSoon" tone="yellow">快到期</UBadge>
                   </td>
-                  <td class="px-3 py-1.5">{{ UNIT_STATUS[u.status] }}<span v-if="u.forText" class="text-xs text-slate-500">（{{ u.forText }}）</span></td>
-                  <td class="px-3 py-1.5 text-right"><UButton size="sm" variant="danger-ghost" @click="scrapping = u">報廢</UButton></td>
+                  <td>{{ UNIT_STATUS[u.status] }}<span v-if="u.forText" class="text-xs text-slate-500">（{{ u.forText }}）</span></td>
+                  <td class="text-right"><UButton size="sm" variant="danger-ghost" @click="scrapping = u">報廢</UButton></td>
                 </tr>
               </tbody>
             </table>

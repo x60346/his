@@ -185,30 +185,30 @@ const print = async () => {
 
       <!-- 區間報表：每天一列（沒收費的日子也列出 0，看得出哪天沒開或漏結）；超過兩個月改依月份（服務層給 byMonth）；加總 = 上面的合計 -->
       <UCard v-if="isRange" :title="r.byMonth ? '依月份（每日小計在匯出的 Excel）' : '依日期'" :padded="false">
-        <table class="tabular w-full text-sm">
+        <table class="tbl tabular w-full text-sm">
           <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-            <tr><th class="px-4 py-2 text-left">{{ r.byMonth ? '月份' : '日期' }}</th><th class="px-4 py-2 text-right">收據</th><th class="px-4 py-2 text-right">應收</th><th class="px-4 py-2 text-right">新欠</th><th class="px-4 py-2 text-right">收回</th><th class="px-4 py-2 text-right">預收−扣抵</th><th class="px-4 py-2 text-right">退款</th><th class="px-4 py-2 text-right">實收</th></tr>
+            <tr><th class="text-left">{{ r.byMonth ? '月份' : '日期' }}</th><th class="text-right">收據</th><th class="text-right">應收</th><th class="text-right">新欠</th><th class="text-right">收回</th><th class="text-right">預收−扣抵</th><th class="text-right">退款</th><th class="text-right">實收</th></tr>
           </thead>
           <tbody>
             <tr v-for="d in r.byMonth ?? r.byDay" :key="d.date" :class="['border-t border-slate-100', !d.count && !d.repaid && !d.refunded && !d.prepaidIn && 'text-slate-400']">
-              <td class="px-4 py-1.5">{{ r.byMonth ? d.date.replace('-', '/') : d.date.slice(5).replace('-', '/') }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.count }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.patientTotal.toLocaleString() }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.newDebt ? d.newDebt.toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.repaid ? d.repaid.toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.prepaidIn || d.prepaidApplied ? (d.prepaidIn - d.prepaidApplied).toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ d.refunded ? `−${d.refunded.toLocaleString()}` : '' }}</td>
-              <td class="px-4 py-1.5 text-right font-medium">{{ d.collected.toLocaleString() }}</td>
+              <td>{{ r.byMonth ? d.date.replace('-', '/') : d.date.slice(5).replace('-', '/') }}</td>
+              <td class="text-right">{{ d.count }}</td>
+              <td class="text-right">{{ d.patientTotal.toLocaleString() }}</td>
+              <td class="text-right">{{ d.newDebt ? d.newDebt.toLocaleString() : '' }}</td>
+              <td class="text-right">{{ d.repaid ? d.repaid.toLocaleString() : '' }}</td>
+              <td class="text-right">{{ d.prepaidIn || d.prepaidApplied ? (d.prepaidIn - d.prepaidApplied).toLocaleString() : '' }}</td>
+              <td class="text-right">{{ d.refunded ? `−${d.refunded.toLocaleString()}` : '' }}</td>
+              <td class="text-right font-medium">{{ d.collected.toLocaleString() }}</td>
             </tr>
             <tr class="border-t-2 border-slate-300 font-semibold">
-              <td class="px-4 py-1.5">合計</td>
-              <td class="px-4 py-1.5 text-right">{{ r.count }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.patientTotal.toLocaleString() }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.newDebt ? r.newDebt.toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.repaid ? r.repaid.toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.prepaidIn || r.prepaidApplied ? (r.prepaidIn - r.prepaidApplied).toLocaleString() : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.refunded ? `−${r.refunded.toLocaleString()}` : '' }}</td>
-              <td class="px-4 py-1.5 text-right">{{ r.collected.toLocaleString() }}</td>
+              <td>合計</td>
+              <td class="text-right">{{ r.count }}</td>
+              <td class="text-right">{{ r.patientTotal.toLocaleString() }}</td>
+              <td class="text-right">{{ r.newDebt ? r.newDebt.toLocaleString() : '' }}</td>
+              <td class="text-right">{{ r.repaid ? r.repaid.toLocaleString() : '' }}</td>
+              <td class="text-right">{{ r.prepaidIn || r.prepaidApplied ? (r.prepaidIn - r.prepaidApplied).toLocaleString() : '' }}</td>
+              <td class="text-right">{{ r.refunded ? `−${r.refunded.toLocaleString()}` : '' }}</td>
+              <td class="text-right">{{ r.collected.toLocaleString() }}</td>
             </tr>
           </tbody>
         </table>
@@ -254,18 +254,18 @@ const print = async () => {
           </ul>
         </UCard>
         <UCard title="依科別" :padded="false">
-          <table class="tabular w-full text-sm">
+          <table class="tbl tabular w-full text-sm">
             <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
-              <tr><th class="px-4 py-2 text-left">科別</th><th class="px-4 py-2 text-right">人次</th><th class="px-4 py-2 text-right">收入</th><th class="px-4 py-2 text-right">點數</th></tr>
+              <tr><th class="text-left">科別</th><th class="text-right">人次</th><th class="text-right">收入</th><th class="text-right">點數</th></tr>
             </thead>
             <tbody>
               <tr v-for="d in r.byDept" :key="d.deptName" class="border-t border-slate-100">
-                <td class="px-4 py-1.5">{{ d.deptName }}</td>
-                <td class="px-4 py-1.5 text-right">{{ d.count }}</td>
-                <td class="px-4 py-1.5 text-right">{{ d.patientTotal.toLocaleString() }}</td>
-                <td class="px-4 py-1.5 text-right">{{ d.nhiPoints.toLocaleString() }}</td>
+                <td>{{ d.deptName }}</td>
+                <td class="text-right">{{ d.count }}</td>
+                <td class="text-right">{{ d.patientTotal.toLocaleString() }}</td>
+                <td class="text-right">{{ d.nhiPoints.toLocaleString() }}</td>
               </tr>
-              <tr v-if="!r.byDept.length"><td colspan="4" class="px-4 py-6 text-center text-slate-400">當日沒有收費</td></tr>
+              <tr v-if="!r.byDept.length"><td colspan="4" class="py-6 text-center text-slate-400">當日沒有收費</td></tr>
             </tbody>
           </table>
         </UCard>

@@ -27,10 +27,10 @@ const total = computed(() => data.value?.stats.at(-1))
   <div class="space-y-4">
     <UCard v-if="data" title="藥事照護建議（最近 30 天）" :padded="false">
       <div class="overflow-x-auto">
-        <table class="tabular w-full text-sm">
-          <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="px-3 py-2 text-left">類型</th><th class="px-3 py-2 text-right">建議</th><th class="px-3 py-2 text-right">接受</th><th class="px-3 py-2 text-right">不接受</th><th class="px-3 py-2 text-right">待回覆</th><th class="px-3 py-2 text-right">接受率</th></tr></thead>
+        <table class="tbl tabular w-full text-sm">
+          <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">類型</th><th class="text-right">建議</th><th class="text-right">接受</th><th class="text-right">不接受</th><th class="text-right">待回覆</th><th class="text-right">接受率</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="s in data.stats" :key="s.kind" :class="s.kind === 'total' && 'bg-slate-50 font-semibold'"><td class="whitespace-nowrap px-3 py-1.5">{{ s.label }}</td><td class="px-3 py-1.5 text-right">{{ s.sent }}</td><td class="px-3 py-1.5 text-right">{{ s.accepted }}</td><td class="px-3 py-1.5 text-right">{{ s.declined }}</td><td class="px-3 py-1.5 text-right">{{ s.pending }}</td><td class="px-3 py-1.5 text-right">{{ s.rate === null ? '—' : `${s.rate.toFixed(1)}%` }}</td></tr>
+            <tr v-for="s in data.stats" :key="s.kind" :class="s.kind === 'total' && 'bg-slate-50 font-semibold'"><td class="whitespace-nowrap">{{ s.label }}</td><td class="text-right">{{ s.sent }}</td><td class="text-right">{{ s.accepted }}</td><td class="text-right">{{ s.declined }}</td><td class="text-right">{{ s.pending }}</td><td class="text-right">{{ s.rate === null ? '—' : `${s.rate.toFixed(1)}%` }}</td></tr>
           </tbody>
         </table>
       </div>
