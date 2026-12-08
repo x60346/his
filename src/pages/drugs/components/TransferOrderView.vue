@@ -169,7 +169,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
                 <td class="whitespace-nowrap text-right"><input v-model.number="l.qty" type="number" min="1" step="1" class="form-control w-24 text-right" :aria-label="`第 ${i + 1} 項請領數量`" /></td>
                 <td class="text-right"><UButton size="sm" variant="ghost" :icon="Trash2" :aria-label="`刪除第 ${i + 1} 項`" @click="form.lines.splice(i, 1)" /></td>
               </tr>
-              <tr v-if="!form.lines.length"><td colspan="3" class="py-4 text-center text-sm text-slate-400">從需求清單勾選，或按「加品項」</td></tr>
+              <tr v-if="!form.lines.length"><td colspan="3" class="tbl-empty">從需求清單勾選，或按「加品項」</td></tr>
             </tbody>
           </table>
         </div>

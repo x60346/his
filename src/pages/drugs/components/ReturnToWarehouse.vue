@@ -69,7 +69,7 @@ async function onSend() {
                 <input v-if="isPicked(c)" v-model.number="picked[c.lotId]" type="number" min="1" :max="c.qty" step="1" class="form-control w-20 text-right" :aria-label="`${c.drugName} 批號 ${c.lotNo} 退回數量`" />
               </td>
             </tr>
-            <tr v-if="!shown.length"><td colspan="4" class="py-4 text-center text-sm text-slate-400">沒有過期、近效期或存量偏多的批號</td></tr>
+            <tr v-if="!shown.length"><td colspan="4" class="tbl-empty">沒有過期、近效期或存量偏多的批號</td></tr>
           </tbody>
         </table>
       </div>

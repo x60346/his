@@ -67,7 +67,7 @@ function exportXlsx() {
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">科別</th><th class="text-right">人次</th><th class="text-right">初診</th><th class="text-right">占比</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="d in r.opdByDept" :key="d.deptName"><td>{{ d.deptName }}</td><td class="tabular text-right">{{ d.visits }}</td><td class="tabular text-right">{{ d.first }}</td><td class="tabular text-right">{{ d.share.toFixed(1) }}%</td></tr>
-                <tr v-if="!r.opdByDept.length"><td colspan="4" class="py-4 text-center text-slate-400">—</td></tr>
+                <tr v-if="!r.opdByDept.length"><td colspan="4" class="tbl-empty">沒有資料</td></tr>
               </tbody>
             </table></div>
           </UCard>
@@ -76,7 +76,7 @@ function exportXlsx() {
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">醫師</th><th class="text-left">科別</th><th class="text-right">人次</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="d in r.opdByDoctor" :key="d.doctorName + d.deptName"><td>{{ d.doctorName }}</td><td class="text-slate-600">{{ d.deptName }}</td><td class="tabular text-right">{{ d.visits }}</td></tr>
-                <tr v-if="!r.opdByDoctor.length"><td colspan="3" class="py-4 text-center text-slate-400">—</td></tr>
+                <tr v-if="!r.opdByDoctor.length"><td colspan="3" class="tbl-empty">沒有資料</td></tr>
               </tbody>
             </table></div>
           </UCard>
@@ -85,7 +85,7 @@ function exportXlsx() {
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">科別</th><th class="text-right">入院</th><th class="text-right">出院</th><th class="text-right">住院人日</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="d in r.ipdByDept" :key="d.deptName"><td>{{ d.deptName }}</td><td class="tabular text-right">{{ d.admissions }}</td><td class="tabular text-right">{{ d.discharges }}</td><td class="tabular text-right">{{ d.patientDays }}</td></tr>
-                <tr v-if="!r.ipdByDept.length"><td colspan="4" class="py-4 text-center text-slate-400">—</td></tr>
+                <tr v-if="!r.ipdByDept.length"><td colspan="4" class="tbl-empty">沒有資料</td></tr>
               </tbody>
             </table></div>
           </UCard>
@@ -94,7 +94,7 @@ function exportXlsx() {
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">DRG</th><th class="text-right">權重</th><th class="text-right">筆數</th><th class="text-right">平均住院日</th><th class="text-right">實際點數</th><th class="text-right">給付點數</th><th class="text-right">盈虧</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="d in r.drg.rows" :key="d.code"><td class="min-w-[12rem]"><b class="tabular">{{ d.code }}</b> <span class="text-xs text-slate-600">{{ d.name }}</span></td><td class="tabular text-right">{{ d.weight.toFixed(2) }}</td><td class="tabular text-right">{{ d.count }}</td><td class="tabular text-right">{{ d.alos }}</td><td class="tabular text-right">{{ d.actual.toLocaleString('zh-TW') }}</td><td class="tabular text-right">{{ d.pay.toLocaleString('zh-TW') }}</td><td class="tabular text-right" :class="d.diff < 0 ? 'text-red-700' : 'text-emerald-700'">{{ d.diff >= 0 ? '+' : '' }}{{ d.diff.toLocaleString('zh-TW') }}</td></tr>
-                <tr v-if="!r.drg.rows.length"><td colspan="7" class="py-4 text-center text-slate-400">—</td></tr>
+                <tr v-if="!r.drg.rows.length"><td colspan="7" class="tbl-empty">沒有資料</td></tr>
               </tbody>
             </table></div>
           </UCard>
