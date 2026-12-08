@@ -38,11 +38,11 @@ const stateText = { ok: '時限內', soon: '快到期', overdue: '逾時' } as c
       <UQueryState :loading="l1 && !stats" :ready="!!stats" :error="statsError">
         <div v-if="stats" class="overflow-x-auto p-3">
           <p class="mb-2 text-xs text-slate-500">{{ stats.from }} ～ {{ stats.to }}，判定成立的院內感染。密度＝每千住院人日；裝置相關＝每千管路日（導尿管、中心靜脈導管、氣管內管）</p>
-          <table class="tabular w-full min-w-[40rem] text-xs">
-            <thead class="text-slate-500"><tr><th class="py-1 text-left font-medium">病房</th><th class="text-right font-medium">住院人日</th><th class="text-right font-medium">院內感染</th><th class="text-right font-medium">密度</th><th v-for="d in stats.total.devices" :key="d.kind" class="text-right font-medium">{{ d.short }}（例／管路日・率）</th></tr></thead>
+          <table class="tbl-compact tbl-flush tabular w-full min-w-[40rem] text-xs">
+            <thead class="text-slate-500"><tr><th class="text-left font-medium">病房</th><th class="text-right font-medium">住院人日</th><th class="text-right font-medium">院內感染</th><th class="text-right font-medium">密度</th><th v-for="d in stats.total.devices" :key="d.kind" class="text-right font-medium">{{ d.short }}（例／管路日・率）</th></tr></thead>
             <tbody>
               <tr v-for="r in [...stats.rows, stats.total]" :key="r.ward" :class="['border-t border-slate-100', r.ward === '全院' && 'font-semibold']">
-                <td class="py-1">{{ r.ward }}</td><td class="text-right">{{ r.patientDays }}</td><td class="text-right">{{ r.hai }}</td><td class="text-right">{{ rate(r.density) }}</td>
+                <td>{{ r.ward }}</td><td class="text-right">{{ r.patientDays }}</td><td class="text-right">{{ r.hai }}</td><td class="text-right">{{ rate(r.density) }}</td>
                 <td v-for="d in r.devices" :key="d.kind" class="text-right">{{ d.cases }}／{{ d.lineDays }}・{{ rate(d.rate) }}</td>
               </tr>
             </tbody>

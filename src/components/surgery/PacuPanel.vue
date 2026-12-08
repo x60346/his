@@ -51,7 +51,7 @@ const STAGE = { in: { label: '恢復室中', tone: 'purple' }, out: { label: '�
         <li v-for="(h, i) in p.handover" :key="i" :class="h.startsWith('術中') ? 'text-red-700' : ''">{{ h }}</li>
       </ul>
 
-      <table v-if="p.scores.length" class="w-full text-xs">
+      <table v-if="p.scores.length" class="tbl-compact tbl-flush w-full text-xs">
         <thead class="text-slate-500"><tr><th class="text-left">時間</th><th v-for="it in ALDRETE_ITEMS" :key="it.key">{{ it.label }}</th><th>Aldrete</th><th>疼痛</th><th>噁吐</th><th class="text-right">評分者</th></tr></thead>
         <tbody class="tabular">
           <tr v-for="sc in p.scores" :key="sc.id" class="border-t border-slate-100 text-center">

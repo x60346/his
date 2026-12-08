@@ -117,11 +117,11 @@ function openEnd(p: PcaView) {
             <UButton v-if="v.canNurse && p.status === 'running'" size="sm" @click="openRec(p)">紀錄</UButton>
             <UButton v-if="v.canNurse && p.status === 'running'" size="sm" variant="ghost" @click="openEnd(p)">結束</UButton>
           </div>
-          <table v-if="p.recordViews.length" class="w-full text-left text-xs">
-            <thead class="whitespace-nowrap text-slate-500"><tr><th class="py-1">時間</th><th>按壓/給藥</th><th>累計 ml</th><th>疼痛</th><th>鎮靜</th><th>呼吸</th><th>紀錄</th></tr></thead>
+          <table v-if="p.recordViews.length" class="tbl-compact tbl-flush w-full text-left text-xs">
+            <thead class="whitespace-nowrap text-slate-500"><tr><th>時間</th><th>按壓/給藥</th><th>累計 ml</th><th>疼痛</th><th>鎮靜</th><th>呼吸</th><th>紀錄</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="r in p.recordViews" :key="r.at" :class="r.alert && 'bg-red-50 text-red-800'">
-                <td class="tabular py-1">{{ r.at.slice(5).replace('-', '/') }}</td><td class="tabular">{{ r.demands }}/{{ r.delivered }}</td><td class="tabular">{{ r.usedMl }}</td><td class="tabular">{{ r.pain }}</td><td class="tabular">{{ r.sedation }}</td><td class="tabular">{{ r.resp }}</td><td>{{ r.byName }}{{ r.note ? `：${r.note}` : '' }}</td>
+                <td class="tabular">{{ r.at.slice(5).replace('-', '/') }}</td><td class="tabular">{{ r.demands }}/{{ r.delivered }}</td><td class="tabular">{{ r.usedMl }}</td><td class="tabular">{{ r.pain }}</td><td class="tabular">{{ r.sedation }}</td><td class="tabular">{{ r.resp }}</td><td>{{ r.byName }}{{ r.note ? `：${r.note}` : '' }}</td>
               </tr>
             </tbody>
           </table>

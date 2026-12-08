@@ -222,7 +222,7 @@ const wardTotals = computed(() => ({
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-4">
     <!-- 病房切換 -->
     <div class="flex flex-wrap items-center gap-2">
       <USegmented v-model="ward" label="病房" :options="wards.map((w) => ({ key: w, label: w }))" />

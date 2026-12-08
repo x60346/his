@@ -40,12 +40,12 @@ const roomOptions = [{ value: '', label: '全部檢查室' }, ...EXAM_ROOMS.map(
   <UDialog v-model="open" title="檢查室開放時段" size="xl">
     <div v-if="data" class="space-y-4 text-sm">
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[46rem] text-xs">
-          <thead class="text-left text-slate-500"><tr><th class="py-1">檢查室</th><th v-for="d in days" :key="d.weekday">週{{ d.label }}</th></tr></thead>
+        <table class="tbl-compact tbl-flush w-full min-w-[46rem] text-xs">
+          <thead class="text-left text-slate-500"><tr><th>檢查室</th><th v-for="d in days" :key="d.weekday">週{{ d.label }}</th></tr></thead>
           <tbody>
             <tr v-for="r in EXAM_ROOMS" :key="r.id" class="border-t border-slate-100 align-top">
-              <td class="py-1.5 pr-2 font-semibold">{{ r.name }}</td>
-              <td v-for="d in days" :key="d.weekday" class="py-1.5 pr-1">
+              <td class="font-semibold">{{ r.name }}</td>
+              <td v-for="d in days" :key="d.weekday">
                 <template v-if="cell(r.id, d.weekday)">
                   <label class="flex items-center gap-1"><input v-model="cell(r.id, d.weekday).closed" type="checkbox" :disabled="!data.canEdit" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />不開</label>
                   <template v-if="!cell(r.id, d.weekday).closed">
