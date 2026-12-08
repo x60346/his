@@ -30,12 +30,12 @@ const open = reactive<Record<string, boolean>>({})
       <template #title><span class="text-sm font-semibold">檢驗時限（分鐘）</span></template>
       <p class="px-4 pt-2 text-xs text-slate-500">空白＝預設：急件 {{ data.defaults.stat }}、一般 {{ data.defaults.routine }}、危急值通報 {{ data.defaults.callout }}。急件＝住院臨時檢驗、急診；一般＝門診、長期檢驗。{{ data.canEdit ? '' : '要改請找有「檢驗時限設定」權限的人（預設管理員）。' }}</p>
       <div class="overflow-x-auto p-3">
-        <table class="w-full min-w-[40rem] text-sm">
-          <thead class="text-left text-xs text-slate-500"><tr><th class="py-1">檢驗</th><th>急件</th><th>一般</th><th>危急值通報</th><th>時效</th><th></th></tr></thead>
+        <table class="tbl-compact tbl-flush w-full min-w-[40rem] text-sm">
+          <thead class="text-left text-xs text-slate-500"><tr><th>檢驗</th><th>急件</th><th>一般</th><th>危急值通報</th><th>時效</th><th></th></tr></thead>
           <tbody>
             <template v-for="r in data.rows" :key="r.procId">
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2">{{ r.name }} <span class="text-xs text-slate-400">{{ r.code }}</span></td>
+                <td>{{ r.name }} <span class="text-xs text-slate-400">{{ r.code }}</span></td>
                 <td :class="['tabular', r.limits.stat !== undefined && 'font-semibold text-indigo-800']">{{ r.effective.stat }}</td>
                 <td :class="['tabular', r.limits.routine !== undefined && 'font-semibold text-indigo-800']">{{ r.effective.routine }}</td>
                 <td :class="['tabular', r.limits.callout !== undefined && 'font-semibold text-indigo-800']">{{ r.effective.callout }}</td>

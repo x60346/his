@@ -15,20 +15,20 @@ const { data, loading, error } = useQuery(() => recordAuditApi.recordAudit(), []
       <div class="grid gap-3 lg:grid-cols-2">
         <section class="rounded-md border border-slate-200 bg-white p-3">
           <h3 class="mb-1 font-semibold text-slate-700">每月準時完成率</h3>
-          <table class="w-full">
+          <table class="tbl-compact tbl-flush w-full">
             <thead class="text-xs text-slate-500"><tr><th class="text-left">出院月份</th><th class="text-right">出院</th><th class="text-right">還沒完成</th><th class="text-right">準時完成率</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="m in data.months" :key="m.month"><td class="tabular py-1">{{ m.month }}</td><td class="tabular text-right">{{ m.discharged }}</td><td class="tabular text-right">{{ m.incomplete || '' }}</td><td class="tabular text-right" :class="m.rate !== null && m.rate < 90 ? 'font-semibold text-red-700' : ''">{{ m.rate === null ? '—' : `${m.rate}%` }}</td></tr>
+              <tr v-for="m in data.months" :key="m.month"><td class="tabular">{{ m.month }}</td><td class="tabular text-right">{{ m.discharged }}</td><td class="tabular text-right">{{ m.incomplete || '' }}</td><td class="tabular text-right" :class="m.rate !== null && m.rate < 90 ? 'font-semibold text-red-700' : ''">{{ m.rate === null ? '—' : `${m.rate}%` }}</td></tr>
             </tbody>
           </table>
         </section>
         <section class="rounded-md border border-slate-200 bg-white p-3">
           <h3 class="mb-1 font-semibold text-slate-700">各主治</h3>
           <p v-if="!data.byDoctor.length" class="text-slate-400">都完成了</p>
-          <table v-else class="w-full">
+          <table v-else class="tbl-compact tbl-flush w-full">
             <thead class="text-xs text-slate-500"><tr><th class="text-left">主治</th><th class="text-right">待完成</th><th class="text-right">逾期</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="d in data.byDoctor" :key="d.doctorName"><td class="py-1">{{ d.doctorName }}</td><td class="tabular text-right">{{ d.incomplete }}</td><td class="tabular text-right" :class="d.overdue ? 'font-semibold text-red-700' : ''">{{ d.overdue || '' }}</td></tr>
+              <tr v-for="d in data.byDoctor" :key="d.doctorName"><td>{{ d.doctorName }}</td><td class="tabular text-right">{{ d.incomplete }}</td><td class="tabular text-right" :class="d.overdue ? 'font-semibold text-red-700' : ''">{{ d.overdue || '' }}</td></tr>
             </tbody>
           </table>
         </section>

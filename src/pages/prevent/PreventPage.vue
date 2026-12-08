@@ -101,7 +101,7 @@ const dataText = (d: Record<string, string>) => Object.entries(d).map(([k, v]) =
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-4">
     <UCard :padded="false">
       <div class="flex flex-wrap items-center gap-3 px-4 pt-1">
         <UTabs v-model="tab" :tabs="[{ key: 'today', label: '今日工作', count: todoCount || undefined }, { key: 'patient', label: '資格查詢・登錄' }, { key: 'stats', label: '月統計' }]" />

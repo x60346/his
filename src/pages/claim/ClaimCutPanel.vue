@@ -89,11 +89,11 @@ async function submitDr() {
     <div v-if="v" class="space-y-3 text-sm">
       <section class="overflow-x-auto rounded-md border border-slate-200 bg-white p-3">
         <h3 class="mb-1 font-semibold text-slate-700">每月核減率<span class="ml-2 text-xs font-normal text-slate-500">淨核減＝核減 − 補付（申復、爭議審議）；核減率＝淨核減 ÷ 申報點數</span></h3>
-        <table class="w-full text-sm">
-          <thead class="text-xs text-slate-500"><tr><th class="py-1 text-left">月份</th><th class="text-left">類別</th><th class="text-right">申報</th><th class="text-right">核減</th><th class="text-right">補付</th><th class="text-right">淨核減</th><th class="text-right">核減率</th><th class="text-right">待處理</th></tr></thead>
+        <table class="tbl-compact tbl-flush w-full text-sm">
+          <thead class="text-xs text-slate-500"><tr><th class="text-left">月份</th><th class="text-left">類別</th><th class="text-right">申報</th><th class="text-right">核減</th><th class="text-right">補付</th><th class="text-right">淨核減</th><th class="text-right">核減率</th><th class="text-right">待處理</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="m in v.months" :key="m.kind + m.month">
-              <td class="tabular py-1">{{ m.month }}</td><td class="text-xs">{{ CLAIM_KIND_LABEL[m.kind] }}</td>
+              <td class="tabular">{{ m.month }}</td><td class="text-xs">{{ CLAIM_KIND_LABEL[m.kind] }}</td>
               <td class="tabular text-right">{{ fmt(m.claimed) }}</td><td class="tabular text-right">{{ fmt(m.cut) }}</td><td class="tabular text-right">{{ fmt(m.paid) }}</td><td class="tabular text-right">{{ fmt(m.net) }}</td>
               <td class="tabular text-right" :class="m.rate >= 3 ? 'font-semibold text-red-700' : ''">{{ m.rate }}%</td><td class="tabular text-right">{{ m.pending || '' }}</td>
             </tr>
@@ -162,11 +162,11 @@ async function submitDr() {
         <USelect v-model="ff.submissionId" label="送出的申報" :options="(v?.submissions ?? []).map((s) => ({ label: s.label, value: s.id }))" @update:model-value="fPv = undefined" />
         <p class="text-xs text-slate-500">每行：病歷號,日期（住院是出院日）,核減項目,點數,理由代碼,審查意見。理由代碼：{{ CUT_REASONS.map((r) => r.code + ' ' + r.label).join('；') }}</p>
         <UTextarea v-model="ff.text" label="核定通知（貼上）" :rows="6" placeholder="100004,2026-09-03,膝關節 X 光,220,0213,30 天內重複檢查" />
-        <table v-if="fPv" class="w-full text-xs">
-          <thead class="text-slate-500"><tr><th class="text-left">行</th><th class="text-left">病歷號</th><th class="text-left">日期</th><th class="text-left">項目</th><th class="pr-3 text-right">點數</th><th class="text-left">對到</th><th class="text-left">結果</th></tr></thead>
+        <table v-if="fPv" class="tbl-compact tbl-flush w-full text-xs">
+          <thead class="text-slate-500"><tr><th class="text-left">行</th><th class="text-left">病歷號</th><th class="text-left">日期</th><th class="text-left">項目</th><th class="text-right">點數</th><th class="text-left">對到</th><th class="text-left">結果</th></tr></thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="l in fPv.lines" :key="l.line" :class="l.error ? 'text-red-700' : ''">
-              <td class="tabular">{{ l.line }}</td><td class="tabular">{{ l.chartNo }}</td><td class="tabular">{{ l.date }}</td><td>{{ l.item }}<div class="text-slate-400">{{ l.codeLabel }}</div></td><td class="tabular pr-3 text-right">{{ fmt(l.points || 0) }}</td>
+              <td class="tabular">{{ l.line }}</td><td class="tabular">{{ l.chartNo }}</td><td class="tabular">{{ l.date }}</td><td>{{ l.item }}<div class="text-slate-400">{{ l.codeLabel }}</div></td><td class="tabular text-right">{{ fmt(l.points || 0) }}</td>
               <td>{{ l.patientName ? `${l.patientName}（還能核減 ${fmt(l.left ?? 0)}）` : '—' }}</td><td>{{ l.error ?? '可以輸入' }}</td>
             </tr>
           </tbody>

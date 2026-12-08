@@ -50,17 +50,25 @@
    * 手寫表格（UTable 以外）的儲存格內距，只有兩種：
    *   .tbl         一般（和 UTable dense 一樣：左右 px-3，表頭 py-2、內容 py-1.5）
    *   .tbl-compact 欄多、放在卡片或對話框裡（px-2 py-1）
-   * 個別儲存格要不同（時段格 px-1、空白列 py-6）直接加 utility，會蓋過這裡；列印表單與排班格子另有版面，不用這兩個
+   * 加 .tbl-flush：第一欄不留左內距、最後一欄不留右內距，和卡片內文字貼齊（卡片裡的小表格）
+   * 個別儲存格要不同（時段格 px-1、空白列 py-6）直接加 utility：
+   *   選擇器用 :where() 讓特異性只有 0,1,0，和 utility 一樣，utility 排在後面所以會蓋過這裡
+   * 列印表單與排班格子另有版面，不用這些
    */
-  .tbl th {
+  .tbl :where(th) {
     @apply px-3 py-2;
   }
-  .tbl td {
+  .tbl :where(td) {
     @apply px-3 py-1.5;
   }
-  .tbl-compact th,
-  .tbl-compact td {
+  .tbl-compact :where(th, td) {
     @apply px-2 py-1;
+  }
+  .tbl-flush :where(th:first-child, td:first-child) {
+    @apply pl-0;
+  }
+  .tbl-flush :where(th:last-child, td:last-child) {
+    @apply pr-0;
   }
   /* 文字連結（RouterLink、a） */
   .link {

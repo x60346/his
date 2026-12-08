@@ -90,10 +90,10 @@ const kindNow = computed(() => (caring.value ? caring.value.kind : nw.kind))
           </div>
           <p class="tabular">最新：{{ w.latest.lengthCm }}×{{ w.latest.widthCm }}×{{ w.latest.depthCm }} cm（{{ w.latest.area }} cm²）・滲液{{ exLabel(w.latest.exudate) }}・{{ w.latest.dressing }}・{{ w.latest.at.slice(5).replace('-', '/') }}</p>
           <UNotice v-if="w.stall" tone="red">2 週沒有變小：{{ w.stall.from.at.slice(5, 10).replace('-', '/') }} {{ w.stall.from.area }} cm² → {{ w.stall.to.at.slice(5, 10).replace('-', '/') }} {{ w.stall.to.area }} cm²，請主治評估（換敷料、會診整形外科、營養）</UNotice>
-          <table class="w-full text-left text-xs">
-            <thead class="whitespace-nowrap text-slate-500"><tr><th class="py-1">時間</th><th>大小 cm</th><th>面積</th><th>分級</th><th>滲液</th><th>敷料</th><th>護理師</th></tr></thead>
+          <table class="tbl-compact tbl-flush w-full text-left text-xs">
+            <thead class="whitespace-nowrap text-slate-500"><tr><th>時間</th><th>大小 cm</th><th>面積</th><th>分級</th><th>滲液</th><th>敷料</th><th>護理師</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="c in w.careViews" :key="c.at"><td class="tabular py-1">{{ c.at.slice(5).replace('-', '/') }}</td><td class="tabular">{{ c.lengthCm }}×{{ c.widthCm }}×{{ c.depthCm }}</td><td class="tabular">{{ c.area }}</td><td>{{ PRESSURE_STAGES.find((s) => s.stage === c.stage)?.label ?? '—' }}</td><td>{{ exLabel(c.exudate) }}</td><td>{{ c.dressing }}</td><td>{{ c.byName }}</td></tr>
+              <tr v-for="c in w.careViews" :key="c.at"><td class="tabular">{{ c.at.slice(5).replace('-', '/') }}</td><td class="tabular">{{ c.lengthCm }}×{{ c.widthCm }}×{{ c.depthCm }}</td><td class="tabular">{{ c.area }}</td><td>{{ PRESSURE_STAGES.find((s) => s.stage === c.stage)?.label ?? '—' }}</td><td>{{ exLabel(c.exudate) }}</td><td>{{ c.dressing }}</td><td>{{ c.byName }}</td></tr>
             </tbody>
           </table>
           <div v-if="v.canNurse" class="flex gap-1.5">

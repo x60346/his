@@ -48,7 +48,7 @@ const STEP: Record<string, string> = { request: '開立', approve: '核准', rej
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-4">
     <UTabs v-model="mode" :tabs="modes" />
     <AbxStewardPanel v-if="mode === 'steward'" />
     <AbxMetricsPanel v-else-if="mode === 'metrics'" />

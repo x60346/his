@@ -246,7 +246,7 @@ const deptMax = computed(() => Math.max(1, ...(s.value?.byDept ?? []).map((d) =>
 </script>
 
 <template>
-  <div v-if="s" class="space-y-5">
+  <div v-if="s" class="space-y-4">
     <!-- 待核准優免：有「可核准優免」的人才查（主管在首頁直接核准，不必到櫃台） -->
     <DiscountRequestsCard v-if="can('charge.approveDiscount')" />
     <!-- 待確認的檢驗報告（危急值、更正）：醫師在首頁直接確認 -->
