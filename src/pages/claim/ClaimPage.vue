@@ -157,7 +157,7 @@ async function submitEx() {
                   <div v-if="r.drg" class="text-slate-700">DRG <b>{{ r.drg.code }}</b> {{ r.drg.name }}・定額 {{ fmt(r.drg.points) }}・給付 {{ fmt(r.drg.pay) }}（{{ DRG_PAY_RULE_LABEL[r.drg.rule] }}）・<span :class="r.drg.diff < 0 ? 'text-red-700' : 'text-emerald-700'">{{ r.drg.diff >= 0 ? '盈' : '虧' }} {{ fmt(Math.abs(r.drg.diff)) }}</span></div>
                   <div v-else-if="r.drgExempt" class="text-slate-600">不適用 DRG：{{ r.drgExempt }}（照實申報）</div></td></tr>
               </template>
-              <tr v-if="!rows.length"><td colspan="10" class="py-4 text-center text-slate-400">這個月沒有要申報的</td></tr>
+              <tr v-if="!rows.length"><td colspan="10" class="tbl-empty">這個月沒有要申報的</td></tr>
             </tbody>
           </table>
         </div>

@@ -3623,7 +3623,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     // 檢查室停機（示範）：X 光機 2 小時後保養 2 小時（放射師上午登記）；骨折病人的膝關節 X 光剛好排在這段，列「需改期」
     const fx = by('S52')
     if (fx) {
-      const d0 = [addMinutes(nowStr, 120), `${T} 21:00`].sort()[0]
+      // 時段要落在 X 光開放時間（08:00–17:00）內，膝關節 X 光（保養開始後 30 分）才是「因停機」需改期：
+      // 2 小時後超過 16:00 就排 16:00（至少還有 30 分）；已過 15:30 改排明天 09:00；清晨不早於 08:00
+      const d0 = ((c) => (c < `${T} 08:00` ? `${T} 08:00` : c <= `${T} 16:00` ? c : nowStr < `${T} 15:30` ? `${T} 16:00` : `${addDays(T, 1)} 09:00`))(addMinutes(nowStr, 120))
       roomDowntimes.push({ id: 'DT-SEED-1', room: 'XR', from: d0, to: addMinutes(d0, 120), reason: 'maintenance', note: '球管年度保養', by: 'U801', at: [addMinutes(nowStr, -180), day0].sort().at(-1)! })
       ex(order('IO-EX-0', fx, 'P014', addMinutes(nowStr, -100)), addMinutes(d0, 30))
     }

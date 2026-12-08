@@ -265,7 +265,7 @@ const print = async () => {
                 <td class="text-right">{{ d.patientTotal.toLocaleString() }}</td>
                 <td class="text-right">{{ d.nhiPoints.toLocaleString() }}</td>
               </tr>
-              <tr v-if="!r.byDept.length"><td colspan="4" class="py-6 text-center text-slate-400">當日沒有收費</td></tr>
+              <tr v-if="!r.byDept.length"><td colspan="4" class="tbl-empty">當日沒有收費</td></tr>
             </tbody>
           </table>
         </UCard>

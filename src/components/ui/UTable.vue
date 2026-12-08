@@ -75,7 +75,7 @@ function cellText(row: T, col: Column<T>) {
           </td>
         </tr>
         <tr v-if="!list.length && !loading">
-          <td :colspan="columns.length" class="px-3 py-10 text-center text-sm text-slate-500">{{ emptyText }}</td>
+          <td :colspan="columns.length" class="tbl-empty">{{ emptyText }}</td>
         </tr>
       </tbody>
     </table>

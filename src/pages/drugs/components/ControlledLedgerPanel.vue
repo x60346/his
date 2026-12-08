@@ -94,7 +94,7 @@ function exportCsv() {
                 <td class="whitespace-nowrap text-xs">{{ r.witnessName ?? '' }}</td>
                 <td class="text-xs text-slate-600">{{ r.ref }}<template v-if="r.ref && r.reason">・</template>{{ r.reason }}</td>
               </tr>
-              <tr v-if="!data.rows.length"><td colspan="10" class="py-4 text-center text-sm text-slate-400">這段期間沒有收支</td></tr>
+              <tr v-if="!data.rows.length"><td colspan="10" class="tbl-empty">這段期間沒有收支</td></tr>
               <tr class="bg-slate-50/60 text-xs text-slate-500"><td colspan="4">期末結存</td><td class="text-right font-semibold text-slate-700">{{ data.closing }}</td><td colspan="5"></td></tr>
             </tbody>
           </table>

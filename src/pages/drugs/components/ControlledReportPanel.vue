@@ -83,7 +83,7 @@ function exportCsv() {
                 <td class="text-right text-violet-700">{{ r.residualTotal || '' }}</td>
                 <td class="text-right font-semibold">{{ r.closing }}</td>
               </tr>
-              <tr v-if="!data.rows.length"><td colspan="7" class="py-4 text-center text-sm text-slate-400">這段期間沒有管制藥品的帳</td></tr>
+              <tr v-if="!data.rows.length"><td colspan="7" class="tbl-empty">這段期間沒有管制藥品的帳</td></tr>
             </tbody>
           </table>
         </div>

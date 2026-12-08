@@ -70,6 +70,10 @@
   .tbl-flush :where(th:last-child, td:last-child) {
     @apply pr-0;
   }
+  /* 表格裡「沒有資料」那一列（手寫表格和 UTable 共用）：放在 .tbl 後面，同特異性時蓋過 .tbl 的內距 */
+  .tbl-empty {
+    @apply py-8 text-center text-sm text-slate-500;
+  }
   /* 文字連結（RouterLink、a） */
   .link {
     @apply text-brand-700 hover:underline;
