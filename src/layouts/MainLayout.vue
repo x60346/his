@@ -42,6 +42,16 @@ const viewOnlyRoles = computed(() => route.meta.roles?.map((r) => roleLabel[r]).
 const mobileOpen = ref(false)
 watch(() => route.fullPath, () => (mobileOpen.value = false))
 
+// 登入在背景失效（帳號被停用、資料被匯入或重置）：路由守衛只在換頁時檢查，這裡直接帶回登入頁，
+// 不然畫面停在原頁、各區塊只剩「請先登入」，看起來像壞掉。
+// 不記原本的頁面：下一個登入的可能是別人，帶他回上一位的頁面反而會看到「沒有權限」
+watch(
+  () => auth.user,
+  (u) => {
+    if (!u && route.name !== 'login') router.replace({ name: 'login' })
+  },
+)
+
 // 急救進行中：全院畫面上方紅色橫幅（資料一變就重查，另外每 30 秒查一次；點了到那位病人的「急救」分頁）
 const codes = ref<CodeView[]>([])
 async function loadCodes() {

@@ -94,6 +94,41 @@ const CONFLICTS = [
   ['轉科說已穩定', '死亡', '轉科寫已穩定又死亡'],
 ]
 
+// 常理檢查：跟住院狀態無關、但醫護人員一看就知道不對的資料
+// （緊急聯絡人稱謂跟關係對不上、小孩的聯絡人是子女、小孩住內科、男性有婦產科診斷……）
+const MALE_REL = /父親|兒子|丈夫/
+const FEMALE_REL = /母親|女兒|妻子/
+function commonSense(db, now) {
+  const out = []
+  const yr = Number(now.slice(0, 4))
+  const age = (p) => yr - Number(p.birthDate.slice(0, 4))
+  const dept = (id) => db.departments.find((x) => x.id === id)?.name ?? id
+  const P = new Map(db.patients.map((p) => [p.id, p]))
+  for (const p of db.patients) {
+    const m = (p.emergencyContact || '').match(/^(.+?)（(.+)）$/)
+    if (!m) continue
+    const [, who, rel] = m
+    if ((/先生/.test(who) && FEMALE_REL.test(rel)) || (/小姐|女士|太太/.test(who) && MALE_REL.test(rel))) out.push(['緊急聯絡人稱謂和關係對不上', `${p.name}：${p.emergencyContact}`])
+    if (/兒子|女兒/.test(rel) && age(p) < 40) out.push(['太年輕，聯絡人不會是子女', `${p.name} ${age(p)} 歲：${p.emergencyContact}`])
+    if (/父親|母親/.test(rel) && age(p) >= 70) out.push(['太年長，聯絡人不會是父母', `${p.name} ${age(p)} 歲：${p.emergencyContact}`])
+  }
+  const rows = [
+    ...db.admissions.map((a) => ({ p: P.get(a.patientId), dept: dept(a.deptId), dx: [a.diagnosis], what: `住院 ${a.admittedAt ?? a.expectedDate}` })),
+    ...db.encounters.map((e) => ({ p: P.get(e.patientId), dept: dept(e.deptId), dx: (e.diagnoses ?? []).map((d) => `${d.icd} ${d.name}`), what: `門診 ${e.date}` })),
+  ]
+  for (const r of rows) {
+    if (!r.p) continue
+    const a = age(r.p)
+    if (a < 12 && r.dept === '內科') out.push(['小孩掛內科', `${r.p.name} ${a} 歲 ${r.what}`])
+    if (a >= 18 && r.dept === '小兒科') out.push(['成人掛小兒科', `${r.p.name} ${a} 歲 ${r.what}`])
+    if (r.p.gender === 'M' && r.dept === '婦產科') out.push(['男性掛婦產科', `${r.p.name} ${r.what}`])
+    for (const dx of r.dx) {
+      if (r.p.gender === 'M' && /^(Od|N7|N8|C5[0-8])/.test(dx)) out.push(['男性有女性才有的診斷', `${r.p.name} ${dx}`])
+      if (r.p.gender === 'F' && /^(N4[0-2]|C61)/.test(dx)) out.push(['女性有男性才有的診斷', `${r.p.name} ${dx}`])
+    }
+  }
+  return out
+}
 
 // --list HH:MM：只建一次種子（第一個日期的這個時刻、第一個規模），列出每位住院病人身上所有的標籤，
 // 新增示範時用來挑還沒被別的示範用掉的病人
@@ -138,10 +173,15 @@ for (const scale of SCALES)
           findings.get(key).times.push(now)
         }
       }
+      for (const [why, who] of commonSense(db, now)) {
+        const key = `${scale}|${why}|${who}`
+        if (!findings.has(key)) findings.set(key, { times: [], ev: '常理檢查' })
+        findings.get(key).times.push(now)
+      }
     }
 
 console.log(`建了 ${runs} 次種子（每 ${STEP} 分鐘 × ${DAYS.length} 個日期 × ${SCALES.join('/')}），${((RealDate.now() - t0) / 1000).toFixed(0)} 秒`)
-if (!findings.size) console.log('  ✔ 沒有病人身上出現互相矛盾的示範狀態')
+if (!findings.size) console.log('  ✔ 沒有病人身上出現互相矛盾的示範狀態，也沒有違反常理的資料')
 for (const [key, f] of findings) {
   const [scale, why, who] = key.split('|')
   console.log(`  ✘ [${scale}] ${why}：${who}，${f.times.length}/${runs / SCALES.length} 個時間點（例：${f.times[0]}）\n      ${f.ev}`)

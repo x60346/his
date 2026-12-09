@@ -201,13 +201,27 @@ const patientRows: PatientRow[] = [
 
 const areaLetters = ['D', 'R', 'E', 'S', 'B', 'A']
 const streets = ['中山路', '民生路', '府前路', '東門路', '健康路', '永華路', '大同路', '北門路']
-const relatives = ['配偶', '兒子', '女兒', '父親', '母親']
 
 export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   const scale: HospitalScale = opts.scale ?? 'small'
   const rand = mulberry32(20240501)
   const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)]
   const int = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1))
+  // 緊急聯絡人：關係照年齡挑（小孩找父母、年長者找配偶或子女），稱謂跟著聯絡人的性別，同姓與否照常理。
+  // 跟以前一樣抽兩次亂數，後面的示範資料才不會整串位移
+  const OTHER_SURNAMES = ['林', '陳', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊']
+  const emergencyContactOf = (name: string, gender: string, age: number, i: number) => {
+    const a = rand()
+    rand()
+    const opts = age < 20 ? ['父親', '母親'] : age < 50 ? ['配偶', '父親', '母親'] : ['配偶', '兒子', '女兒']
+    const rel = opts[Math.floor(a * opts.length)]
+    const sameSurname = rel === '父親' || ((rel === '兒子' || rel === '女兒') && gender === 'M')
+    const others = OTHER_SURNAMES.filter((s) => s !== name[0])
+    const surname = sameSurname ? name[0] : others[(i * 7) % others.length]
+    const male = rel === '父親' || rel === '兒子' || (rel === '配偶' && gender === 'F')
+    const title = male ? '先生' : rel === '女兒' ? '小姐' : '女士'
+    return `${surname}${title}（${rel}）`
+  }
 
   const T = today()
   const nowStr = now()
@@ -353,7 +367,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       bloodType: pick(['A', 'B', 'O', 'O', 'AB']) as Patient['bloodType'],
       allergies, familyHistory: family, smoking, betelNut: betel,
       defaultIdentity: identity,
-      emergencyContact: `${name[0]}${pick(['小姐', '先生'])}（${pick(relatives)}）`,
+      emergencyContact: emergencyContactOf(name, gender, age, i),
       emergencyPhone: `09${int(10, 89)}-${int(100, 999)}-${int(100, 999)}`,
       note: '',
       createdAt: `${addDays(T, -int(200, 1500))} 09:00`,
@@ -943,9 +957,10 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
 
   // 已出院（歷史）
   for (let k = 0; k < 4; k++) {
-    // 抽到自費（09）的病人就往後找下一位：自費不申報健保，整個月只有他出院時，那個月就沒有申報可送
+    // 抽到自費（09）的病人就往後找下一位：自費不申報健保，整個月只有他出院時，那個月就沒有申報可送。
+    // 小孩也跳過：這裡是內科住院
     const at0 = int(0, 23)
-    const pt = [...patients.slice(at0, 24), ...patients.slice(0, at0)].find((x) => x.defaultIdentity !== '09')!
+    const pt = [...patients.slice(at0, 24), ...patients.slice(0, at0)].find((x) => x.defaultIdentity !== '09' && ageAt(x, T) >= 18)!
     // 第一位固定 70–89 天前入院：出院在已經申報的月份（上上個月以前），健保申報、編碼更正才有資料（全部亂數的話，月底有時四位都在最近兩個月出院）。
     // 照樣抽一次亂數，後面的資料不受影響
     const back = int(20, 90)
