@@ -31,9 +31,9 @@ async function onRefill(w: (typeof needs.value)[number]) {
 </script>
 
 <template>
-  <UCard :padded="false" :class="needs.length ? 'border-violet-300' : ''">
+  <UCard :padded="false" :class="needs.length ? 'border-amber-300' : ''">
     <template #title>
-      <div class="flex items-center gap-2 text-sm font-semibold text-slate-800"><PackagePlus class="h-4 w-4 text-violet-600" />病房常備補充<UBadge v-if="needs.length" tone="purple">{{ needs.reduce((n, w) => n + w.rows.length, 0) }} 項</UBadge></div>
+      <div class="flex items-center gap-2 text-sm font-semibold text-slate-800"><PackagePlus class="h-4 w-4 text-amber-600" />病房常備補充<UBadge v-if="needs.length" tone="yellow">{{ needs.reduce((n, w) => n + w.rows.length, 0) }} 項</UBadge></div>
       <div class="text-xs text-slate-500">低於基準量的補到基準量：從住院藥局扣、進病房常備（跟著藥車送，病房點班會核對）</div>
     </template>
     <UEmpty v-if="!needs.length" title="各病房常備都在基準量以上" class="py-6" />

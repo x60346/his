@@ -98,7 +98,7 @@ watch(t, async () => {
         <span>菱形：感染科建議（綠接受、紅不接受、藍待回覆）</span>
         <span>滑鼠移到格子上看細節</span>
       </p>
-      <div v-if="culture" class="rounded border border-violet-200 bg-violet-50/40 p-3">
+      <div v-if="culture" class="rounded border border-violet-200 bg-violet-50 p-3">
         <div class="mb-1 text-sm font-medium text-slate-800">{{ culture.reportedAt.slice(5).replace('-', '/') }} {{ culture.specimen }}培養：{{ culture.summary }}</div>
         <CultureView :culture="culture.culture" />
       </div>

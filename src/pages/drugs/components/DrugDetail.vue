@@ -87,7 +87,7 @@ function onScrapApproved(token: string) {
     <div v-if="ledger && row" class="space-y-4">
       <header class="flex items-start gap-3">
         <div class="min-w-0 flex-1">
-          <h2 class="flex flex-wrap items-center gap-2 text-lg font-bold text-slate-800">
+          <h2 class="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-800">
             {{ row.name }}<UBadge v-if="row.highAlert" tone="purple">高警訊</UBadge><UBadge v-if="row.controlled" tone="red">管制 {{ row.controlled }} 級</UBadge>
           </h2>
           <p class="text-xs text-slate-500">{{ row.nameZh }}・{{ row.id }}・{{ row.generic }}・{{ row.spec }}・{{ row.category }}</p>
@@ -117,7 +117,7 @@ function onScrapApproved(token: string) {
         </div>
       </UNotice>
 
-      <UNotice v-if="ledger.counting" tone="violet" role="status">
+      <UNotice v-if="ledger.counting" tone="amber" role="status">
         盤點中（{{ ledger.counting }}）：帳上數量、可用天數與異動紀錄暫不顯示，過帳或取消盤點後恢復。
       </UNotice>
       <dl v-else class="grid grid-cols-3 gap-2 text-center">
@@ -151,7 +151,7 @@ function onScrapApproved(token: string) {
         </div>
         <p v-if="!ledger.lots.length" class="text-sm text-slate-400">目前沒有庫存批號</p>
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
-          <li v-for="l in ledger.lots" :key="l.id" :class="['flex items-center gap-3 px-3 py-2 text-sm', l.expiry < today() && 'bg-red-50/60']">
+          <li v-for="l in ledger.lots" :key="l.id" :class="['flex items-center gap-3 px-3 py-2 text-sm', l.expiry < today() && 'bg-red-50']">
             <span class="tabular w-24 font-medium text-slate-800">{{ l.lotNo }}</span>
             <span class="tabular text-slate-600">效期 {{ l.expiry }}</span>
             <UBadge v-if="lotState(l)" :tone="lotState(l)!.tone">{{ lotState(l)!.label }}</UBadge>

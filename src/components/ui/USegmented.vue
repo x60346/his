@@ -22,7 +22,7 @@ withDefaults(defineProps<{ options: SegmentItem[]; size?: 'sm' | 'md'; label?: s
       :class="[
         'inline-flex items-center gap-1 whitespace-nowrap rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
         size === 'sm' ? 'h-6 px-2.5 text-xs' : 'h-8 px-3 text-sm',
-        model === o.key ? 'bg-white font-medium text-brand-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/60 hover:text-slate-800',
+        model === o.key ? 'bg-white font-medium text-brand-700 ring-1 ring-slate-300' : 'text-slate-600 hover:bg-slate-200 hover:text-slate-800',
       ]"
       @click="model = o.key"
     >

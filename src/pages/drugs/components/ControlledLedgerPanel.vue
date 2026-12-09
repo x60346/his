@@ -50,13 +50,13 @@ function exportCsv() {
     <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇管制藥、地點與期間" :error="error">
       <template v-if="data">
         <div class="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">
-          <div class="text-base font-bold text-slate-800">管制藥品收支結存簿冊</div>
+          <div class="text-base font-semibold text-slate-800">管制藥品收支結存簿冊</div>
           <div class="text-slate-700">{{ data.drug.name }}（{{ data.drug.nameZh }}）・{{ data.drug.spec }}・<b>第 {{ data.drug.controlled }} 級</b>・{{ data.locationName }}・{{ data.from }} ～ {{ data.to }}（單位 {{ data.drug.unit }}）</div>
           <div class="tabular mt-1 flex flex-wrap gap-x-4 text-xs text-slate-600">
             <span>期初 <b>{{ data.opening }}</b></span>
             <span>收入 <b class="text-emerald-700">+{{ data.totalIn }}</b></span>
             <span>支出 <b class="text-sky-700">−{{ data.totalOut }}</b></span>
-            <span v-if="data.residualTotal">殘餘量銷毀 <b class="text-violet-700">{{ data.residualTotal }}</b>（已含在支出的整支裡）</span>
+            <span v-if="data.residualTotal">殘餘量銷毀 <b>{{ data.residualTotal }}</b>（已含在支出的整支裡）</span>
             <span>期末 <b>{{ data.closing }}</b></span>
           </div>
         </div>
@@ -77,8 +77,8 @@ function exportCsv() {
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr class="bg-slate-50/60 text-xs text-slate-500"><td colspan="4">期初結存</td><td class="text-right font-semibold text-slate-700">{{ data.opening }}</td><td colspan="5"></td></tr>
-              <tr v-for="(r, i) in data.rows" :key="i" :class="r.kind === 'residual' && 'bg-violet-50/50'">
+              <tr class="bg-slate-50 text-xs text-slate-500"><td colspan="4">期初結存</td><td class="text-right font-semibold text-slate-700">{{ data.opening }}</td><td colspan="5"></td></tr>
+              <tr v-for="(r, i) in data.rows" :key="i" :class="r.kind === 'residual' && 'bg-slate-50'">
                 <td class="whitespace-nowrap text-xs">{{ r.at.slice(5, 16).replace('-', '/') }}</td>
                 <td><UBadge :tone="KIND_TONE[r.kind]">{{ r.typeLabel }}</UBadge></td>
                 <td class="text-right text-emerald-700">{{ r.kind === 'in' ? `+${r.qty}` : '' }}</td>
@@ -95,7 +95,7 @@ function exportCsv() {
                 <td class="text-xs text-slate-600">{{ r.ref }}<template v-if="r.ref && r.reason">・</template>{{ r.reason }}</td>
               </tr>
               <tr v-if="!data.rows.length"><td colspan="10" class="tbl-empty">這段期間沒有收支</td></tr>
-              <tr class="bg-slate-50/60 text-xs text-slate-500"><td colspan="4">期末結存</td><td class="text-right font-semibold text-slate-700">{{ data.closing }}</td><td colspan="5"></td></tr>
+              <tr class="bg-slate-50 text-xs text-slate-500"><td colspan="4">期末結存</td><td class="text-right font-semibold text-slate-700">{{ data.closing }}</td><td colspan="5"></td></tr>
             </tbody>
           </table>
         </div>

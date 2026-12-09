@@ -54,7 +54,7 @@ const counts = computed(() => ({
     </div>
     <UNotice tone="amber" v-if="unscanned?.length" class="mb-3"><b>同意書紙本未掃描</b>（簽超過 24 小時）：<span v-for="u in unscanned" :key="u.admissionId" class="mr-3"><RouterLink :to="{ name: 'patients', query: { id: u.patientId, tab: 'consents' } }" class="link">{{ u.bedNo }} {{ u.patientName }}</RouterLink>（{{ u.nos.join('、') }}）</span></UNotice>
     <UNotice tone="amber" v-if="gaps?.length" class="mb-3"><b>護理紀錄缺漏</b>（每班至少一筆，看最近 6 班）：<span v-for="g in gaps" :key="g.admissionId" class="mr-3">{{ g.bedNo }} {{ g.patientName }}（{{ g.shifts.join('、') }}）</span></UNotice>
-    <UNotice tone="violet" v-if="stockNote" class="mb-3">{{ stockNote }}（「常備點班」分頁）</UNotice>
+    <UNotice tone="sky" v-if="stockNote" class="mb-3">{{ stockNote }}（「常備點班」分頁）</UNotice>
     <WardUdCarts :ward="ward" />
     <WardSendBack :ward="ward" />
     <UQueryState :loading="loading && !tasks" :ready="!!tasks?.length" empty-title="本班目前沒有待辦" empty-description="給藥、臨時醫囑、醫囑核對、生命徵象都已完成" :error="error">

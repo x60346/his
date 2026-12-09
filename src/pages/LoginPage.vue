@@ -74,8 +74,8 @@ function quick(u: string, passwordChanged = false) {
 </script>
 
 <template>
-  <div class="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-brand-900 p-4">
-    <div class="grid grid-cols-1 w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-2xl md:grid-cols-2">
+  <div class="flex min-h-full items-center justify-center bg-slate-800 p-4">
+    <div class="grid grid-cols-1 w-full max-w-4xl overflow-hidden rounded-lg bg-white md:grid-cols-2">
       <form ref="form" class="space-y-4 p-8" @submit.prevent="submit()">
         <div class="mb-6 flex items-center gap-2">
           <Hospital class="h-8 w-8 text-brand-600" />

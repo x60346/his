@@ -123,7 +123,7 @@ function onFocus() {
       />
       <ul
         v-if="open && (items.length || loading || keyword)"
-        class="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg"
+        class="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-slate-300 bg-white py-1 text-sm"
       >
         <li v-if="loading && !items.length" class="px-3 py-2 text-slate-400">搜尋中…</li>
         <li v-else-if="!items.length" class="px-3 py-2 text-slate-400">查無資料</li>

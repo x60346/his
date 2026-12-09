@@ -49,7 +49,7 @@ const span = (x: { from?: string; to?: string }) => (x.from || x.to ? `（${x.fr
 </script>
 
 <template>
-  <section class="space-y-2 rounded-md border p-3 text-sm" :class="s.teamMissing.length ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'">
+  <section class="space-y-2 rounded-md border p-3 text-sm" :class="s.teamMissing.length ? 'border-amber-300 bg-amber-50' : 'border-slate-200'">
     <div class="flex flex-wrap items-center gap-2">
       <Users class="h-4 w-4 text-slate-500" />
       <h4 class="font-semibold text-slate-700">手術團隊</h4>

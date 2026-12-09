@@ -174,7 +174,7 @@ const reserveOpen = ref(false)
         <div class="flex flex-wrap items-center gap-3">
           <span class="text-sm font-semibold text-slate-800">病床配置</span>
           <span v-for="s in legend" :key="s" class="flex items-center gap-1 text-xs text-slate-500">
-            <span :class="['h-3 w-3 rounded-sm border-2', { empty: 'border-emerald-300 bg-emerald-50', occupied: 'border-blue-300 bg-blue-50', cleaning: 'border-slate-300 bg-slate-100', reserved: 'border-amber-300 bg-amber-50' }[s]]" />
+            <span :class="['h-3 w-3 rounded-sm border-2', { empty: 'border-emerald-300 bg-emerald-50', occupied: 'border-sky-300 bg-sky-50', cleaning: 'border-slate-300 bg-slate-100', reserved: 'border-amber-300 bg-amber-50' }[s]]" />
             {{ bedStatus[s].label }}
           </span>
         </div>
@@ -189,7 +189,7 @@ const reserveOpen = ref(false)
           <template v-else>・目前 {{ target.bed?.bedNo }}</template>
           ，請點選一張空床
           <span v-if="target.flags.isolations.length" class="mt-1 flex flex-wrap items-center gap-1"><PatientFlags :flags="{ isolations: target.flags.isolations }" />依隔離不能排的床已淡化（滑過去看原因）</span>
-          <span v-if="hints?.airborne" class="mt-1 block font-medium text-violet-800">建議排負壓隔離室：{{ hints.recommend.length ? hints.recommend.map((b) => `${b.ward} ${b.bedNo}`).join('、') : '目前沒有可收的負壓床（可排單人房；加護病房只能排負壓床）' }}</span>
+          <span v-if="hints?.airborne" class="mt-1 block font-medium text-red-800">建議排負壓隔離室：{{ hints.recommend.length ? hints.recommend.map((b) => `${b.ward} ${b.bedNo}`).join('、') : '目前沒有可收的負壓床（可排單人房；加護病房只能排負壓床）' }}</span>
         </span>
         <UButton class="ml-auto" size="sm" variant="ghost" :icon="X" @click="cancelMode">結束選床</UButton>
       </div>

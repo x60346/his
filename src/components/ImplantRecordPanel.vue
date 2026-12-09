@@ -88,13 +88,13 @@ const MRI_TEXT = { safe: 'MRI 安全', conditional: 'MRI 有條件', unsafe: 'MR
           <thead><tr class="border-b border-slate-400 text-left"><th class="py-0.5">植入物</th><th>植入日</th><th>MRI</th></tr></thead>
           <tbody>
             <tr v-for="(r, i) in card.rows" :key="i" class="border-b border-slate-200 align-top">
-              <td class="py-0.5">{{ r.name }}<div class="text-[10px] text-slate-600">{{ r.source === 'here' ? `${r.vendor}・批號 ${r.lot}・${r.site}` : (r.hospital ?? '外院') }}<template v-if="r.udi"><br />UDI {{ r.udi }}</template></div></td>
+              <td class="py-0.5">{{ r.name }}<div class="text-[11px] text-slate-600">{{ r.source === 'here' ? `${r.vendor}・批號 ${r.lot}・${r.site}` : (r.hospital ?? '外院') }}<template v-if="r.udi"><br />UDI {{ r.udi }}</template></div></td>
               <td class="tabular">{{ r.date ?? '—' }}</td>
               <td>{{ r.mri ? MRI_TEXT[r.mri] : '—' }}</td>
             </tr>
           </tbody>
         </table>
-        <p class="mt-2 text-[10px] text-slate-600">做 MRI、手術或到其他醫院就醫時請出示這張卡。列印 {{ card.printedAt.slice(0, 16) }}</p>
+        <p class="mt-2 text-[11px] text-slate-600">做 MRI、手術或到其他醫院就醫時請出示這張卡。列印 {{ card.printedAt.slice(0, 16) }}</p>
       </div>
       <template #footer>
         <UButton variant="secondary" @click="card = undefined">關閉</UButton>

@@ -148,7 +148,7 @@ const warningOf = (drugId: string) => props.warnings.filter((w) => w.drugId === 
       <div
         v-for="(r, i) in rows"
         :key="r.drugId"
-        :class="['border-t border-slate-100 px-2 py-1.5 first:border-t-0', wide ? ['grid items-start gap-x-2', COLS] : 'flex flex-wrap items-start gap-x-3 gap-y-2', warningOf(r.drugId).length && 'bg-red-50/60']"
+        :class="['border-t border-slate-100 px-2 py-1.5 first:border-t-0', wide ? ['grid items-start gap-x-2', COLS] : 'flex flex-wrap items-start gap-x-3 gap-y-2', warningOf(r.drugId).length && 'bg-red-50']"
       >
         <div :class="['min-w-0', !wide && 'order-1 flex-1 basis-[calc(100%-3rem)]']">
           <div class="font-medium text-slate-800">{{ drugs.get(r.drugId)?.name ?? r.drugId }}</div>

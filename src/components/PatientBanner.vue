@@ -12,20 +12,20 @@ defineProps<{ patient: PatientBrief; showDebt?: boolean }>()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
     <div class="flex items-baseline gap-2">
-      <span class="text-lg font-bold text-slate-800">{{ patient.patientName }}</span>
+      <span class="text-lg font-semibold text-slate-800">{{ patient.patientName }}</span>
       <span class="text-sm text-slate-500">{{ genderLabel[patient.gender] }}・{{ patient.birthDate ? ageText(patient.birthDate) : '' }}</span>
     </div>
     <div class="text-sm text-slate-600">病歷號 <span class="tabular font-medium text-slate-800">{{ patient.chartNo }}</span></div>
     <div class="text-sm text-slate-600">生日 <span class="tabular">{{ patient.birthDate }}</span></div>
     <PatientFlags :flags="patient.flags" />
     <slot />
-    <span v-if="showDebt && patient.debt > 0" class="tabular rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900 ring-1 ring-inset ring-amber-600/30">欠款 {{ money(patient.debt) }}</span>
+    <span v-if="showDebt && patient.debt > 0" class="tabular rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">欠款 {{ money(patient.debt) }}</span>
     <div
       :class="[
         'ml-auto flex items-center gap-1.5 rounded px-2 py-1 text-sm',
-        patient.allergies.length ? 'bg-red-50 font-medium text-red-700 ring-1 ring-inset ring-red-600/20' : 'text-slate-500',
+        patient.allergies.length ? 'bg-red-100 font-medium text-red-800' : 'text-slate-500',
       ]"
     >
       <AlertTriangle v-if="patient.allergies.length" class="h-4 w-4" />

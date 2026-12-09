@@ -175,11 +175,11 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
           <p v-if="!board.canSchedule" class="mt-1 text-xs text-slate-500">排程由有「手術排程」權限的人處理。</p>
         </UNotice>
 
-        <UNotice v-if="pacu?.length" tone="violet">
-          <h3 class="mb-1 font-semibold text-violet-900">恢復室 {{ pacu.filter((x) => x.stage === 'in').length }} 位<span class="ml-2 text-xs font-normal text-slate-500">每 15 分鐘評分；Aldrete ≥ 9、疼痛 ≤ 4、沒有噁心嘔吐才轉回病房</span></h3>
-          <ul class="divide-y divide-violet-100">
+        <UNotice v-if="pacu?.length" tone="sky">
+          <h3 class="mb-1 font-semibold">恢復室 {{ pacu.filter((x) => x.stage === 'in').length }} 位<span class="ml-2 text-xs font-normal text-slate-500">每 15 分鐘評分；Aldrete ≥ 9、疼痛 ≤ 4、沒有噁心嘔吐才轉回病房</span></h3>
+          <ul class="divide-y divide-sky-100">
             <li v-for="x in pacu" :key="x.surgeryId">
-              <button type="button" class="flex w-full flex-wrap items-center gap-2 py-1.5 text-left hover:bg-violet-100" @click="pacuId = x.surgeryId">
+              <button type="button" class="flex w-full flex-wrap items-center gap-2 py-1.5 text-left hover:bg-sky-100" @click="pacuId = x.surgeryId">
                 <UBadge :tone="x.stage === 'in' ? 'purple' : x.stage === 'out' ? 'yellow' : 'green'">{{ PACU_STAGE[x.stage] }}</UBadge>
                 <b>{{ x.bedNo }} {{ x.patientName }}</b><span class="text-xs text-slate-600">{{ x.procName }}</span>
                 <span class="tabular text-xs" :class="x.long ? 'font-semibold text-red-700' : 'text-slate-600'">{{ x.inAt.slice(11) }} 進入・{{ x.minutes }} 分</span>
@@ -275,7 +275,7 @@ const byRoom = (room: string) => (board.value?.cases ?? []).filter((c) => c.sche
           <UButton v-if="board?.canSchedule" size="sm" variant="secondary" class="ml-auto" :icon="CalendarClock" @click="reschedule(current)">改期</UButton>
         </div>
 
-        <section v-for="c in current.checkRows" :key="c.stage" :class="['rounded-md border p-3', c.done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200']">
+        <section v-for="c in current.checkRows" :key="c.stage" :class="['rounded-md border p-3', c.done ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200']">
           <div class="flex items-center gap-2">
             <h4 class="font-semibold text-slate-700">{{ c.title }}</h4>
             <span v-if="c.done" class="text-xs text-emerald-700">完成・{{ c.text }}</span>

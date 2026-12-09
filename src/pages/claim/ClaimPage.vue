@@ -128,9 +128,9 @@ async function submitEx() {
             </thead>
             <tbody class="divide-y divide-slate-100">
               <template v-for="r in rows" :key="r.refId + (r.supplementOf ?? '')">
-                <tr :class="r.excluded ? 'text-slate-400' : r.problems.length ? 'bg-red-50/50' : ''">
+                <tr :class="r.excluded ? 'text-slate-400' : r.problems.length ? 'bg-red-50' : ''">
                   <td class="tabular whitespace-nowrap">{{ r.date }}</td>
-                  <td><span class="whitespace-nowrap text-xs">{{ r.caseLabel }}</span><UBadge v-if="r.supplementOf" tone="yellow" class="ml-1">補報（{{ r.supplementOf }}）</UBadge><div v-if="r.supplementNote" class="text-xs text-amber-800">{{ r.supplementNote }}</div><UBadge v-if="r.interim" tone="blue" class="ml-1">期中（住院中，到 {{ r.interim.through.slice(5).replace('-', '/') }}）</UBadge><div v-if="r.interimPrior" class="text-xs text-blue-800">期中已報 {{ fmt(r.interimPrior) }} 點，這筆報差額</div></td>
+                  <td><span class="whitespace-nowrap text-xs">{{ r.caseLabel }}</span><UBadge v-if="r.supplementOf" tone="yellow" class="ml-1">補報（{{ r.supplementOf }}）</UBadge><div v-if="r.supplementNote" class="text-xs text-amber-800">{{ r.supplementNote }}</div><UBadge v-if="r.interim" tone="blue" class="ml-1">期中（住院中，到 {{ r.interim.through.slice(5).replace('-', '/') }}）</UBadge><div v-if="r.interimPrior" class="text-xs text-sky-800">期中已報 {{ fmt(r.interimPrior) }} 點，這筆報差額</div></td>
                   <td class="whitespace-nowrap">{{ r.patientName }}<span class="ml-1 text-xs text-slate-400">{{ r.chartNo }}</span></td>
                   <td class="whitespace-nowrap text-xs">{{ r.doctorName }}</td>
                   <td class="text-xs">{{ r.diagnosis || '—' }}</td>
@@ -149,7 +149,7 @@ async function submitEx() {
                     </template>
                   </td>
                 </tr>
-                <tr v-if="r.problems.length && !r.excluded" class="bg-red-50/50"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
+                <tr v-if="r.problems.length && !r.excluded" class="bg-red-50"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
                 <tr v-if="r.rejected"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700"><UBadge tone="red">退件</UBadge> {{ r.rejected.label }}<template v-if="r.rejected.note">：{{ r.rejected.note }}</template>（{{ r.rejected.byName }} {{ r.rejected.at.slice(5).replace('-', '/') }}）・改好資料後列在下一個還沒送的月份重送</td></tr>
                 <tr v-if="!b.submitted && r.supplementOf && r.problems.length"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-red-700">檢核：{{ r.problems.join('；') }}</td></tr>
                 <tr v-if="r.excluded"><td :colspan="b.kind === 'ipd' ? 10 : 9" class="pb-1.5 text-xs text-slate-500">已排除：{{ r.excluded.reason }}（{{ r.excluded.byName }}）</td></tr>

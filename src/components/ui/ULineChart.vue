@@ -115,7 +115,7 @@ const tip = computed(() => {
       <!-- 格線與 Y 軸刻度 -->
       <g v-for="t in yTicks" :key="t">
         <line :x1="pad.left" :x2="pad.left + plotW" :y1="sy(t)" :y2="sy(t)" class="stroke-slate-100" />
-        <text :x="pad.left - 6" :y="sy(t) + 3" text-anchor="end" class="fill-slate-400 text-[10px] tabular">{{ t }}</text>
+        <text :x="pad.left - 6" :y="sy(t) + 3" text-anchor="end" class="fill-slate-400 text-[11px] tabular">{{ t }}</text>
       </g>
       <line :x1="pad.left" :x2="pad.left + plotW" :y1="pad.top + plotH" :y2="pad.top + plotH" class="stroke-slate-300" />
       <!-- X 軸標籤 -->
@@ -126,7 +126,7 @@ const tip = computed(() => {
           :x="sx(i)"
           :y="height - 8"
           :text-anchor="points.length > 1 && i === 0 ? 'start' : points.length > 1 && i === points.length - 1 ? 'end' : 'middle'"
-          class="fill-slate-400 text-[10px]"
+          class="fill-slate-400 text-[11px]"
         >{{ fx(p.x) }}</text>
       </template>
       <!-- 十字線 -->
@@ -151,7 +151,7 @@ const tip = computed(() => {
 
     <div
       v-if="tip"
-      class="pointer-events-none absolute top-6 z-10 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-md"
+      class="pointer-events-none absolute top-6 z-10 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
       :style="tip.flip ? { right: `${width - tip.left + 10}px` } : { left: `${tip.left + 10}px` }"
     >
       <div class="text-slate-500">{{ tip.p.x }}</div>

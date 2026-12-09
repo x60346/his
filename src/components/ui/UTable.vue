@@ -59,7 +59,7 @@ function cellText(row: T, col: Column<T>) {
           :key="rowKey(row)"
           :class="[
             'border-b border-slate-100 last:border-0',
-            clickable && 'cursor-pointer hover:bg-brand-50/60 focus:outline-none focus-visible:bg-brand-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500',
+            clickable && 'cursor-pointer hover:bg-brand-50 focus:outline-none focus-visible:bg-brand-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500',
             selectedKey === rowKey(row) && 'bg-brand-50',
             rowClass?.(row),
           ]"
@@ -79,7 +79,7 @@ function cellText(row: T, col: Column<T>) {
         </tr>
       </tbody>
     </table>
-    <div v-if="loading" class="absolute inset-0 flex items-start justify-center gap-2 bg-white/60 pt-10 text-sm text-slate-600" role="status">
+    <div v-if="loading" class="absolute inset-0 flex items-start justify-center gap-2 bg-white pt-10 text-sm text-slate-600" role="status">
       <Loader2 class="h-5 w-5 animate-spin text-brand-600" />載入中…
     </div>
   </div>

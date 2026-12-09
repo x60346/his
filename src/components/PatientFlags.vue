@@ -6,8 +6,8 @@ import type { IsolationKind } from '@/types'
 
 defineProps<{ flags?: PatientFlags; compact?: boolean }>()
 const tone: Record<IsolationKind, string> = {
-  contact: 'bg-amber-100 text-amber-900 ring-amber-600/40',
-  droplet: 'bg-sky-100 text-sky-900 ring-sky-600/40',
+  contact: 'bg-amber-100 text-amber-900 ring-amber-300',
+  droplet: 'bg-sky-100 text-sky-900 ring-sky-300',
   airborne: 'bg-red-600 text-white ring-red-700',
 }
 </script>

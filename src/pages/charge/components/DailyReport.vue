@@ -135,7 +135,7 @@ const print = async () => {
   <div class="print-area space-y-4">
     <!-- 只在列印時出現的表頭（畫面上已有日期選擇器，不需要） -->
     <header class="hidden border-b-2 border-slate-800 pb-2 print:block">
-      <h1 class="text-center text-lg font-bold">{{ HOSPITAL.name }}　門診{{ isRange ? '收費' : '日結' }}報表</h1>
+      <h1 class="text-center text-lg font-semibold">{{ HOSPITAL.name }}　門診{{ isRange ? '收費' : '日結' }}報表</h1>
       <div class="mt-1 flex justify-between text-xs">
         <span>報表{{ isRange ? '期間' : '日期' }}：{{ toRoc(from) }}<template v-if="isRange"> ～ {{ toRoc(to) }}</template></span>
         <span>列印：{{ printedAt ? toRoc(printedAt.slice(0, 10)) + printedAt.slice(10) : '' }}・{{ auth.user?.name }}</span>

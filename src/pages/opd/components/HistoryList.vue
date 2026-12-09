@@ -2,7 +2,7 @@
 // 歷史病歷：顯示過去的診斷與處方，可一鍵帶入本次（慢性病回診最常用）。
 // 「同此次」帶診斷、藥品、處置、A、P；「只帶處方」只帶藥品。合併規則在看診頁的 mergeIntoDraft，這裡只送出事件。
 import { Copy } from 'lucide-vue-next'
-import { UButton, UEmpty } from '@/components/ui'
+import { UBadge, UButton, UEmpty } from '@/components/ui'
 import { doseUnitOf, TIMING_SHORT } from '@/services'
 import type { HistoryItem } from '@/services/opd'
 import type { Drug } from '@/types'
@@ -19,7 +19,7 @@ defineEmits<{ copy: [item: HistoryItem, only?: 'medications'] }>()
         <span class="tabular font-semibold text-slate-800">{{ h.date }}</span>
         <span class="text-slate-500">{{ h.deptName }}・{{ h.doctorName }}</span>
         <!-- 慢箋領藥不是看診：照原處方調劑，標出來醫師才不會以為病人那天有回診 -->
-        <span v-if="h.refillSeq" class="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">慢箋第 {{ h.refillSeq }} 次領藥（未看診）</span>
+        <UBadge v-if="h.refillSeq" tone="purple">慢箋第 {{ h.refillSeq }} 次領藥（未看診）</UBadge>
         <span v-if="!readonly" class="ml-auto flex shrink-0 gap-1">
           <UButton size="sm" variant="secondary" :icon="Copy" :loading="busy" @click="$emit('copy', h)">同此次</UButton>
           <UButton v-if="h.medications.length" size="sm" variant="ghost" :loading="busy" @click="$emit('copy', h, 'medications')">只帶處方</UButton>

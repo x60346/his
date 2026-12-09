@@ -31,10 +31,10 @@ async function logout() {
 <template>
   <Teleport to="body">
     <div ref="root" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-900 p-4" role="dialog" aria-modal="true" aria-label="請先變更密碼" @keydown.stop>
-      <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl">
+      <div class="w-full max-w-sm rounded-lg bg-white p-6">
         <div class="mb-4 flex flex-col items-center gap-2 text-center">
           <span class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100"><KeyRound class="h-6 w-6 text-amber-700" /></span>
-          <h1 class="text-lg font-bold text-slate-800">{{ auth.user?.passwordExpired ? '密碼已過期' : '請先變更密碼' }}</h1>
+          <h1 class="text-lg font-semibold text-slate-800">{{ auth.user?.passwordExpired ? '密碼已過期' : '請先變更密碼' }}</h1>
           <p v-if="auth.user?.passwordExpired" class="text-sm text-slate-500">{{ auth.user?.name }}，這組密碼已超過使用期限，請設定新密碼再繼續（不可與最近用過的密碼相同）。</p>
           <p v-else class="text-sm text-slate-500">{{ auth.user?.name }}，目前的密碼是管理員設定的，請改成只有你知道的密碼再開始使用。</p>
         </div>

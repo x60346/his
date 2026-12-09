@@ -143,7 +143,7 @@ const KIND_OPTIONS = (['', 'opd', 'discharge', 'lab', 'imaging'] as const).map((
         <div class="flex flex-wrap items-end gap-3 rounded-md bg-slate-50 p-3">
           <div>
             <div class="text-xs text-slate-500">基本費 {{ src.fee.base }} 元＋每頁 {{ src.fee.perPage }} 元 × {{ pages }} 頁</div>
-            <div class="text-lg font-bold text-slate-800">應收 {{ amount }} 元</div>
+            <div class="text-lg font-semibold text-slate-800">應收 {{ amount }} 元</div>
           </div>
           <div class="w-32"><USelect v-model="form.payMethod" label="付款方式" :options="PAY_OPTIONS" /></div>
           <div v-if="form.payMethod === 'cash'" class="w-32"><UInput v-model="form.received" type="number" label="實收" :error="create.fieldErrors.value.received ?? cashProblem ?? undefined" /></div>

@@ -104,13 +104,13 @@ watch(demoPick, async (k) => {
       <template v-if="!skipping">
         <form @submit.prevent="scanPatient">
           <UInput ref="pInput" v-model="pCode" label="1. 掃描病人腕帶" placeholder="掃描或輸入腕帶條碼，按 Enter" autocomplete="off" />
-          <p v-if="pRes" :class="['mt-1 flex items-start gap-1.5', pRes.ok ? 'text-emerald-700' : 'text-base font-bold text-red-700']" :role="pRes.ok ? 'status' : 'alert'">
+          <p v-if="pRes" :class="['mt-1 flex items-start gap-1.5', pRes.ok ? 'text-emerald-700' : 'text-base font-semibold text-red-700']" :role="pRes.ok ? 'status' : 'alert'">
             <component :is="pRes.ok ? CheckCircle2 : XCircle" class="mt-0.5 h-4 w-4 shrink-0" />{{ pRes.message }}
           </p>
         </form>
         <form v-if="target.needDrug" @submit.prevent="scanDrug">
           <UInput ref="dInput" v-model="dCode" :label="`2. 掃描${what}條碼`" :placeholder="`掃描或輸入${what}條碼，按 Enter`" autocomplete="off" :disabled="!pRes?.ok" />
-          <p v-if="dRes" :class="['mt-1 flex items-start gap-1.5', dRes.ok ? 'text-emerald-700' : 'text-base font-bold text-red-700']" :role="dRes.ok ? 'status' : 'alert'">
+          <p v-if="dRes" :class="['mt-1 flex items-start gap-1.5', dRes.ok ? 'text-emerald-700' : 'text-base font-semibold text-red-700']" :role="dRes.ok ? 'status' : 'alert'">
             <component :is="dRes.ok ? CheckCircle2 : XCircle" class="mt-0.5 h-4 w-4 shrink-0" />{{ dRes.message }}
           </p>
         </form>

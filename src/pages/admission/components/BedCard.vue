@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const tone = {
   empty: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  occupied: 'border-blue-300 bg-blue-50 text-blue-900',
+  occupied: 'border-sky-300 bg-sky-50 text-sky-900',
   cleaning: 'border-slate-300 bg-slate-100 text-slate-600',
   reserved: 'border-amber-300 bg-amber-50 text-amber-900',
 }
@@ -35,18 +35,18 @@ const days = computed(() => props.bed.days)
 <template>
   <button
     :class="[
-      'relative flex h-24 flex-col rounded-md border-2 p-2 text-left text-xs transition',
+      'relative flex h-24 flex-col rounded-md border-2 p-2 text-left text-xs transition-colors',
       tone[bed.status],
       selected && 'ring-2 ring-brand-500 ring-offset-1',
-      pickable && 'cursor-pointer hover:scale-[1.03] hover:shadow-md',
+      pickable && 'cursor-pointer hover:border-brand-400',
       pickable && preferred && 'ring-2 ring-emerald-500 ring-offset-1',
       dimmed && 'opacity-35',
     ]"
     :title="blocked ? `不能排：${blocked}` : undefined"
   >
     <div class="flex items-center justify-between">
-      <span class="tabular text-sm font-bold">{{ bed.bedNo }}</span>
-      <span class="text-[10px] opacity-80">{{ bed.bedClass }}<template v-if="bed.negativePressure">・負壓</template></span>
+      <span class="tabular text-sm font-semibold">{{ bed.bedNo }}</span>
+      <span class="text-[11px] opacity-80">{{ bed.bedClass }}<template v-if="bed.negativePressure">・負壓</template></span>
     </div>
     <template v-if="bed.status === 'occupied' && bed.patient">
       <div class="mt-1 flex items-center gap-1 text-sm font-semibold"><User class="h-3.5 w-3.5 shrink-0" /><span class="truncate">{{ bed.patient.patientName }}</span><PatientFlags :flags="bed.patient.flags" compact class="ml-auto shrink-0" /></div>
@@ -54,16 +54,16 @@ const days = computed(() => props.bed.days)
       <div class="flex items-center gap-1 truncate opacity-70">
         <span class="truncate">{{ doctorName }}</span>
         <!-- 醫師已簽署出院病摘：住院中心一眼看到誰可以辦出院 -->
-        <span v-if="bed.admission?.dischargeSummary?.signedAt" class="ml-auto shrink-0 rounded bg-emerald-600 px-1 text-[10px] font-medium text-white opacity-100">准出院</span>
+        <span v-if="bed.admission?.dischargeSummary?.signedAt" class="ml-auto shrink-0 rounded bg-emerald-600 px-1 text-[11px] font-medium text-white opacity-100">准出院</span>
       </div>
     </template>
     <div v-else class="mt-auto flex items-center gap-1 font-medium">
       <Sparkles v-if="bed.status === 'cleaning'" class="h-3.5 w-3.5" />
       <BedDouble v-else class="h-3.5 w-3.5" />
       {{ bedStatus[bed.status].label }}<template v-if="bed.status === 'reserved' && bed.reservedForName">：{{ bed.reservedForName }}</template>
-      <span v-if="blocked" class="ml-auto rounded bg-red-600 px-1 text-[10px] text-white">隔離不可排</span>
-      <span v-else-if="pickable && bed.status === 'reserved'" class="ml-auto rounded bg-emerald-600 px-1 text-[10px] text-white">保留給此病人</span>
-      <span v-else-if="pickable && preferred" class="ml-auto rounded bg-emerald-600 px-1 text-[10px] text-white">符合床等</span>
+      <span v-if="blocked" class="ml-auto rounded bg-red-600 px-1 text-[11px] text-white">隔離不可排</span>
+      <span v-else-if="pickable && bed.status === 'reserved'" class="ml-auto rounded bg-emerald-600 px-1 text-[11px] text-white">保留給此病人</span>
+      <span v-else-if="pickable && preferred" class="ml-auto rounded bg-emerald-600 px-1 text-[11px] text-white">符合床等</span>
     </div>
   </button>
 </template>

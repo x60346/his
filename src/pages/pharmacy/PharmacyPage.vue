@@ -161,7 +161,7 @@ const print = () => window.print()
           <button :class="['list-row flex items-center gap-3', x.id === selectedId && 'list-row-active']" @click="selectedId = x.id">
             <span class="tabular w-10 text-center leading-tight">
               <span v-if="createdDay(x) !== date" class="block text-[11px] font-medium text-slate-500">{{ createdDay(x).slice(5).replace('-', '/') }}</span>
-              <span class="text-2xl font-bold text-brand-600">{{ x.pickupNo }}</span>
+              <span class="text-2xl font-semibold text-brand-600">{{ x.pickupNo }}</span>
             </span>
             <span class="min-w-0 flex-1">
               <span class="block font-medium text-slate-800">{{ x.patientName }}</span>
@@ -209,7 +209,7 @@ const print = () => window.print()
 
       <UCard :padded="false">
         <template #title>
-          <div class="text-sm font-semibold text-slate-800">處方內容<span v-if="d.refillSeq" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">慢箋第 {{ d.refillSeq }} 次</span><span v-if="d.specialRx" class="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">管制藥專用處方箋</span></div>
+          <div class="text-sm font-semibold text-slate-800">處方內容<UBadge v-if="d.refillSeq" tone="purple" class="ml-2">慢箋第 {{ d.refillSeq }} 次</UBadge><UBadge v-if="d.specialRx" tone="purple" class="ml-2">管制藥專用處方箋</UBadge></div>
           <div class="text-xs text-slate-500">{{ d.deptName }}・{{ d.doctorName }}｜診斷：{{ d.diagnoses.join('、') }}</div>
         </template>
         <table class="tbl tabular w-full text-sm">
@@ -235,7 +235,7 @@ const print = () => window.print()
               <td class="text-right font-semibold">{{ it.qty }}<div v-if="it.returned" class="text-xs font-normal text-red-700">已退 {{ it.returned }}</div></td>
               <td :class="['px-3 py-2 text-right', it.shortage ? 'font-semibold text-red-600' : 'text-slate-500']">
                 <!-- 盲盤：盤點中不顯示庫存數字（服務層已遮掉）；缺不缺仍照實提示 -->
-                <template v-if="it.counting"><span class="text-xs text-violet-700">盤點中</span><div v-if="it.shortage" class="text-xs">不足</div></template>
+                <template v-if="it.counting"><span class="text-xs text-amber-700">盤點中</span><div v-if="it.shortage" class="text-xs">不足</div></template>
                 <template v-else>{{ it.stock }}<div v-if="it.shortage" class="text-xs">缺 {{ it.qty - it.stock }}</div></template>
               </td>
             </tr>

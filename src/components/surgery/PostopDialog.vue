@@ -114,7 +114,7 @@ const STATUS = { ok: { label: '可套用', tone: 'green' }, confirm: { label: '�
           </template>
           <p v-if="apply.fieldErrors.value.items" class="text-xs text-red-700">{{ apply.fieldErrors.value.items }}</p>
 
-          <fieldset v-if="plan.npoOrders.length" class="space-y-1 rounded border border-amber-200 bg-amber-50/40 p-2">
+          <fieldset v-if="plan.npoOrders.length" class="space-y-1 rounded border border-amber-200 bg-amber-50 p-2">
             <legend class="px-1 text-xs font-semibold text-amber-900">術前禁食醫囑（要停還是保留）</legend>
             <div v-for="o in plan.npoOrders" :key="o.id" class="flex flex-wrap items-center gap-3">
               <span class="text-slate-700">{{ o.text }}</span>

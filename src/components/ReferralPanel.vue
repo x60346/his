@@ -65,13 +65,13 @@ async function onVoid() {
 <template>
   <section class="space-y-2">
     <!-- 轉入 -->
-    <div v-if="incoming" class="flex flex-wrap items-center gap-2 rounded-md border border-cyan-300 bg-cyan-50 px-3 py-2 text-sm text-cyan-950">
+    <div v-if="incoming" class="flex flex-wrap items-center gap-2 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900">
       <UBadge tone="cyan">外院轉診</UBadge>
       <span><b>{{ incoming.referral.fromHospital }}</b>（{{ md(incoming.referral.issuedOn) }} 開單）：{{ incoming.referral.diagnosis }}<template v-if="incoming.referral.purpose">・{{ incoming.referral.purpose }}</template></span>
-      <span v-if="incoming.inheritedText" class="text-xs text-cyan-800">{{ incoming.inheritedText }}</span>
+      <span v-if="incoming.inheritedText" class="text-xs text-sky-800">{{ incoming.inheritedText }}</span>
       <span class="ml-auto flex items-center gap-2">
         <UBadge v-if="incoming.referral.reply" tone="green">已回覆</UBadge>
-        <span v-else-if="!incoming.referral.inheritedFrom && !completed" class="text-xs text-cyan-800">完成看診後開回覆單給原院所</span>
+        <span v-else-if="!incoming.referral.inheritedFrom && !completed" class="text-xs text-sky-800">完成看診後開回覆單給原院所</span>
         <UButton v-if="incoming.canReply" size="sm" variant="secondary" @click="replyOpen = true">{{ incoming.referral.reply ? '回覆單' : '開回覆單' }}</UButton>
       </span>
     </div>

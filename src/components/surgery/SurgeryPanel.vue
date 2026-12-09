@@ -113,7 +113,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
             <span class="text-slate-600">{{ s.sideText }}・{{ s.anesthesiaText }}・預估 {{ s.estMinutes }} 分</span>
             <UBadge v-if="s.urgencyLabel" tone="red">急刀・{{ s.urgencyLabel }}</UBadge>
             <UBadge :tone="tone(s)">{{ s.statusLabel }}</UBadge>
-            <span v-if="s.scheduleText" class="tabular rounded bg-blue-50 px-1.5 text-xs font-medium text-blue-800">{{ s.scheduleText }}</span>
+            <span v-if="s.scheduleText" class="tabular rounded bg-sky-100 px-1.5 text-xs font-medium text-sky-800">{{ s.scheduleText }}</span>
             <span class="tabular ml-auto text-xs text-slate-500">{{ s.no }}・主刀 {{ s.doctorName }}</span>
           </div>
           <div class="text-xs text-slate-600">術前診斷：{{ s.diagnosis }}・<template v-if="s.emergency">{{ s.emergency.due.slice(11) }} 前入刀房</template><template v-else>預計 {{ s.requestedDate }}</template><span v-if="s.note">・{{ s.note }}</span></div>
@@ -151,7 +151,7 @@ const send = useAction(surgeryApi.sendToOr, { success: '已送手術室' })
             </div>
             <ul class="divide-y divide-slate-100">
               <li v-for="row in s.prepRows" :key="row.key" class="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                <span :class="['inline-block h-4 w-4 rounded-full border text-center text-[10px] leading-4', row.done ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300']">{{ row.done ? '✓' : '' }}</span>
+                <span :class="['inline-block h-4 w-4 rounded-full border text-center text-[11px] leading-4', row.done ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300']">{{ row.done ? '✓' : '' }}</span>
                 <span class="font-medium text-slate-700">{{ row.label }}</span>
                 <span class="text-xs text-slate-500">{{ row.text ?? row.hint }}</span>
                 <span v-if="isNurse && ['requested', 'scheduled'].includes(s.status)" class="ml-auto">

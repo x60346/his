@@ -147,7 +147,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
     <div class="space-y-3">
       <!-- 新請領 -->
       <template v-if="!transferId">
-        <h2 class="text-lg font-bold text-slate-800">向藥庫請領<template v-if="toLocationName">（{{ toLocationName }}）</template></h2>
+        <h2 class="text-lg font-semibold text-slate-800">向藥庫請領<template v-if="toLocationName">（{{ toLocationName }}）</template></h2>
         <UNotice v-if="candidates?.length" tone="sky">
           <h3 class="mb-1 text-sm font-semibold text-sky-900">需求清單（勾選帶入，數量為建議量，可改）</h3>
           <div class="max-h-48 space-y-1 overflow-y-auto">
@@ -185,7 +185,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
       <template v-else-if="tr">
         <header class="flex flex-wrap items-start gap-2">
           <div class="min-w-0 flex-[1_1_10rem]">
-            <h2 class="tabular flex items-center gap-2 text-lg font-bold text-slate-800">{{ tr.no }}<UBadge v-if="tr.kind === 'return'" tone="gray">退回藥庫</UBadge><UBadge :tone="transferStatusOf(tr).tone">{{ transferStatusOf(tr).label }}</UBadge></h2>
+            <h2 class="tabular flex items-center gap-2 text-lg font-semibold text-slate-800">{{ tr.no }}<UBadge v-if="tr.kind === 'return'" tone="gray">退回藥庫</UBadge><UBadge :tone="transferStatusOf(tr).tone">{{ transferStatusOf(tr).label }}</UBadge></h2>
             <template v-if="tr.kind === 'return'">
               <p class="text-xs text-slate-500">{{ tr.fromName }} → {{ tr.toName }}・{{ tr.requestedByName }} {{ md(tr.requestedAt) }} 申請退回・原因：{{ tr.returnReason }}</p>
               <p v-if="tr.approvedByName" class="text-xs text-slate-500">{{ tr.approvedByName }} {{ md(tr.approvedAt) }} 核准</p>
@@ -214,7 +214,7 @@ const isOpenReturn = computed(() => tr.value?.kind === 'return' && (tr.value.sta
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="l in tr.lines" :key="l.id" :class="[(l.shortQty || (l.issuedQty !== undefined && l.issuedQty < l.qty)) && 'bg-amber-50/60']">
+              <tr v-for="l in tr.lines" :key="l.id" :class="[(l.shortQty || (l.issuedQty !== undefined && l.issuedQty < l.qty)) && 'bg-amber-50']">
                 <td>
                   <div class="font-medium text-slate-800">{{ l.drugName }}</div>
                   <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="l.restockId">・補貨申請</template></div>

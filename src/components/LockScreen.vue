@@ -63,10 +63,10 @@ async function switchUser() {
   <!-- Teleport 到 body，才能把「其他所有東西」設為 inert；keydown 不往外傳：後面開著的對話框聽 Esc，會被這裡的按鍵關掉 -->
   <Teleport to="body">
   <div ref="root" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900 p-4" role="dialog" aria-modal="true" aria-label="畫面已鎖定" @keydown.stop>
-    <form class="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl" @submit.prevent="submit">
+    <form class="w-full max-w-sm rounded-lg bg-white p-6" @submit.prevent="submit">
       <div class="mb-4 flex flex-col items-center gap-2 text-center">
         <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100"><Lock class="h-6 w-6 text-slate-600" /></span>
-        <h1 class="text-lg font-bold text-slate-800">畫面已鎖定</h1>
+        <h1 class="text-lg font-semibold text-slate-800">畫面已鎖定</h1>
         <p class="text-sm text-slate-500">
           {{ auth.user?.name }}（{{ auth.user ? roleLabel[auth.user.role] : '' }}）・{{ auth.lockedAt?.slice(11) }} 因閒置鎖定
         </p>

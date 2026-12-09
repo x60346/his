@@ -90,7 +90,7 @@ const print = () => window.print()
       </div>
       <UQueryState :loading="mealLoading && !meal" :ready="!!meal" :error="mealError">
         <article v-if="meal" class="rounded-md border border-slate-200 bg-white p-4 text-sm print:border-0 print:p-0">
-          <h2 class="text-base font-bold text-slate-900">送餐清單・{{ meal.ward }}・{{ meal.date }} {{ meal.mealLabel }}</h2>
+          <h2 class="text-base font-semibold text-slate-900">送餐清單・{{ meal.ward }}・{{ meal.date }} {{ meal.mealLabel }}</h2>
           <p class="mb-2 text-xs text-slate-600">{{ Object.entries(meal.counts).map(([k, n]) => `${k} ${n}`).join('・') || '沒有病人' }}（以 {{ MEALS.find((m) => m.key === meal!.meal)?.at }} 有效的飲食醫囑為準）</p>
           <table class="w-full text-left">
             <thead class="whitespace-nowrap border-b border-slate-300 text-xs text-slate-500"><tr><th class="py-1 pr-3">床號</th><th class="py-1 pr-3">病人</th><th class="py-1 pr-3">飲食</th><th class="py-1">過敏</th></tr></thead>
@@ -98,7 +98,7 @@ const print = () => window.print()
               <tr v-for="r in meal.rows" :key="r.bedNo" :class="r.npo && 'text-slate-400'">
                 <td class="tabular py-1 pr-3">{{ r.bedNo }}</td>
                 <td class="py-1 pr-3">{{ r.patientName }} <span class="text-xs text-slate-400">{{ r.chartNo }}</span></td>
-                <td class="py-1 pr-3"><b v-if="r.npo" class="text-red-700">禁食（不送）</b><template v-else><b v-if="r.tube" class="text-violet-700">送配方：</b>{{ r.dietText }}</template></td>
+                <td class="py-1 pr-3"><b v-if="r.npo" class="text-red-700">禁食（不送）</b><template v-else><b v-if="r.tube">送配方：</b>{{ r.dietText }}</template></td>
                 <td class="py-1 text-red-700">{{ r.allergies.join('、') }}</td>
               </tr>
             </tbody>

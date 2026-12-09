@@ -59,7 +59,7 @@ const tone = (pct: number | null, insufficient: boolean) => (pct === null || ins
               <tr><th class="text-left">菌種</th><th class="text-right">株數</th><th v-for="c in astCols" :key="c.key" class="text-right" :title="c.name">{{ c.key }}</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="r in data.antibiogram.rows" :key="r.organism" :class="r.insufficient && 'bg-slate-50/60'">
+              <tr v-for="r in data.antibiogram.rows" :key="r.organism" :class="r.insufficient && 'bg-slate-50'">
                 <td><span class="whitespace-nowrap">{{ r.name }}</span><UBadge v-if="r.insufficient" tone="gray" class="ml-1">株數不足</UBadge></td>
                 <td class="text-right">{{ r.isolates }}</td>
                 <td v-for="c in astCols" :key="c.key" class="text-right" :title="cell(r, c.key) ? `${c.name}：${cell(r, c.key)!.susceptible}/${cell(r, c.key)!.tested} 株敏感` : '不測'">

@@ -265,7 +265,7 @@ ${doseNote(drug, input.dose ?? 0)}。
         <RxAlertList :alerts="rxAlerts ?? []" />
         <UNotice v-if="renalHint" :tone="renalHint.advice ? 'amber' : 'slate'" role="status">腎功能：{{ renalHint.text }}<template v-if="renalHint.advice">。{{ renalHint.advice }}</template></UNotice>
         <UNotice tone="sky" v-if="abxHint" role="status">抗生素療程：{{ abxHint.text }}</UNotice>
-        <section v-if="canIv" class="space-y-2 rounded-md border border-sky-200 bg-sky-50/50 px-3 py-2 text-sm">
+        <section v-if="canIv" class="space-y-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm">
           <UCheckbox v-model="iv.on" label="點滴（連續輸注：護理師接上、換瓶，不排給藥時間）" />
           <template v-if="iv.on">
             <div class="grid grid-cols-2 gap-3">
@@ -278,7 +278,7 @@ ${doseNote(drug, input.dose ?? 0)}。
           </template>
         </section>
         <!-- 管制性抗生素：先用後審（第一劑照常給），感染科 48 小時內審核 -->
-        <section v-if="form.drug?.restrictedAbx" class="space-y-2 rounded-md border border-amber-300 bg-amber-50/50 px-3 py-2">
+        <section v-if="form.drug?.restrictedAbx" class="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2">
           <div class="text-sm font-medium text-amber-900">管制性抗生素：請填使用理由（開立後照常給藥，感染科 {{ ABX_REVIEW_HOURS }} 小時內審核）</div>
           <div class="flex flex-wrap gap-4 text-sm">
             <label v-for="r in ABX_REASONS" :key="r" class="flex items-center gap-1.5">
@@ -330,12 +330,12 @@ ${doseNote(drug, input.dose ?? 0)}。
           @select="(p) => (form.proc = p)"
         />
         <!-- 長期：只有檢驗（每日血糖、每週一三五 CBC）；每一次到期會出現在護理站「檢體」待採檢 -->
-        <div v-if="form.type === 'long'" class="grid grid-cols-2 gap-3 rounded-md border border-sky-200 bg-sky-50/50 p-2">
+        <div v-if="form.type === 'long'" class="grid grid-cols-2 gap-3 rounded-md border border-sky-200 bg-sky-50 p-2">
           <USelect v-model="labSched.every" label="頻率" :options="Object.entries(LAB_EVERY_LABEL).map(([k, l]) => ({ label: l, value: k }))" :error="save.fieldErrors.value.labEvery" />
           <UInput v-model="labSched.time" type="time" label="抽血時間" :error="save.fieldErrors.value.labTime" />
           <p class="col-span-2 text-xs text-slate-600">長期的處置只能開檢驗；每一次到期會出現在護理站「檢體」待採檢，每次一份報告。</p>
         </div>
-        <div v-if="form.type === 'stat' && addon" :class="['space-y-1 rounded-md border p-2 text-xs', addon.ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50']">
+        <div v-if="form.type === 'stat' && addon" :class="['space-y-1 rounded-md border p-2 text-xs', addon.ok ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50']">
           <template v-if="addon.ok">
             <UCheckbox v-model="addonUse" :label="`用現有檢體加做（${addon.tubeLabel}，條碼 ${addon.specimen!.barcode}，採檢 ${addon.specimen!.collectedAt.slice(5).replace('-', '/')}）`" />
             <p class="text-slate-600">這支檢體在驗：{{ addon.specimen!.tests.join('、') }}；可加做到 {{ addon.specimen!.until.slice(5).replace('-', '/') }}。勾選就不用再抽血，檢驗科直接驗；不勾＝護理站重新採檢。</p>

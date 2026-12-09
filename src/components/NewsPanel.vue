@@ -48,7 +48,7 @@ async function submitCall() {
     <p v-if="v.missing" class="mt-1 text-xs text-amber-800">最近一筆生命徵象缺「{{ v.missing.join('、') }}」，算不出 NEWS2</p>
     <div v-if="v.trend.length > 1" class="tabular mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">
       趨勢
-      <span v-for="(x, i) in v.trend" :key="x.at" :title="at(x.at)"><span v-if="i" class="text-slate-300">→</span> <b :class="x.level === 'high' ? 'text-red-600' : x.level === 'medium' ? 'text-amber-700' : 'text-slate-700'">{{ x.total }}</b><span class="ml-0.5 text-[10px]">{{ x.at.slice(11) }}</span></span>
+      <span v-for="(x, i) in v.trend" :key="x.at" :title="at(x.at)"><span v-if="i" class="text-slate-300">→</span> <b :class="x.level === 'high' ? 'text-red-600' : x.level === 'medium' ? 'text-amber-700' : 'text-slate-700'">{{ x.total }}</b><span class="ml-0.5 text-[11px]">{{ x.at.slice(11) }}</span></span>
     </div>
     <div v-if="v.calls.length" class="mt-2 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
       <div v-for="c in v.calls" :key="c.id">

@@ -30,7 +30,7 @@ const total = computed(() => (list.value?.length ?? 0) + (imgs.value?.length ?? 
           <span class="block text-xs text-slate-600">
             {{ r.procName }}：
             <template v-for="(v, i) in r.values.filter((x) => x.flag || x.critical)" :key="v.code">
-              <template v-if="i">、</template><span :class="v.critical ? 'font-bold text-red-700' : 'text-amber-800'">{{ v.name }} {{ v.value }}{{ v.unit ? ` ${v.unit}` : '' }} {{ LAB_FLAG_TEXT[v.flag] }}</span>
+              <template v-if="i">、</template><span :class="v.critical ? 'font-semibold text-red-700' : 'text-amber-800'">{{ v.name }} {{ v.value }}{{ v.unit ? ` ${v.unit}` : '' }} {{ LAB_FLAG_TEXT[v.flag] }}</span>
             </template>
             <template v-if="!r.values.some((x) => x.flag || x.critical)">全部在參考範圍內</template>
             ・{{ r.reportedAt.slice(5, 16).replace('-', '/') }} 發出
@@ -44,7 +44,7 @@ const total = computed(() => (list.value?.length ?? 0) + (imgs.value?.length ?? 
           <span class="font-medium text-slate-800">{{ r.patientName }}</span> <span class="tabular text-xs text-slate-500">{{ r.chartNo }}・{{ r.er ? '急診' : r.source === 'ipd' ? '住院' : '門診' }}</span>
           <UBadge v-if="r.significant" tone="red" class="ml-1">重要發現</UBadge>
           <UBadge v-if="r.addenda?.length" tone="yellow" class="ml-1">已補充</UBadge>
-          <span class="block text-xs text-slate-600">{{ r.procName }}：<span :class="r.significant ? 'font-bold text-red-700' : ''">{{ r.impression }}</span>・{{ r.reportedAt.slice(5, 16).replace('-', '/') }} {{ r.readerName }} 判讀</span>
+          <span class="block text-xs text-slate-600">{{ r.procName }}：<span :class="r.significant ? 'font-semibold text-red-700' : ''">{{ r.impression }}</span>・{{ r.reportedAt.slice(5, 16).replace('-', '/') }} {{ r.readerName }} 判讀</span>
           <span v-if="r.addenda?.length" class="block text-xs text-amber-800">補充：{{ r.addenda.at(-1)!.text }}</span>
         </span>
         <UButton size="sm" variant="danger" :loading="ackImg.pending.value" @click="ackImg.run(r.id)">已知悉</UButton>

@@ -23,10 +23,10 @@ const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '�
     <UQueryState :loading="loading && !st" :ready="!!st" :error="stError">
       <template v-if="st">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-md border border-slate-200 px-3 py-2"><div class="text-xs text-slate-500">已給藥</div><div class="tabular text-2xl font-bold">{{ st.given }}</div></div>
-          <div class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2"><div class="text-xs text-emerald-700">掃描核對</div><div class="tabular text-2xl font-bold text-emerald-800">{{ st.scanned }} <span class="text-sm font-normal">{{ pct(st.scanned, st.given) }}</span></div></div>
-          <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2"><div class="text-xs text-amber-700">略過掃描</div><div class="tabular text-2xl font-bold text-amber-800">{{ st.skipped }} <span class="text-sm font-normal">{{ pct(st.skipped, st.given) }}</span></div></div>
-          <div class="rounded-md border border-red-200 bg-red-50 px-3 py-2"><div class="text-xs text-red-700">掃描不符（已擋下）</div><div class="tabular text-2xl font-bold text-red-800">{{ st.mismatches.length }}</div></div>
+          <div class="rounded-md border border-slate-200 px-3 py-2"><div class="text-xs text-slate-500">已給藥</div><div class="tabular text-2xl font-semibold">{{ st.given }}</div></div>
+          <div class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2"><div class="text-xs text-emerald-700">掃描核對</div><div class="tabular text-2xl font-semibold text-emerald-800">{{ st.scanned }} <span class="text-sm font-normal">{{ pct(st.scanned, st.given) }}</span></div></div>
+          <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2"><div class="text-xs text-amber-700">略過掃描</div><div class="tabular text-2xl font-semibold text-amber-800">{{ st.skipped }} <span class="text-sm font-normal">{{ pct(st.skipped, st.given) }}</span></div></div>
+          <div class="rounded-md border border-red-200 bg-red-50 px-3 py-2"><div class="text-xs text-red-700">掃描不符（已擋下）</div><div class="tabular text-2xl font-semibold text-red-800">{{ st.mismatches.length }}</div></div>
         </div>
         <p v-if="st.notRequired" class="text-xs text-slate-500">另有 {{ st.notRequired }} 筆是不需要掃描時給的（設定關閉）。</p>
         <div class="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 px-3 py-2 text-xs">

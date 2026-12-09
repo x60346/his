@@ -79,7 +79,7 @@ const STEP: Record<string, string> = { request: '開立', approve: '核准', rej
       <div v-else data-detail class="min-w-0 space-y-3">
         <UCard>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span class="text-lg font-bold text-slate-800">{{ item.patientName }}</span>
+            <span class="text-lg font-semibold text-slate-800">{{ item.patientName }}</span>
             <span class="text-sm text-slate-500">{{ item.age }}・病歷號 {{ item.chartNo }}・{{ item.bedNo }}・住院號 {{ item.admitNo }}</span>
             <PatientFlags :flags="item.flags" />
             <span :class="['ml-auto rounded px-2 py-0.5 text-sm', item.allergies.length ? 'bg-red-50 font-medium text-red-700' : 'text-slate-500']">過敏：{{ item.allergies.join('、') || '無已知過敏' }}</span>

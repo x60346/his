@@ -148,7 +148,7 @@ const shown = computed(() => rows.value?.length ?? 0)
             <div class="text-xs text-slate-500">{{ row.nameZh }}・{{ row.id }}・{{ row.spec }}・{{ row.category }}</div>
           </template>
           <template #cell-usable="{ row }">
-            <span v-if="row.counting" class="text-xs text-violet-700">盤點中</span>
+            <span v-if="row.counting" class="text-xs text-amber-700">盤點中</span>
             <span v-else :class="['tabular font-medium', row.status === 'out' ? 'text-red-600' : row.status === 'low' ? 'text-amber-700' : 'text-slate-800']">{{ row.usable }}</span>
             <span v-if="!row.counting" class="text-xs text-slate-400"> {{ row.unit }}</span>
             <div v-if="row.expiredQty" class="text-xs text-red-600">另過期 {{ row.expiredQty }}</div>
@@ -163,7 +163,7 @@ const shown = computed(() => rows.value?.length ?? 0)
           <template #cell-status="{ row }">
             <div class="flex flex-wrap gap-1">
               <UBadge v-for="f in row.flags" :key="f" :tone="flagView[f].tone">{{ flagView[f].label }}</UBadge>
-              <UBadge v-if="row.counting" tone="purple" :title="`盤點單 ${row.counting}`">盤點中</UBadge>
+              <UBadge v-if="row.counting" tone="yellow" :title="`盤點單 ${row.counting}`">盤點中</UBadge>
               <UBadge v-else-if="!row.flags.length && !row.restock" tone="green">正常</UBadge>
               <UBadge v-if="row.restock" tone="blue" :title="`補貨申請尚欠 ${row.restock.outstanding}`">待到貨{{ row.restock.waiting ? `・${row.restock.waiting} 人等` : '' }}</UBadge>
             </div>

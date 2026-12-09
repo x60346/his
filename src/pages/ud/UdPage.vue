@@ -186,7 +186,7 @@ function openSheet(id: string) {
                     <div v-else class="text-left">
                       <UInput v-model="qtys[l.orderId]" type="number" min="0" :label="`發幾 ${l.unit}`" hint="無法逐劑換算；床邊已有填 0" :error="errOf(l.orderId)" />
                     </div>
-                    <div :class="['text-xs', l.counting ? 'text-violet-700' : l.perDose && (l.available ?? 0) < (l.qty ?? 0) ? 'font-semibold text-red-600' : 'text-slate-500']">
+                    <div :class="['text-xs', l.counting ? 'text-amber-700' : l.perDose && (l.available ?? 0) < (l.qty ?? 0) ? 'font-semibold text-red-600' : 'text-slate-500']">
                       <template v-if="l.counting">盤點中（{{ l.counting }}）</template>
                       <template v-else>可用 {{ l.available }}</template>
                     </div>

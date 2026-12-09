@@ -15,7 +15,7 @@ const TONE = { sent: 'yellow', received: 'blue', reported: 'purple', acked: 'gre
 
 <template>
   <UQueryState :loading="loading && p === undefined" :ready="p !== undefined" :error="pError">
-    <section v-if="p" class="space-y-1 rounded-md border p-3 text-sm" :class="p.critical && p.stage === 'reported' ? 'border-red-300 bg-red-50/40' : 'border-slate-200'">
+    <section v-if="p" class="space-y-1 rounded-md border p-3 text-sm" :class="p.critical && p.stage === 'reported' ? 'border-red-300 bg-red-50' : 'border-slate-200'">
       <div class="flex flex-wrap items-center gap-2">
         <h4 class="font-semibold text-slate-700">病理</h4>
         <UBadge :tone="TONE[p.stage]">{{ PATH_STAGE_LABEL[p.stage] }}</UBadge>

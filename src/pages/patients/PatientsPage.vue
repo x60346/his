@@ -128,7 +128,7 @@ const fields = computed(() => {
       <UCard>
         <template #title>
           <div class="flex items-baseline gap-2">
-            <span class="text-lg font-bold text-slate-800">{{ patient.name }}</span>
+            <span class="text-lg font-semibold text-slate-800">{{ patient.name }}</span>
             <span class="text-sm text-slate-500">{{ genderLabel[patient.gender] }}・病歷號 {{ patient.chartNo }}</span>
           </div>
         </template>

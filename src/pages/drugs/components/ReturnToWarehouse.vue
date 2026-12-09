@@ -48,7 +48,7 @@ async function onSend() {
 
 <template>
   <div class="space-y-3">
-    <h2 class="text-lg font-bold text-slate-800">退回藥庫<template v-if="fromLocationName">（{{ fromLocationName }}）</template></h2>
+    <h2 class="text-lg font-semibold text-slate-800">退回藥庫<template v-if="fromLocationName">（{{ fromLocationName }}）</template></h2>
     <p class="text-xs text-slate-500">勾選要退的批號（批號、效期跟著藥走）。過期的也能退，送藥庫集中報廢。先送申請（不扣帳、照常發藥），藥庫同意後再送出，送出時才扣帳；藥庫簽收才入。</p>
     <UQueryState :loading="loading && !cands" :ready="!!cands?.length" empty-title="這個藥局沒有庫存可以退" :error="candsError">
       <div class="overflow-x-auto rounded-md border border-slate-200">
@@ -57,7 +57,7 @@ async function onSend() {
             <tr><th class="w-8"></th><th class="text-left font-medium">藥品・批號（效期）</th><th class="text-right font-medium">庫存</th><th class="text-right font-medium">退回數量</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="c in shown" :key="c.lotId" :class="isPicked(c) && 'bg-brand-50/50'">
+            <tr v-for="c in shown" :key="c.lotId" :class="isPicked(c) && 'bg-brand-50'">
               <td><UCheckbox :model-value="isPicked(c)" :aria-label="`退回 ${c.drugName} 批號 ${c.lotNo}`" @update:model-value="(v) => toggle(c, v)" /></td>
               <td>
                 <div class="font-medium text-slate-800">{{ c.drugName }}<UBadge v-if="c.flag" :tone="FLAG[c.flag].tone" class="ml-1">{{ FLAG[c.flag].label }}</UBadge></div>

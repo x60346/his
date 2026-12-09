@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "smoke": "node scripts/smoke-flow.mjs",
-    "check:seed": "node scripts/check-seed-roles.mjs"
+    "check:seed": "node scripts/check-seed-roles.mjs",
+    "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "1.0.0",

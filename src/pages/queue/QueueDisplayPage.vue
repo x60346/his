@@ -35,7 +35,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
         <ol v-else class="space-y-3">
           <li v-for="n in data.next" :key="n.no" class="flex items-center gap-4 text-3xl">
             <span class="tabular w-24 font-bold">{{ n.no }}</span><span>{{ n.name }}</span>
-            <span v-if="n.priority" class="rounded bg-violet-500 px-2 py-0.5 text-lg">優先</span>
+            <span v-if="n.priority" class="rounded bg-violet-600 px-2 py-0.5 text-lg">優先</span>
           </li>
         </ol>
         <template v-if="data.nextDrop">

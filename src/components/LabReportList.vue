@@ -14,7 +14,7 @@ const ack = useAction(labApi.ackLab, { success: (r) => `已確認 ${r.procName}`
 const showAll = ref(false)
 const reports = computed(() => (showAll.value ? data.value?.reports : data.value?.reports.slice(0, 5)) ?? [])
 
-const tone = (flag: string, critical?: boolean) => (critical ? 'font-bold text-red-700' : flag ? 'font-semibold text-amber-800' : 'text-slate-800')
+const tone = (flag: string, critical?: boolean) => (critical ? 'font-semibold text-red-700' : flag ? 'font-semibold text-amber-800' : 'text-slate-800')
 const when = (s: string) => s.slice(5, 16).replace('-', '/')
 </script>
 
@@ -46,7 +46,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
 
       <section class="space-y-2">
         <h4 class="text-xs font-semibold text-slate-500">報告（新的在前）</h4>
-        <article v-for="r in reports" :key="r.id" :class="['rounded-md border px-3 py-2', r.needsAck ? 'border-red-300 bg-red-50/40' : 'border-slate-200']">
+        <article v-for="r in reports" :key="r.id" :class="['rounded-md border px-3 py-2', r.needsAck ? 'border-red-300 bg-red-50' : 'border-slate-200']">
           <header class="flex flex-wrap items-center gap-2 text-sm">
             <span class="font-medium text-slate-800">{{ r.procName }}</span>
             <span class="tabular text-xs text-slate-500">{{ r.no }}・{{ when(r.reportedAt) }}・{{ r.er ? '急診' : r.source === 'ipd' ? '住院' : '門診' }}・{{ r.doctorName }} 開立</span>
@@ -66,7 +66,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
               <span class="ml-1 text-xs text-slate-400">（{{ v.ref }}）</span>
             </li>
           </ul>
-          <p v-if="r.qualityNote" class="mt-1 text-xs font-medium text-cyan-900">檢體品質附註：{{ r.qualityNote }}</p>
+          <p v-if="r.qualityNote" class="mt-1 text-xs font-medium text-amber-800">檢體品質附註：{{ r.qualityNote }}</p>
           <p v-for="(c, i) in r.corrections ?? []" :key="i" class="mt-1 text-xs text-amber-800">更正 {{ when(c.at) }}：{{ c.reason }}（原：{{ c.before.filter((b) => r.values.find((v) => v.code === b.code)?.value !== b.value).map((b) => `${b.name} ${b.value}`).join('、') }}）</p>
         </article>
         <UButton v-if="!showAll && data.reports.length > 5" size="sm" variant="ghost" @click="showAll = true">顯示全部 {{ data.reports.length }} 份</UButton>

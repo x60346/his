@@ -32,7 +32,7 @@ const t = today()
 </script>
 
 <template>
-  <div class="space-y-2 rounded border border-violet-200 bg-violet-50/40 p-2">
+  <div class="space-y-2 rounded border border-slate-200 bg-slate-50 p-2">
     <div class="flex flex-wrap items-center gap-2"><b>根本原因分析（RCA）</b>
       <UBadge v-if="x.rcaRequired" :tone="x.rcaDone ? 'green' : 'red'">{{ x.rcaDone ? '已完成' : 'SAC 1–2 結案前必做' }}</UBadge>
       <UBadge v-else tone="gray">可選</UBadge>

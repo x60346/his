@@ -250,14 +250,14 @@ const identityOpen = ref(false)
         <template #title><span class="text-sm font-semibold text-slate-800">批價清單</span></template>
         <template #actions><div class="w-40"><UInput v-model="date" type="date" :max="todayStr" /></div></template>
         <div class="border-b border-slate-100 px-3 py-2"><UInput v-model="kw" placeholder="姓名、病歷號（Enter 選取）" aria-label="搜尋批價清單" @keydown.enter.prevent="onSearchEnter" /></div>
-        <div v-if="pendingRefunds?.length" class="border-b border-red-100 bg-red-50/60 px-3 py-2">
+        <div v-if="pendingRefunds?.length" class="border-b border-red-100 bg-red-50 px-3 py-2">
           <div class="mb-1 text-xs font-semibold text-red-800">待退費（部分退藥、未執行）{{ pendingRefunds.length }} 筆</div>
           <button v-for="r in pendingRefunds" :key="r.chargeId" :class="['flex w-full items-center gap-2 rounded px-1 py-1 text-left text-sm hover:bg-red-100', r.id === visitId && 'bg-red-100']" @click="visitId = r.id">
             <span class="min-w-0 flex-1 truncate">{{ r.patientName }} <span class="tabular text-xs text-slate-500">{{ r.date.slice(5).replace('-', '/') }} {{ r.deptName }}</span></span>
             <span class="tabular text-xs font-semibold text-red-800">{{ r.pending.amount ? `退 ${money(r.pending.amount)}` : '改點數' }}</span>
           </button>
         </div>
-        <div v-if="addonDue?.length" class="border-b border-amber-100 bg-amber-50/60 px-3 py-2">
+        <div v-if="addonDue?.length" class="border-b border-amber-100 bg-amber-50 px-3 py-2">
           <div class="mb-1 text-xs font-semibold text-amber-900">門診加做待補收（自費）{{ addonDue.length }} 筆</div>
           <div v-for="a in addonDue" :key="`${a.encounterId}:${a.procId}`" class="flex flex-wrap items-center gap-2 py-1 text-sm">
             <span class="min-w-0 flex-[1_1_10rem] truncate">{{ a.patientName }} <span class="text-xs text-slate-500">{{ a.procName }}・{{ a.doctorName }} {{ a.at.slice(11) }}</span></span>
@@ -348,7 +348,7 @@ const identityOpen = ref(false)
               </div>
               <div class="rounded-md bg-slate-900 px-4 py-3 text-right text-white">
                 <div class="text-xs text-slate-400">{{ preview?.prepaid ? '本次應收（已扣預收）' : '應收金額' }}</div>
-                <div class="tabular text-3xl font-bold">{{ money(total) }}</div>
+                <div class="tabular text-3xl font-semibold">{{ money(total) }}</div>
                 <div v-if="preview?.prepaid" class="tabular text-xs text-slate-300">應收 {{ preview.patientTotal.toLocaleString() }} − 掛號預收 {{ preview.prepaid.applied.toLocaleString() }}（{{ preview.prepaid.receiptNo }}）</div>
               </div>
               <UNotice v-if="preview?.prepaid?.excess">預收多收 <b class="tabular">{{ preview.prepaid.excess }}</b> 元：結帳時開退款單，當場退還病人（依預收時的付款方式）</UNotice>
@@ -379,11 +379,11 @@ const identityOpen = ref(false)
                 <!-- 綠色只代表「可以收款」：不足是紅色、金額異常是黃色，不要讓錯誤的找零看起來像沒問題 -->
                 <div v-if="owe" class="flex justify-between rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   <span>記為欠款</span>
-                  <span class="tabular text-lg font-bold">{{ money(owedAmount) }}</span>
+                  <span class="tabular text-lg font-semibold">{{ money(owedAmount) }}</span>
                 </div>
                 <div v-else :class="['flex justify-between rounded-md px-3 py-2 text-sm', change < 0 ? 'bg-red-50 text-red-700' : cashProblem ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800']">
                   <span>{{ change < 0 ? '尚差' : '找零' }}</span>
-                  <span class="tabular text-lg font-bold">{{ money(Math.abs(change)) }}</span>
+                  <span class="tabular text-lg font-semibold">{{ money(Math.abs(change)) }}</span>
                 </div>
                 <!-- 錢不夠：差額記為欠款，下次來再收（要寫原因，日結看得到）。足額時不出現 -->
                 <template v-if="change < 0 || owe">

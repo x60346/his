@@ -78,7 +78,7 @@ const md = (s: string) => s.slice(5, 16).replace('-', '/')
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="r in view.rows" :key="r.drugId" :class="diffOf(r.drugId, r.onHand) ? 'bg-amber-50/60' : ''">
+              <tr v-for="r in view.rows" :key="r.drugId" :class="diffOf(r.drugId, r.onHand) ? 'bg-amber-50' : ''">
                 <td>
                   <span class="font-medium text-slate-800">{{ r.drugName }}</span>
                   <UBadge v-if="r.controlled" tone="red" class="ml-1">管制 {{ r.controlled }} 級</UBadge>

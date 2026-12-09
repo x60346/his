@@ -121,7 +121,7 @@ async function submit() {
     </section>
 
     <!-- 48 小時內從加護病房轉來：帶出加護病房的轉出摘要（接班的人先看） -->
-    <section v-if="patients.some((p) => p.icuOut)" class="rounded-md border border-sky-200 bg-sky-50/60 p-3 text-sm">
+    <section v-if="patients.some((p) => p.icuOut)" class="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm">
       <div class="mb-1 font-semibold text-sky-900">從加護病房轉來（48 小時內）</div>
       <div v-for="p in patients.filter((x) => x.icuOut)" :key="p.id" class="mt-2 first:mt-0">
         <div class="font-medium text-slate-800"><span class="tabular mr-2 text-slate-600">{{ p.bed?.bedNo ?? '日間' }}</span>{{ p.patientName }}<span class="tabular ml-2 text-xs font-normal text-slate-500">{{ p.icuOut!.at.slice(5).replace('-', '/') }} 轉出</span></div>
@@ -135,7 +135,7 @@ async function submit() {
       <section v-for="g in grouped" :key="g.date + g.shift" class="mb-4 last:mb-0">
         <h3 class="mb-2 text-sm font-semibold text-slate-700"><span class="tabular">{{ g.date.slice(5).replace('-', '/') }}</span> {{ g.shift }}</h3>
         <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
-          <li v-for="h in g.items" :key="h.id" :class="['flex gap-3 px-3 py-2 text-sm', h.admissionId === selectedId && 'bg-brand-50/50']">
+          <li v-for="h in g.items" :key="h.id" :class="['flex gap-3 px-3 py-2 text-sm', h.admissionId === selectedId && 'bg-brand-50']">
             <span class="tabular w-14 shrink-0 font-medium text-slate-700">{{ h.bedNo }}</span>
             <div class="min-w-0 flex-1">
               <div class="font-medium text-slate-800">{{ h.patientName }}</div>

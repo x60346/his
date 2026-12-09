@@ -11,7 +11,7 @@ defineProps<{ c: CopyPrint }>()
   <div class="print-area space-y-4">
     <article v-for="(p, i) in c.pages" :key="i" class="relative break-after-page overflow-hidden border border-slate-400 p-6 text-sm leading-relaxed text-slate-900 last:break-after-auto">
       <div aria-hidden="true" class="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span class="-rotate-[30deg] select-none text-[7rem] font-bold tracking-[0.5em] text-slate-300/50">影本</span>
+        <span class="-rotate-[30deg] select-none text-[7rem] font-bold tracking-[0.5em] text-slate-300">影本</span>
       </div>
       <header class="relative border-b border-slate-700 pb-2">
         <div class="flex items-baseline justify-between">
