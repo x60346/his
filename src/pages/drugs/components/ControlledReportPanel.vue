@@ -50,7 +50,7 @@ function exportCsv() {
     <UQueryState :loading="loading && !data" :ready="!!data" empty-title="請選擇申報期間" :error="error">
       <div v-if="data" class="print-area space-y-2">
         <div class="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm">
-          <div class="text-base font-bold text-slate-800">管制藥品收支結存申報表</div>
+          <div class="text-base font-semibold text-slate-800">管制藥品收支結存申報表</div>
           <div class="text-slate-700">申報期間 {{ data.from }} ～ {{ data.to }}</div>
           <div class="mt-1 text-xs text-slate-500">各地點的收入、支出含院內撥補；全院合計不含院內撥補（只是換地點）。殘餘量銷毀已含在支出的整支裡，不另扣結存。</div>
         </div>
@@ -80,7 +80,7 @@ function exportCsv() {
                 <td class="text-right">{{ r.opening }}</td>
                 <td class="text-right text-emerald-700">{{ r.totalIn ? `+${r.totalIn}` : 0 }}</td>
                 <td class="text-right text-sky-700">{{ r.totalOut ? `−${r.totalOut}` : 0 }}</td>
-                <td class="text-right text-violet-700">{{ r.residualTotal || '' }}</td>
+                <td class="text-right text-slate-600">{{ r.residualTotal || '' }}</td>
                 <td class="text-right font-semibold">{{ r.closing }}</td>
               </tr>
               <tr v-if="!data.rows.length"><td colspan="7" class="tbl-empty">這段期間沒有管制藥品的帳</td></tr>

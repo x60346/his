@@ -90,9 +90,9 @@ const label = (k: CodeEventKind) => (k === 'amio' ? `Amiodarone ${act.value?.nex
     <UNotice v-if="v.dnr" tone="amber"><b>DNR</b>：{{ v.dnr.label }}（急救時擋下對應的處置）</UNotice>
 
     <!-- 急救中 -->
-    <section v-if="act" class="space-y-3 rounded-md border-2 border-red-500 bg-red-50/40 p-3">
+    <section v-if="act" class="space-y-3 rounded-md border-2 border-red-500 bg-red-50 p-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-base font-bold text-red-700">急救進行中 {{ act.minutes }} 分鐘</span>
+        <span class="text-base font-semibold text-red-700">急救進行中 {{ act.minutes }} 分鐘</span>
         <span class="text-xs text-slate-600">{{ hm(act.startedAt) }} {{ act.startedByName }}啟動・{{ act.leaderName ? `${act.leaderName}帶領` : '還沒有醫師帶領' }}</span>
         <UBadge v-if="act.rhythm" :tone="isShockable(act.rhythm) ? 'red' : 'purple'">{{ rhythmLabel(act.rhythm) }}</UBadge>
         <UButton v-if="isDoctor && act.leaderId !== auth.user?.id" class="ml-auto" size="sm" :loading="leadAct.pending.value" @click="lead">由我帶領</UButton>

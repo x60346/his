@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
         <component
           :is="onSubmit ? 'form' : 'div'"
           ref="panel"
-          :class="['w-full rounded-lg bg-white shadow-xl outline-none', widths[size]]"
+          :class="['w-full rounded-lg border border-slate-300 bg-white outline-none', widths[size]]"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="title ? titleId : undefined"

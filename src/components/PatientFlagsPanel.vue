@@ -131,7 +131,7 @@ const docWho = (d: DnrView) =>
             </UNotice>
             <p v-for="r in nf?.reported ?? []" :key="r.id" class="text-xs text-slate-600">已通報 {{ r.label }}：模擬單號 {{ r.cdcNo }}（{{ r.reportedAt.slice(5, 16).replace('-', '/') }}）</p>
             <ul v-if="f.isolations.length" class="space-y-2">
-              <li v-for="i in f.isolations" :key="i.id" class="rounded border border-amber-200 bg-amber-50/50 px-3 py-2">
+              <li v-for="i in f.isolations" :key="i.id" class="rounded border border-amber-200 bg-amber-50 px-3 py-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <UBadge :tone="i.kind === 'airborne' ? 'red' : i.kind === 'droplet' ? 'cyan' : 'yellow'">{{ ISOLATION_KIND_LABEL[i.kind] }}</UBadge>
                   <b class="text-slate-800">{{ i.organism }}</b>
@@ -141,7 +141,7 @@ const docWho = (d: DnrView) =>
                 <p v-if="i.reviewedAt" class="text-xs text-slate-500">上次檢討：{{ i.reviewedAt.slice(5).replace('-', '/') }} {{ i.reviewedByName }}</p>
                 <p v-if="i.review" class="mt-1 text-xs font-semibold text-amber-800">{{ ISOLATION_REVIEW_TEXT[i.review] }}</p>
                 <p class="mt-1 text-xs text-slate-700">防護：<b>{{ i.ppe.join('、') }}</b><template v-if="i.release">　解除條件：<span :class="i.release.met ? 'text-emerald-700' : 'text-amber-800'">{{ i.release.met ? '已達到' : '未達到' }}（{{ i.release.text }}）</span></template></p>
-                <div v-if="i.bundle && isDoctor && i.admissionId" class="mt-1 rounded bg-white/70 px-2 py-1 text-xs">
+                <div v-if="i.bundle && isDoctor && i.admissionId" class="mt-1 rounded bg-white px-2 py-1 text-xs">
                   <div class="font-semibold text-slate-600">建議醫囑</div>
                   <div class="flex flex-wrap gap-x-4">
                     <UCheckbox v-for="b in i.bundle" :key="b.key" :model-value="b.ordered || (picks[i.id] ?? []).includes(b.key)" :disabled="b.ordered" :label="b.ordered ? `${b.label}（已開）` : b.label" @update:model-value="(x: boolean) => togglePick(i.id, b.key, x)" />

@@ -101,7 +101,7 @@ async function submit() {
               </div>
               <!-- 七碼結構：每一碼是一個軸，意思看章節（第 1 碼） -->
               <table v-if="openPcs === p.code" class="my-1 w-full text-xs">
-                <tr v-for="x in decodePcs(p.code)" :key="x.pos"><td class="w-6 tabular text-slate-400">{{ x.pos }}</td><td class="w-6 tabular font-bold">{{ x.char }}</td><td class="w-28 text-slate-500">{{ x.axis }}</td><td>{{ x.meaning }}</td></tr>
+                <tr v-for="x in decodePcs(p.code)" :key="x.pos"><td class="w-6 tabular text-slate-400">{{ x.pos }}</td><td class="w-6 tabular font-semibold">{{ x.char }}</td><td class="w-28 text-slate-500">{{ x.axis }}</td><td>{{ x.meaning }}</td></tr>
               </table>
             </li>
           </ul>

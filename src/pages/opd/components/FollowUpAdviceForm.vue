@@ -21,7 +21,7 @@ const cancel = useAction(bookingApi.cancelAdvice, { success: '已撤回建議' }
 </script>
 
 <template>
-  <section v-if="data" class="space-y-2 rounded-md border border-indigo-200 bg-indigo-50/40 p-3">
+  <section v-if="data" class="space-y-2 rounded-md border border-indigo-200 bg-indigo-50 p-3">
     <h4 class="flex items-center gap-1.5 text-xs font-semibold text-indigo-900"><MessageSquarePlus class="h-4 w-4" />只寫建議，交給櫃台掛號（可以建議別科）</h4>
     <ul v-if="data.mine.length" class="space-y-1 text-xs">
       <li v-for="a in data.mine" :key="a.id" class="flex flex-wrap items-center gap-2">

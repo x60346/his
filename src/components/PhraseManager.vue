@@ -59,7 +59,7 @@ async function onDelete(p: PhraseView) {
     <p class="mb-3 text-xs text-slate-500">
       在病歷、紀錄的文字欄位輸入「.簡碼」再按<b>空白鍵</b>或 <b>Tab</b>，就會換成片語內容。同一個簡碼可以並存，優先順序：<b>個人 > 科室／病房共用 > 全院共用</b>。
     </p>
-    <form v-if="editing" class="mb-4 space-y-3 rounded-md border border-brand-200 bg-brand-50/40 p-3" @submit.prevent="onSave">
+    <form v-if="editing" class="mb-4 space-y-3 rounded-md border border-brand-200 bg-brand-50 p-3" @submit.prevent="onSave">
       <p class="text-xs font-medium text-brand-700">{{ form.id ? '修改' : '新增' }}{{ form.kind === 'shared' ? shareTarget?.label : form.kind === 'hospital' ? hospital?.label : '我的' }}片語</p>
       <UInput v-model="form.code" label="簡碼" required placeholder="例：htn（英文或數字，最多 10 碼）" :error="save.fieldErrors.value.code" />
       <UTextarea v-model="form.text" label="內容" required :rows="3" :error="save.fieldErrors.value.text" />

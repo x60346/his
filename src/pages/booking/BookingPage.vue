@@ -379,7 +379,7 @@ function openIdentity(v: VisitView) {
             :item-sub="(p) => `${genderLabel[p.gender]}・${ageText(p.birthDate)}・${maskId(p.idNo)}`"
             @select="(p) => (patient = p)"
           />
-          <div v-if="patient" class="mt-3 rounded-md border border-brand-200 bg-brand-50/50 p-3 text-sm">
+          <div v-if="patient" class="mt-3 rounded-md border border-brand-200 bg-brand-50 p-3 text-sm">
             <div class="flex items-start justify-between">
               <div>
                 <span class="text-base font-semibold text-slate-800">{{ patient.name }}</span>
@@ -441,7 +441,7 @@ function openIdentity(v: VisitView) {
                 :class="[
                   'flex items-stretch rounded-md border text-sm transition',
                   !s.bookable ? 'border-slate-200 bg-slate-50'
-                  : s.id === sessionId ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/30'
+                  : s.id === sessionId ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-300'
                   : 'border-slate-200 bg-white hover:border-brand-300',
                 ]"
               >
@@ -458,7 +458,7 @@ function openIdentity(v: VisitView) {
                   </div>
                   <!-- 目前看到幾號：病人問「現在看到幾號」時，看卡片就答得出來 -->
                   <div v-if="s.current || s.skipped || s.notArrived" class="tabular mt-0.5 flex gap-2 text-xs">
-                    <span v-if="s.current?.inConsult" class="font-medium text-blue-700">看診中 {{ s.current.seqNo }} 號</span>
+                    <span v-if="s.current?.inConsult" class="font-medium text-sky-700">看診中 {{ s.current.seqNo }} 號</span>
                     <span v-else-if="s.current" class="text-slate-500">已看到 {{ s.current.seqNo }} 號</span>
                     <span v-if="s.skipped" class="text-amber-700">過號 {{ s.skipped }}</span>
                     <span v-if="s.notArrived" class="text-slate-500">未報到 {{ s.notArrived }}</span>
@@ -500,7 +500,7 @@ function openIdentity(v: VisitView) {
             </p>
             <div v-if="eligibleItems.length">
               <div class="mb-1 text-xs font-medium text-slate-600">可加做預防保健（資格由系統判斷）</div>
-              <div class="space-y-1 rounded-md border border-emerald-200 bg-emerald-50/50 px-3 py-2">
+              <div class="space-y-1 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2">
                 <UCheckbox
                   v-for="e in eligibleItems"
                   :key="e.itemCode"
@@ -547,7 +547,7 @@ function openIdentity(v: VisitView) {
         <div v-if="lastResult" class="self-start xl:col-start-1 xl:row-start-3 flex items-center gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
           <div class="text-center">
             <div class="text-xs text-emerald-700">看診號</div>
-            <div class="tabular text-4xl font-bold text-emerald-700">{{ lastResult.seqNo }}</div>
+            <div class="tabular text-4xl font-semibold text-emerald-700">{{ lastResult.seqNo }}</div>
           </div>
           <div class="text-sm text-slate-700">
             <div class="font-semibold">{{ lastResult.patientName }}（{{ lastResult.chartNo }}）</div>

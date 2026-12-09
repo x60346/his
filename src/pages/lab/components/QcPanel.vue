@@ -47,7 +47,7 @@ const dot = (z: number) => (Math.abs(z) > 3 ? 'fill-red-600' : Math.abs(z) > 2 ?
       <div v-if="a" class="min-w-0 space-y-3">
         <UCard :title="`${a.name} Levey-Jennings 圖`" :subtitle="`近 20 天・濃度 1 平均 ${a.levels[0].mean}（SD ${a.levels[0].sd}）、濃度 2 平均 ${a.levels[1].mean}（SD ${a.levels[1].sd}）${a.unit}`">
           <div class="overflow-x-auto">
-            <svg :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" class="block text-[10px]" role="img" :aria-label="`${a.name} 品管圖`">
+            <svg :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" class="block text-[11px]" role="img" :aria-label="`${a.name} 品管圖`">
               <template v-for="z in [3, 2, 1, 0, -1, -2, -3]" :key="z">
                 <line :x1="PADL" :x2="W - 8" :y1="y(z)" :y2="y(z)" :class="z === 0 ? 'stroke-slate-500' : Math.abs(z) === 3 ? 'stroke-red-300' : Math.abs(z) === 2 ? 'stroke-amber-300' : 'stroke-slate-200'" :stroke-dasharray="z === 0 ? '' : '4 3'" />
                 <text x="2" :y="y(z) + 3" class="fill-slate-500">{{ z === 0 ? '平均' : `${z > 0 ? '+' : ''}${z}SD` }}</text>

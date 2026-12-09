@@ -137,7 +137,7 @@ const dateText = computed(() => `${toRoc(todayStr.value)}（${weekdayLabel(today
     >
       <div class="flex h-14 items-center gap-2 px-4 text-white">
         <Hospital class="h-6 w-6 text-brand-400" />
-        <span class="font-bold tracking-wide">HIS 展示系統</span>
+        <span class="font-semibold tracking-wide">HIS 展示系統</span>
         <button class="ml-auto lg:hidden" aria-label="關閉選單" @click="mobileOpen = false"><X class="h-5 w-5" /></button>
       </div>
       <nav class="flex-1 space-y-4 overflow-y-auto px-2 py-3">
@@ -214,7 +214,7 @@ const dateText = computed(() => `${toRoc(todayStr.value)}（${weekdayLabel(today
     </div>
 
     <!-- 鎖定前倒數：只有點擊或按鍵算「還在用」，滑鼠滑過不算 -->
-    <div v-if="idle.warning.value" class="no-print fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-lg" role="alert">
+    <div v-if="idle.warning.value" class="no-print fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
       <Lock class="h-4 w-4 shrink-0" />
       <span>閒置過久，<b class="tabular">{{ idle.secondsLeft.value }}</b> 秒後鎖定畫面</span>
       <UButton size="sm" @click="idle.stayActive">繼續使用</UButton>

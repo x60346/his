@@ -37,7 +37,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="space-y-2 rounded-md border border-indigo-200 bg-indigo-50/50 p-3 text-sm">
+  <div class="space-y-2 rounded-md border border-indigo-200 bg-indigo-50 p-3 text-sm">
     <div class="flex items-center gap-2 font-semibold text-indigo-900"><FlaskConical class="h-4 w-4" />補開檢驗（加做，不用再抽血）</div>
     <ul v-if="addons.length" class="space-y-0.5 text-xs">
       <li v-for="p in addons" :key="p.procId" class="flex flex-wrap items-center gap-2">

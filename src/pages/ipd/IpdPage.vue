@@ -417,15 +417,15 @@ async function submitNote() {
           <span v-else class="ml-auto text-xs text-slate-600">{{ tabs.find((t) => t.key === x.tab)?.label ?? '' }}</span>
         </button>
       </div>
-      <div v-if="incomingConsults?.length" class="border-b border-rose-200 bg-rose-50 p-2">
-        <div class="px-1 pb-1 text-xs font-semibold text-rose-900">會診（待回覆 {{ pendingConsults }}<template v-if="incomingConsults.length > pendingConsults">・追蹤中 {{ incomingConsults.length - pendingConsults }}</template>）</div>
-        <button v-for="it in incomingConsults" :key="it.consult.id" class="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-rose-100" @click="answering = it">
+      <div v-if="incomingConsults?.length" class="border-b border-amber-200 bg-amber-50 p-2">
+        <div class="px-1 pb-1 text-xs font-semibold text-amber-900">會診（待回覆 {{ pendingConsults }}<template v-if="incomingConsults.length > pendingConsults">・追蹤中 {{ incomingConsults.length - pendingConsults }}</template>）</div>
+        <button v-for="it in incomingConsults" :key="it.consult.id" class="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-amber-100" @click="answering = it">
           <div class="flex items-center gap-2">
             <span class="tabular rounded bg-white px-1.5 text-xs font-medium text-slate-700">{{ it.summary.admission.bed?.bedNo }}</span>
             <span class="font-medium text-slate-800">{{ it.summary.admission.patientName }}</span>
             <UBadge v-if="it.consult.urgent" tone="red">急</UBadge>
             <span v-if="it.consult.status === 'answered'" class="ml-auto text-xs text-emerald-700">已回覆・可開醫囑</span>
-            <span v-else class="ml-auto text-xs text-rose-800">{{ it.consult.fromDeptName }}・{{ it.consult.waitingHours }} 小時</span>
+            <span v-else class="ml-auto text-xs text-amber-800">{{ it.consult.fromDeptName }}・{{ it.consult.waitingHours }} 小時</span>
           </div>
           <div class="truncate text-xs text-slate-600">{{ it.consult.question }}</div>
         </button>
@@ -574,7 +574,7 @@ async function submitNote() {
             <UButton size="sm" variant="ghost" @click="declining = x">不接受</UButton>
           </template>
         </UNotice>
-        <UNotice tone="violet" v-if="consultUnseen.length" class="mx-4 mt-3 flex flex-wrap items-center gap-2">
+        <UNotice tone="sky" v-if="consultUnseen.length" class="mx-4 mt-3 flex flex-wrap items-center gap-2">
           <span class="min-w-0 flex-[1_1_10rem]">會診醫師新開了 <b>{{ consultUnseen.length }}</b> 筆醫囑：{{ consultUnseen.map((o) => `${o.content}（${o.consultLabel?.replace('會診：', '')}）`).join('、') }}</span>
           <UButton size="sm" variant="secondary" :loading="ackConsult.pending.value" @click="adm && ackConsult.run(adm.id)">已閱</UButton>
         </UNotice>
@@ -585,7 +585,7 @@ async function submitNote() {
               <h3 class="mb-2 text-sm font-semibold text-slate-700">{{ sec.title }}</h3>
               <p v-if="!sec.list.length" class="text-sm text-slate-400">沒有{{ sec.title }}</p>
               <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200">
-                <li v-for="o in sec.list" :key="o.id" :class="['flex flex-wrap items-center gap-3 px-3 py-2 text-sm', o.status !== 'active' && 'bg-slate-50 text-slate-400', o.pendingQuery && 'border-l-4 border-l-amber-500 bg-amber-50/50']">
+                <li v-for="o in sec.list" :key="o.id" :class="['flex flex-wrap items-center gap-3 px-3 py-2 text-sm', o.status !== 'active' && 'bg-slate-50 text-slate-400', o.pendingQuery && 'border-l-4 border-l-amber-500 bg-amber-50']">
                   <UBadge :tone="o.status === 'active' ? categoryLabel[o.category].tone : 'gray'">{{ categoryLabel[o.category].label }}</UBadge>
                   <div class="min-w-[14rem] flex-1">
                     <div :class="['break-keep break-words font-medium', o.status === 'active' && 'text-slate-800', o.status === 'stopped' && 'line-through']">
@@ -681,7 +681,7 @@ async function submitNote() {
             <UTextarea v-model="dsForm.condition" label="出院時狀況" :rows="2" :error="saveDs.fieldErrors.value.condition" @keydown="phrase.onKey($event, (v) => (dsForm.condition = v))" />
             <UTextarea v-model="dsForm.followUp" label="出院後追蹤" :rows="2" placeholder="回診時間、居家注意事項、何時應立即回診" :error="saveDs.fieldErrors.value.followUp" @keydown="phrase.onKey($event, (v) => (dsForm.followUp = v))" />
             <!-- 出院用藥整合：居家用藥恢復或停用（簽署時每一項都要決定）；住院中在用沒帶回的、和出院帶藥重複的提醒 -->
-            <section v-if="recon && (recon.home.length || recon.inpatientOnly.length || recon.alerts.length)" class="space-y-2 rounded-md border border-sky-200 bg-sky-50/40 p-3 text-sm">
+            <section v-if="recon && (recon.home.length || recon.inpatientOnly.length || recon.alerts.length)" class="space-y-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm">
               <h4 class="font-semibold text-slate-700">出院用藥整合</h4>
               <ul v-if="recon.home.length" class="divide-y divide-sky-100 rounded border border-sky-100 bg-white">
                 <li v-for="x in recon.home" :key="x.id" class="flex flex-wrap items-center gap-2 px-2 py-1.5">
@@ -744,7 +744,7 @@ async function submitNote() {
             </dl>
             <dl v-else class="grid gap-1">
               <div v-for="[k, v] in [['S', n.subjective], ['O', n.objective], ['A', n.assessment], ['P', n.plan]]" :key="k" class="flex gap-2">
-                <dt class="w-4 font-bold text-brand-700">{{ k }}</dt><dd class="text-slate-700">{{ v || '—' }}</dd>
+                <dt class="w-4 font-semibold text-brand-700">{{ k }}</dt><dd class="text-slate-700">{{ v || '—' }}</dd>
               </div>
             </dl>
           </article>

@@ -140,7 +140,7 @@ const toggleSymptom = (s: string, on: boolean) => (symptoms.value = on ? [...new
           <p v-if="r.status === 'typing' || r.status === 'matching'" class="text-xs text-slate-500">血庫處理中（{{ r.rows.length }}／{{ r.units }} 袋已配好）。</p>
 
           <ul v-if="r.rows.length" class="space-y-1.5">
-            <li v-for="x in r.rows" :key="x.unit.id" :class="['rounded border px-3 py-2', x.state === 'stopped' ? 'border-red-300 bg-red-50/60' : x.state === 'transfusing' ? 'border-red-200 bg-red-50/30' : 'border-slate-200']">
+            <li v-for="x in r.rows" :key="x.unit.id" :class="['rounded border px-3 py-2', x.state === 'stopped' ? 'border-red-300 bg-red-50' : x.state === 'transfusing' ? 'border-red-200 bg-red-50' : 'border-slate-200']">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="tabular font-medium text-slate-800">{{ x.unit.unitNo }}</span>
                 <span class="text-slate-600">{{ x.unit.typeText }}・{{ x.unit.volume }} ml・效期 {{ x.unit.expiresOn }}</span>

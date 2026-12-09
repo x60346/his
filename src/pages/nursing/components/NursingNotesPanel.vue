@@ -72,10 +72,10 @@ async function respond(noteId: string) {
         </header>
         <dl class="grid gap-1">
           <div v-for="[k, v] in [['D', n.data], ['A', n.action]]" :key="k" class="flex gap-2">
-            <dt class="w-4 font-bold text-brand-700">{{ k }}</dt><dd class="text-slate-700">{{ v || '—' }}</dd>
+            <dt class="w-4 font-semibold text-brand-700">{{ k }}</dt><dd class="text-slate-700">{{ v || '—' }}</dd>
           </div>
           <div class="flex items-start gap-2">
-            <dt class="w-4 font-bold text-brand-700">R</dt>
+            <dt class="w-4 font-semibold text-brand-700">R</dt>
             <dd v-if="n.response" class="text-slate-700">
               {{ n.response }}<span v-if="n.respondedAt" class="tabular ml-2 text-xs text-slate-400">{{ n.respondedAt.slice(5).replace('-', '/') }} 補記</span>
             </dd>

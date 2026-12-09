@@ -176,7 +176,7 @@ async function submitEnd() {
         <UEmpty v-if="!active.length" compact title="急診目前沒有病人" class="bg-white" />
         <ul v-else class="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white text-sm">
           <li v-for="i in active" :key="i.visitId" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-            <span :class="['tabular inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold', LEVEL_CLASS[i.level]]" :title="i.levelLabel">{{ i.level }}</span>
+            <span :class="['tabular inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold', LEVEL_CLASS[i.level]]" :title="i.levelLabel">{{ i.level }}</span>
             <div class="min-w-0 flex-[1_1_10rem]">
               <div class="flex flex-wrap items-center gap-2">
                 <b class="text-slate-800">{{ i.patientName }}</b>
@@ -209,7 +209,7 @@ async function submitEnd() {
           <summary class="cursor-pointer text-slate-600">最近 24 小時已離開急診 {{ done.length }} 位</summary>
           <ul class="mt-2 divide-y divide-slate-100">
             <li v-for="i in done" :key="i.visitId" class="py-1 text-xs text-slate-600">
-              <span :class="['mr-1 inline-block w-5 rounded text-center font-bold', LEVEL_CLASS[i.level]]">{{ i.level }}</span>{{ i.arrivedAt.slice(5).replace('-', '/') }} {{ i.patientName }}・{{ i.complaint }}・{{ i.stageLabel }}<span v-if="i.dispositionText">（{{ i.dispositionText }}）</span>
+              <span :class="['mr-1 inline-block w-5 rounded text-center font-semibold', LEVEL_CLASS[i.level]]">{{ i.level }}</span>{{ i.arrivedAt.slice(5).replace('-', '/') }} {{ i.patientName }}・{{ i.complaint }}・{{ i.stageLabel }}<span v-if="i.dispositionText">（{{ i.dispositionText }}）</span>
               <!-- 已離開急診（收住院、離院）但急診開的檢驗還沒採檢或收件：仍要能印條碼、採檢、看報告，不然這筆檢驗沒人做、卻照樣計費 -->
               <template v-if="i.labs && (i.labs.toCollect || i.labs.toReceive || i.labs.fresh)">
                 <span class="ml-1 font-semibold text-amber-800">檢驗：{{ labText(i.labs) }}</span>

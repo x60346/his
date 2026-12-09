@@ -55,7 +55,7 @@ async function onDecline(note: string) {
             <span class="min-w-0 flex-[1_1_10rem]">建議 <b class="tabular">{{ md(a.targetDate) }}</b> 前後回診 {{ a.deptName }}{{ a.doctorName ? `（指定 ${a.doctorName}）` : '' }}：{{ a.reason }}</span>
             <span class="text-xs text-slate-500">{{ a.adviserName }} {{ md(a.at.slice(0, 10)) }} 建議</span>
           </div>
-          <p v-if="a.laterVisit" class="text-xs text-blue-800">病人之後在這一科已有掛號：{{ md(a.laterVisit.date) }} {{ a.laterVisit.doctorName }}（可能自己掛了）</p>
+          <p v-if="a.laterVisit" class="text-xs text-sky-800">病人之後在這一科已有掛號：{{ md(a.laterVisit.date) }} {{ a.laterVisit.doctorName }}（可能自己掛了）</p>
           <p v-if="a.bookedText" class="text-xs text-emerald-800">已掛：{{ a.bookedText }}</p>
           <p v-if="a.note" class="text-xs text-slate-600">說明：{{ a.note }}</p>
           <div v-if="a.status === 'pending'" class="flex flex-wrap items-center justify-end gap-1">

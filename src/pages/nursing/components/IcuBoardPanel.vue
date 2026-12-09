@@ -26,7 +26,7 @@ const bad = (r: { last?: { abnormal: string[] } }, k: string) => !!r.last?.abnor
       </div>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
         <template v-for="b in data" :key="b.bedId">
-          <button v-if="b.admissionId" type="button" :class="['rounded-md border p-3 text-left hover:bg-slate-50', b.late ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-white']" @click="emit('open', b.admissionId!, 'flowsheet')">
+          <button v-if="b.admissionId" type="button" :class="['rounded-md border p-3 text-left hover:bg-slate-50', b.late ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white']" @click="emit('open', b.admissionId!, 'flowsheet')">
             <div class="flex items-center gap-2">
               <span class="tabular rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">{{ b.bedNo }}</span>
               <span class="font-medium text-slate-800">{{ b.patientName }}</span>

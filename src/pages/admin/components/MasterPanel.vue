@@ -2,7 +2,7 @@
 // 主檔維護：藥品、醫令、診斷碼、預防保健項目。每種主檔只描述「欄位」，表格與對話框共用 MasterTable。
 // 停用規則在服務層：被引用的只能停用不能刪除；停用後不能開立，但舊病歷照常顯示。
 import { computed, ref } from 'vue'
-import { UTabs, type Column } from '@/components/ui'
+import { UBadge, UTabs, type Column } from '@/components/ui'
 import MasterTable, { type FieldDef } from './MasterTable.vue'
 import { masterApi, preventApi, ServiceError, DRUG_TIMINGS, matchesDrug, TIMING_LABEL, type DrugView, type ProcedureView } from '@/services'
 import { useUi } from '@/stores/ui'
@@ -162,7 +162,7 @@ const tabs = computed(() => [
         </div>
       </template>
       <template #cell-name="{ row }">
-        <span class="font-medium">{{ row.name }}</span><span v-if="row.highAlert" class="ml-1 text-xs text-violet-700">高警訊</span><span v-if="row.controlled" class="ml-1 text-xs text-rose-700">管制 {{ row.controlled }} 級</span><span v-if="row.restrictedAbx" class="ml-1 text-xs text-amber-700">管制性抗生素</span>
+        <span class="font-medium">{{ row.name }}</span><UBadge v-if="row.highAlert" tone="purple" class="ml-1">高警訊</UBadge><UBadge v-if="row.controlled" tone="red" class="ml-1">管制 {{ row.controlled }} 級</UBadge><span v-if="row.restrictedAbx" class="ml-1 text-xs text-amber-700">管制性抗生素</span>
         <div class="text-xs text-slate-500">{{ row.nameZh }}・{{ row.generic }}・{{ row.spec }}</div>
       </template>
     </MasterTable>

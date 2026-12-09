@@ -97,8 +97,8 @@ const groups = computed(() => [...new Set((rows.value ?? []).map((r) => r.group)
               </tr>
             </thead>
             <tbody v-for="g in groups" :key="g" class="divide-y divide-slate-100 border-t border-slate-200">
-              <tr><td :colspan="roles.length + 3" class="bg-slate-50/60 text-xs font-semibold text-slate-500">{{ g }}</td></tr>
-              <tr v-for="p in rows!.filter((x) => x.group === g)" :key="p.key" :class="p.changed && 'bg-amber-50/50'">
+              <tr><td :colspan="roles.length + 3" class="bg-slate-50 text-xs font-semibold text-slate-500">{{ g }}</td></tr>
+              <tr v-for="p in rows!.filter((x) => x.group === g)" :key="p.key" :class="p.changed && 'bg-amber-50'">
                 <td class="min-w-[12rem]">
                   <div class="flex items-center gap-1 font-medium text-slate-800">
                     <Lock v-if="p.fixed" class="h-3.5 w-3.5 text-slate-400" />{{ p.label }}

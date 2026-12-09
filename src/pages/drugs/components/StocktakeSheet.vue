@@ -135,7 +135,7 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
     <div v-if="s" class="print-area space-y-3">
       <header class="no-print flex flex-wrap items-start gap-2">
         <div class="min-w-0 flex-[1_1_10rem]">
-          <h2 class="tabular flex items-center gap-2 text-lg font-bold text-slate-800">{{ s.no }}<UBadge :tone="statusView[s.status].tone">{{ statusView[s.status].label }}</UBadge></h2>
+          <h2 class="tabular flex items-center gap-2 text-lg font-semibold text-slate-800">{{ s.no }}<UBadge :tone="statusView[s.status].tone">{{ statusView[s.status].label }}</UBadge></h2>
           <p class="text-xs text-slate-500">{{ s.locationName }}・{{ s.scopeText }}・{{ s.createdByName }} {{ s.createdAt.slice(5, 16).replace('-', '/') }} 建立</p>
           <p v-if="s.submittedByName" class="text-xs text-slate-500">{{ s.submittedByName }} {{ s.submittedAt!.slice(5, 16).replace('-', '/') }} 送出</p>
           <p v-if="s.reviewedByName" class="text-xs text-emerald-700">{{ s.reviewedByName }} {{ s.reviewedAt!.slice(5, 16).replace('-', '/') }} 覆核過帳</p>
@@ -150,14 +150,14 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
         <UButton v-if="s.status === 'counting' || s.status === 'submitted'" size="sm" variant="ghost" @click="openReason('cancel')">取消盤點</UButton>
       </header>
 
-      <UNotice v-if="s.status === 'counting'" tone="violet" class="no-print">
+      <UNotice v-if="s.status === 'counting'" tone="sky" class="no-print">
         盲盤：照架上實物填數量（沒有請填 0）。帳上數量在送出前不顯示；清點期間照常發藥，差異以每一批「填數量那一刻」的帳為準。
       </UNotice>
       <UNotice v-else-if="s.status === 'submitted' && s.reviewBlocked" class="no-print">{{ s.reviewBlocked }}</UNotice>
 
       <!-- 列印表頭 -->
       <header class="hidden border-b-2 border-slate-800 pb-2 print:block">
-        <h1 class="text-center text-lg font-bold">{{ HOSPITAL.name }}　藥品盤點清點表</h1>
+        <h1 class="text-center text-lg font-semibold">{{ HOSPITAL.name }}　藥品盤點清點表</h1>
         <div class="mt-1 flex justify-between text-xs">
           <span>{{ s.no }}・{{ s.locationName }}・{{ s.scopeText }}</span>
           <span>列印：{{ printedAt ? toRoc(printedAt.slice(0, 10)) + printedAt.slice(10) : '' }}・{{ auth.user?.name }}</span>
@@ -179,10 +179,10 @@ const diffText = (n?: number) => (n === undefined ? '' : n > 0 ? `+${n}` : Strin
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="l in s.lines" :key="l.id" :class="[(l.diff ?? 0) !== 0 && s.revealed && 'bg-amber-50/60']">
+            <tr v-for="l in s.lines" :key="l.id" :class="[(l.diff ?? 0) !== 0 && s.revealed && 'bg-amber-50']">
               <td>
                 <div class="font-medium text-slate-800">{{ l.drugName }}</div>
-                <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="!l.lotId">・<span class="text-violet-700">架上找到</span></template></div>
+                <div class="text-xs text-slate-500">{{ l.drugNameZh }}・{{ l.spec }}<template v-if="!l.lotId">・<span class="text-sky-700">架上找到</span></template></div>
               </td>
               <td>{{ l.lotNo }}</td>
               <td class="text-xs">{{ l.expiry }}</td>

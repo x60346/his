@@ -145,7 +145,7 @@ async function openStatement() {
           </thead>
           <tbody>
             <template v-for="g in grouped" :key="g.label">
-              <tr class="border-t border-slate-200 bg-slate-50/60"><td colspan="3" class="text-xs font-semibold text-slate-600">{{ g.label }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => !l.patientPay) ? sumOf(g.lines.filter((l) => !l.patientPay)).toLocaleString() : '' }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => l.patientPay) ? sumOf(g.lines.filter((l) => l.patientPay)).toLocaleString() : '' }}</td></tr>
+              <tr class="border-t border-slate-200 bg-slate-50"><td colspan="3" class="text-xs font-semibold text-slate-600">{{ g.label }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => !l.patientPay) ? sumOf(g.lines.filter((l) => !l.patientPay)).toLocaleString() : '' }}</td><td class="text-right text-xs text-slate-500">{{ g.lines.some((l) => l.patientPay) ? sumOf(g.lines.filter((l) => l.patientPay)).toLocaleString() : '' }}</td></tr>
               <tr v-for="(l, i) in g.lines" :key="i" class="border-t border-slate-100">
                 <td>{{ l.name }}</td>
                 <td class="text-right">{{ l.qty }}</td>
@@ -164,7 +164,7 @@ async function openStatement() {
         <p v-else-if="lines.length" class="mt-2 text-xs text-slate-500">此身分免部分負擔（或自費身分）。</p>
         <div class="mt-3 flex flex-wrap items-end justify-end gap-6 border-t border-slate-200 pt-2">
           <div class="text-right text-xs text-slate-500">健保申報 <span class="tabular font-medium text-slate-700">{{ nhi.toLocaleString() }}</span> 點</div>
-          <div class="text-right">{{ applied ? '自付合計' : '病人應付' }} <span :class="['tabular font-bold text-slate-900', applied ? 'text-lg' : 'text-2xl']">{{ money(total) }}</span></div>
+          <div class="text-right">{{ applied ? '自付合計' : '病人應付' }} <span :class="['tabular font-semibold text-slate-900', applied ? 'text-lg' : 'text-2xl']">{{ money(total) }}</span></div>
         </div>
         <div v-if="applied" class="tabular mt-1 flex flex-col items-end gap-0.5 text-sm">
           <span class="text-sky-800">扣抵期中繳款 −{{ applied.toLocaleString() }}</span>
@@ -220,7 +220,7 @@ async function openStatement() {
             <UInput v-model="received" label="實收" type="number" min="0" class="tabular text-right text-lg" :error="(change >= 0 && cashProblem) || pay.fieldErrors.value.received" />
             <div :class="['flex justify-between rounded-md px-3 py-2 text-sm', owe ? 'bg-amber-50 text-amber-900' : change < 0 ? 'bg-red-50 text-red-700' : cashProblem ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800']">
               <span>{{ owe ? '記為欠款' : change < 0 ? '尚差' : '找零' }}</span>
-              <span class="tabular text-lg font-bold">{{ money(owe ? Math.max(0, payDue - (received ?? 0)) : Math.abs(change)) }}</span>
+              <span class="tabular text-lg font-semibold">{{ money(owe ? Math.max(0, payDue - (received ?? 0)) : Math.abs(change)) }}</span>
             </div>
             <template v-if="change < 0 || owe">
               <UCheckbox v-model="owe" label="差額記為欠款" />

@@ -15,10 +15,10 @@ const repaidTotal = computed(() => (props.receipt.repayments ?? []).reduce((s, x
 <template>
   <div class="print-area relative mx-auto max-w-xl rounded-md border border-slate-300 bg-white p-6 text-slate-800">
     <div v-if="receipt.voided" class="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span class="rotate-[-18deg] rounded border-4 border-red-500 px-4 py-1 text-4xl font-bold text-red-500/70">作廢</span>
+      <span class="rotate-[-18deg] rounded border-4 border-red-500 px-4 py-1 text-4xl font-semibold text-red-500">作廢</span>
     </div>
     <header class="mb-4 border-b border-dashed border-slate-300 pb-3 text-center">
-      <div class="text-lg font-bold">{{ HOSPITAL.name }}　門診收據</div>
+      <div class="text-lg font-semibold">{{ HOSPITAL.name }}　門診收據</div>
       <div class="text-xs text-slate-500">本收據為展示用途，非正式收據</div>
     </header>
 
@@ -66,7 +66,7 @@ const repaidTotal = computed(() => (props.receipt.repayments ?? []).reduce((s, x
 
     <div v-if="receipt.pickupNo" class="mt-4 rounded border-2 border-brand-500 p-3 text-center">
       <div class="text-xs text-brand-700">請至門診藥局領藥・領藥號</div>
-      <div class="tabular text-3xl font-bold text-brand-700">{{ receipt.pickupNo }}</div>
+      <div class="tabular text-3xl font-semibold text-brand-700">{{ receipt.pickupNo }}</div>
     </div>
 
     <footer class="mt-4 flex justify-between border-t border-dashed border-slate-300 pt-2 text-xs text-slate-500">

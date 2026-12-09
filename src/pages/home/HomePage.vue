@@ -259,7 +259,7 @@ const deptMax = computed(() => Math.max(1, ...(s.value?.byDept ?? []).map((d) =>
           v-for="t in activeTodos"
           :key="t.label"
           :class="[
-            'group flex items-center gap-3 rounded-lg border bg-white p-4 text-left shadow-sm transition hover:shadow',
+            'group flex items-center gap-3 rounded-lg border bg-white p-4 text-left transition-colors hover:bg-slate-50',
             t.urgent && t.count > 0 ? 'border-red-200 hover:border-red-300' : 'border-slate-200 hover:border-brand-300',
           ]"
           @click="router.push({ name: t.route, query: t.query?.todo ? { ...t.query, label: t.label } : t.query })"

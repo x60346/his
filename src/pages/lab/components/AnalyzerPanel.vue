@@ -90,7 +90,7 @@ const ixHigh = (k: 'H' | 'I' | 'L', v: number) => v >= (k === 'H' ? HIL_LIMITS.H
               <span v-for="k in (['H', 'I', 'L'] as const)" :key="k" :class="['mr-2', ixHigh(k, h.indices[k]) && 'font-semibold text-red-700']">{{ { H: '溶血', I: '黃疸', L: '脂血' }[k] }} {{ k }} {{ h.indices[k] }}</span>
             </p>
             <UNotice v-if="h.blocked" tone="red" class="font-semibold" role="alert">嚴重溶血：鉀數值不可靠、附註也不能發，請「退件重抽」</UNotice>
-            <p v-else-if="h.qualityNote" class="text-xs text-cyan-900">附註發出時報告會寫：{{ h.qualityNote }}</p>
+            <p v-else-if="h.qualityNote" class="text-xs text-amber-800">附註發出時報告會寫：{{ h.qualityNote }}</p>
             <p v-if="h.holds.some((x) => !x.code)" class="text-xs text-red-800">{{ h.holds.filter((x) => !x.code).map((x) => x.text).join('；') }}</p>
             <p v-if="h.reruns.length" class="text-xs text-slate-500">重測前：{{ h.reruns.map((x) => Object.entries(x.values).map(([k, v]) => `${k} ${v}`).join('、')).join(' → ') }}</p>
             <div class="flex justify-end gap-2">

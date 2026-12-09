@@ -311,7 +311,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
             <li
               v-for="m in board.mar"
               :key="m.id"
-              :class="['flex flex-wrap items-center gap-3 px-3 py-2 text-sm', urgencyOf(m) === 'overdue' && 'bg-red-50/60', m.status !== 'pending' && 'text-slate-500']"
+              :class="['flex flex-wrap items-center gap-3 px-3 py-2 text-sm', urgencyOf(m) === 'overdue' && 'bg-red-50', m.status !== 'pending' && 'text-slate-500']"
             >
               <span :class="['tabular w-12 text-base font-semibold', urgencyOf(m) === 'overdue' ? 'text-red-700' : 'text-slate-700']">{{ m.scheduledAt.slice(11) }}<span v-if="m.timingShort" class="block text-[11px] font-normal text-amber-700" title="依服用時機對齊病房用餐時間">{{ m.timingShort }}</span></span>
               <div class="min-w-[12rem] flex-1">
@@ -349,7 +349,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
                 <div class="tabular w-40 text-right text-xs">
                   {{ m.executedAt?.slice(11) }}<span v-if="m.recordedAt" class="text-amber-700">（{{ m.recordedAt.slice(11) }} 補登）</span>・{{ m.nurseName }}
                   <div v-if="m.scan" :class="m.scan.mode === 'scanned' ? 'text-emerald-700' : 'text-amber-700'">{{ scanLabel(m.scan) }}</div>
-                  <div v-if="m.residual" class="text-violet-700">殘餘 {{ m.residual.qty }} {{ m.unit }} 銷毀・見證 {{ m.residualWitnessName }}</div>
+                  <div v-if="m.residual" class="text-slate-600">殘餘 {{ m.residual.qty }} {{ m.unit }} 銷毀・見證 {{ m.residualWitnessName }}</div>
                 </div>
                 <UButton v-if="m.correction" size="sm" variant="ghost" :icon="PenLine" :title="m.correction.to.length ? '更正這筆給藥紀錄' : m.correction.why" @click="openCorrect(m)">更正</UButton>
               </template>
@@ -382,7 +382,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
         <section v-if="date === todayStr">
           <h3 class="mb-2 text-sm font-semibold text-slate-700">待執行臨時醫囑</h3>
           <p v-if="!board.stat.length" class="text-sm text-slate-400">沒有待執行的臨時醫囑</p>
-          <ul v-else class="divide-y divide-slate-100 rounded-md border border-amber-200 bg-amber-50/40">
+          <ul v-else class="divide-y divide-slate-100 rounded-md border border-amber-200 bg-amber-50">
             <li v-for="o in board.stat" :key="o.id" class="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
               <div class="min-w-[12rem] flex-1">
                 <div class="break-keep break-words font-medium text-slate-800">{{ o.content }}</div>
@@ -408,7 +408,7 @@ async function fastDone(opts: { fasting?: boolean; note?: string }) {
     <UDialog v-model="backdateOpen" title="補登給藥時間" size="sm" @submit="submitBackdate">
       <div v-if="backdateFor" class="space-y-3 text-sm">
         <div class="rounded-md bg-slate-50 px-3 py-2">
-          <div class="font-medium text-slate-800">{{ backdateFor.content }}<span v-if="backdateFor.highAlert" class="ml-1 text-violet-700">（高警訊）</span></div>
+          <div class="font-medium text-slate-800">{{ backdateFor.content }}<UBadge v-if="backdateFor.highAlert" tone="purple" class="ml-1">高警訊</UBadge></div>
           <div class="tabular text-xs text-slate-500">預定 {{ backdateFor.scheduledAt.slice(5).replace('-', '/') }}・{{ dose(backdateFor) }}</div>
         </div>
         <UInput v-model="givenAtInput" type="datetime-local" label="實際給藥時間" required :error="backdateProblem ?? exec.fieldErrors.value.givenAt" :hint="`最多往前 ${MAR_BACKDATE_MAX_MIN / 60} 小時；登打的時間也會一併記錄`" />

@@ -108,7 +108,7 @@ async function confirmVoid(reason: string) {
           <span class="ml-auto text-xs text-slate-500">{{ scale === 'fall' ? `≥${ov?.settings.fallHigh} 高風險、≥${ov?.settings.fallModerate} 中度` : `≤${ov?.settings.pressureHigh} 高風險、≤${ov?.settings.pressureModerate} 中度（越低越危險）` }}</span>
         </div>
         <p v-if="save.fieldErrors.value.answers" class="text-xs text-red-600">{{ save.fieldErrors.value.answers }}</p>
-        <section v-if="liveLevel === 'high' || measures.length" class="rounded-md border border-red-200 bg-red-50/40 px-3 py-2">
+        <section v-if="liveLevel === 'high' || measures.length" class="rounded-md border border-red-200 bg-red-50 px-3 py-2">
           <div class="mb-1 font-medium text-red-800">已採取的預防措施<span v-if="liveLevel === 'high'">（高風險至少勾一項）</span></div>
           <div class="flex flex-wrap gap-x-4 gap-y-1">
             <UCheckbox v-for="m in RISK_MEASURES[scale]" :key="m.key" :model-value="measures.includes(m.key)" :label="m.label" @update:model-value="(v) => toggleMeasure(m.key, v)" />

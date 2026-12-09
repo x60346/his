@@ -495,14 +495,14 @@ const lastOpen = ref(true)
       </div>
       <!-- 「載入中」與「沒有資料」要分開：載入中就顯示沒病人，會讓醫師誤判 -->
       <!-- 門診會診：待我回覆（別科請本科看）、我申請的已回覆（看過按已閱） -->
-      <div v-if="opdIncoming?.length" class="border-b border-rose-200 bg-rose-50 p-2">
-        <div class="px-1 pb-1 text-xs font-semibold text-rose-900">待回覆門診會診（{{ opdIncoming.length }}）</div>
-        <button v-for="it in opdIncoming" :key="it.consult.id" class="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-rose-100" @click="answeringOpd = it">
+      <div v-if="opdIncoming?.length" class="border-b border-amber-200 bg-amber-50 p-2">
+        <div class="px-1 pb-1 text-xs font-semibold text-amber-900">待回覆門診會診（{{ opdIncoming.length }}）</div>
+        <button v-for="it in opdIncoming" :key="it.consult.id" class="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-amber-100" @click="answeringOpd = it">
           <div class="flex items-center gap-2">
             <span class="font-medium text-slate-800">{{ it.summary.patientName }}</span>
             <UBadge v-if="it.consult.urgent" tone="red">急</UBadge>
             <UBadge v-if="it.overdue" tone="yellow">逾期</UBadge>
-            <span class="ml-auto text-xs text-rose-800">{{ it.consult.fromDeptName }}</span>
+            <span class="ml-auto text-xs text-amber-800">{{ it.consult.fromDeptName }}</span>
           </div>
           <div class="truncate text-xs text-slate-600">{{ it.consult.question }}</div>
         </button>
@@ -519,8 +519,8 @@ const lastOpen = ref(true)
           <div class="text-xs text-slate-700">建議：{{ c.recommendation }}<UBadge v-if="c.suggestVisit" tone="blue" class="ml-1">建議掛{{ c.toDeptName }}門診</UBadge></div>
         </div>
       </div>
-      <div v-if="pendingReplies?.length" class="border-b border-cyan-200 bg-cyan-50 p-2">
-        <div class="px-1 pb-1 text-xs font-semibold text-cyan-900">轉診待回覆（{{ pendingReplies.length }}）</div>
+      <div v-if="pendingReplies?.length" class="border-b border-sky-200 bg-sky-50 p-2">
+        <div class="px-1 pb-1 text-xs font-semibold text-sky-900">轉診待回覆（{{ pendingReplies.length }}）</div>
         <div v-for="r in pendingReplies" :key="r.visitId" class="flex items-center gap-2 rounded px-2 py-1 text-sm">
           <span class="min-w-0 flex-1 truncate">{{ r.patientName }}<span class="text-xs text-slate-500">・{{ r.date.slice(5).replace('-', '/') }}・{{ r.fromHospital }}</span></span>
           <UButton size="sm" variant="secondary" @click="(replyVisitId = r.visitId), (replyOpen = true)">回覆</UButton>
@@ -533,7 +533,7 @@ const lastOpen = ref(true)
             :class="['list-row flex items-center gap-3', v.id === visitId && 'list-row-active']"
             @click="selectVisit(v)"
           >
-            <span :class="['tabular w-8 text-center text-lg font-bold', v.status === 'registered' ? 'text-brand-600' : 'text-slate-400']">{{ v.seqNo }}</span>
+            <span :class="['tabular w-8 text-center text-lg font-semibold', v.status === 'registered' ? 'text-brand-600' : 'text-slate-400']">{{ v.seqNo }}</span>
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium text-slate-800">{{ v.patientName }}</span>
               <span class="block text-xs text-slate-500">{{ periodLabel[v.period] }}・{{ v.gender === 'M' ? '男' : '女' }} {{ ageText(v.birthDate) }}<template v-if="v.firstVisit">・初診</template><template v-if="v.er">・<b :class="v.er.level <= 2 ? 'text-red-700' : 'text-amber-700'">檢傷 {{ v.er.level }} 級</b>・{{ v.er.complaint }}</template></span>
@@ -561,9 +561,7 @@ const lastOpen = ref(true)
         <template v-if="preventStatus?.length">
           <template v-for="s in preventStatus" :key="s.item.code">
             <UBadge v-if="s.done" tone="green">✓ {{ s.item.name }}（{{ s.result }}）</UBadge>
-            <button v-else type="button" class="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-emerald-700" @click="openPrevent(s.item)">
-              <ShieldCheck class="h-3.5 w-3.5" />{{ s.item.name }}・登錄
-            </button>
+            <UButton v-else variant="success" size="xs" :icon="ShieldCheck" @click="openPrevent(s.item)">{{ s.item.name }}・登錄</UButton>
           </template>
         </template>
         <UBadge v-else-if="visit.preventItems.length" tone="green">預防保健：{{ preventNames }}</UBadge>
@@ -646,7 +644,7 @@ const lastOpen = ref(true)
       <UCard v-if="visit.status !== 'registered' || history?.length" :padded="false">
         <div class="px-4 pt-1"><UTabs v-model="tab" :tabs="visit.status === 'registered' ? tabs.filter((t) => t.key !== 'visit') : tabs" /></div>
         <!-- 段落捷徑：固定在上方，點一下捲到該段 -->
-        <div v-if="tab === 'visit' && visit.status !== 'registered'" class="sticky top-0 z-[5] flex gap-1.5 border-b border-slate-100 bg-white/95 px-4 py-1.5 backdrop-blur">
+        <div v-if="tab === 'visit' && visit.status !== 'registered'" class="sticky top-0 z-[5] flex gap-1.5 border-b border-slate-100 bg-white px-4 py-1.5">
           <button v-for="s in sectionLinks" :key="s.key" type="button" class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs text-slate-600 hover:border-brand-300 hover:text-brand-700" @click="goSection(s.key)">
             {{ s.label }}<span v-if="s.count !== undefined" class="tabular ml-1 font-medium text-slate-800">{{ s.count }}</span>
           </button>
@@ -711,9 +709,9 @@ const lastOpen = ref(true)
               <div class="mb-2 flex flex-wrap items-center gap-2">
                 <h3 class="text-sm font-semibold text-slate-700">藥品</h3>
                 <!-- 第一～三級管制藥：完成看診時檢查醫師執照、病人身分證號與地址（服務層），完成後印專用處方箋 -->
-                <span v-if="specialRx.length" class="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800">
+                <UBadge v-if="specialRx.length" tone="purple" wrap>
                   {{ specialRx.map((d) => `${d!.name}（${CONTROLLED_LEVEL_LABEL[d!.controlled!]}）`).join('、') }}：需專用處方箋
-                </span>
+                </UBadge>
                 <UButton v-if="specialRx.length && encounter?.status === 'completed'" size="sm" variant="secondary" @click="openSpecialRx(encounter.id)">專用處方箋</UButton>
               </div>
               <OpdPreAuthBar class="mb-2" :encounter-id="encounter?.id" :medications="draft.medications" :editable="editable" />
@@ -742,7 +740,7 @@ const lastOpen = ref(true)
       </UCard>
 
       <!-- 操作列：固定在畫面底部 -->
-      <div v-if="editable" class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+      <div v-if="editable" class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3">
         <span v-if="dirty" class="text-xs font-medium text-amber-700">● 有未儲存的修改</span>
         <span v-else class="text-xs text-slate-400">已儲存</span>
         <div class="ml-auto flex flex-wrap justify-end gap-2">

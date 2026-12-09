@@ -18,15 +18,15 @@ const props = withDefaults(
 )
 
 const variants = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
-  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm',
-  danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700',
+  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
   ghost: 'text-slate-600 hover:bg-slate-100',
   // 刪除、作廢這類不可逆的次要操作
   'danger-ghost': 'text-red-700 hover:bg-red-50',
 }
-const ACTIVE = 'bg-white text-brand-700 border border-brand-500 ring-1 ring-brand-500 shadow-sm'
+const ACTIVE = 'bg-white text-brand-700 border border-brand-500 ring-1 ring-brand-500'
 // xs：表單旁的快速帶入小鈕（例：「現在」「同上次」）
 const sizes = { xs: 'h-6 px-1.5 text-xs gap-1', sm: 'h-7 px-2.5 text-xs gap-1', md: 'h-9 px-3.5 text-sm gap-1.5' }
 </script>

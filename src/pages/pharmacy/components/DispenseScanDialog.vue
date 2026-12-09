@@ -80,7 +80,7 @@ const SKIPS: ScanSkipReason[] = ['barcode', 'scanner', 'emergency']
       <template v-if="!skipping">
         <form @submit.prevent="scan">
           <UInput ref="input" v-model="code" label="掃描藥品條碼" placeholder="掃描或輸入條碼，按 Enter" autocomplete="off" />
-          <p v-if="res" :class="['mt-1 flex items-start gap-1.5', res.ok ? 'text-emerald-700' : 'text-base font-bold text-red-700']" :role="res.ok ? 'status' : 'alert'">
+          <p v-if="res" :class="['mt-1 flex items-start gap-1.5', res.ok ? 'text-emerald-700' : 'text-base font-semibold text-red-700']" :role="res.ok ? 'status' : 'alert'">
             <component :is="res.ok ? CheckCircle2 : XCircle" class="mt-0.5 h-4 w-4 shrink-0" />{{ res.message }}
           </p>
         </form>

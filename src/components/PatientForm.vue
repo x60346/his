@@ -72,7 +72,7 @@ function toggle(list: string[], v: string, on: boolean) {
 
     <div class="col-span-2 md:col-span-4">
       <div class="mb-1 text-xs font-medium text-slate-600">藥物過敏</div>
-      <div class="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-slate-200 px-3 py-2" :class="form.allergies.length ? 'border-red-200 bg-red-50/40' : ''">
+      <div class="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-slate-200 px-3 py-2" :class="form.allergies.length ? 'border-red-200 bg-red-50' : ''">
         <UCheckbox v-for="a in allergyOptions" :key="a" :model-value="form.allergies.includes(a)" :label="a" @update:model-value="(v) => toggle(form.allergies, a, v)" />
       </div>
     </div>

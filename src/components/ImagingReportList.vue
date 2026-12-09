@@ -29,7 +29,7 @@ const when = (s: string) => s.slice(5, 16).replace('-', '/')
       </section>
       <section class="space-y-2">
         <h4 v-if="data.reports.length" class="text-xs font-semibold text-slate-500">報告（新的在前）</h4>
-        <article v-for="r in data.reports" :key="r.id" :class="['rounded-md border px-3 py-2 text-sm', r.needsAck ? 'border-red-300 bg-red-50/40' : 'border-slate-200']">
+        <article v-for="r in data.reports" :key="r.id" :class="['rounded-md border px-3 py-2 text-sm', r.needsAck ? 'border-red-300 bg-red-50' : 'border-slate-200']">
           <header class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-slate-800">{{ r.procName }}</span>
             <span class="tabular text-xs text-slate-500">{{ r.no }}・{{ when(r.reportedAt) }}・{{ r.er ? '急診' : r.source === 'ipd' ? '住院' : '門診' }}・判讀 {{ r.readerName }}</span>

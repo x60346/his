@@ -64,7 +64,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
     <div class="flex flex-wrap items-stretch gap-3 rounded-md border border-slate-200 bg-white p-3 text-sm">
       <div class="flex min-w-[9rem] flex-col items-center justify-center rounded bg-slate-800 px-4 py-2 text-white">
         <span class="text-xs text-slate-300">{{ data.queue.myWindow ? `${data.queue.myWindow} 號窗口叫號` : '目前叫號' }}</span>
-        <span class="tabular text-3xl font-bold">{{ data.queue.current ? data.queue.current.no : '—' }}</span>
+        <span class="tabular text-3xl font-semibold">{{ data.queue.current ? data.queue.current.no : '—' }}</span>
         <span v-if="data.queue.current" class="text-xs">{{ data.queue.current.patientName }}・第 {{ data.queue.current.calls }} 次</span>
       </div>
       <div class="flex min-w-[14rem] flex-1 flex-col gap-2">
@@ -83,7 +83,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
         </div>
         <p v-if="data.queue.current" class="text-xs text-slate-500">病人來了就在下方按「印條碼」開始採檢；叫了 {{ data.queue.maxCalls }} 次沒來請過號</p>
         <p v-if="data.queue.waiting.length" class="flex flex-wrap items-center gap-1 text-xs text-slate-600">接下來：
-          <span v-for="w in data.queue.waiting" :key="w.no" :class="['rounded px-1', w.priorityLabel ? 'bg-violet-100 text-violet-800' : w.drop ? 'bg-amber-100 text-amber-800' : 'bg-slate-100']">{{ w.no }} 號{{ w.drop ? '（交檢體）' : '' }}{{ w.priorityLabel ? `（優先・${w.priorityLabel}）` : '' }}{{ w.returned ? '（過號回來）' : '' }}</span>
+          <UBadge v-for="w in data.queue.waiting" :key="w.no" :tone="w.priorityLabel ? 'purple' : w.drop ? 'yellow' : 'gray'">{{ w.no }} 號{{ w.drop ? '（交檢體）' : '' }}{{ w.priorityLabel ? `（優先・${w.priorityLabel}）` : '' }}{{ w.returned ? '（過號回來）' : '' }}</UBadge>
         </p>
         <p v-if="data.queue.waiting.some((w) => w.priorityLabel)" class="text-xs text-slate-400">優先排在一般前面；連續叫兩位優先後輪一位一般</p>
         <p v-if="data.queue.waiting.some((w) => w.drop)" class="text-xs text-slate-400">{{ data.queue.dropOpen ? '只交檢體（尿液、痰液）的走 3 號檢體窗口；抽血窗口抽血的叫完才幫忙叫' : '3 號檢體窗口沒開：交檢體的和抽血的排同一條' }}</p>
@@ -121,7 +121,7 @@ const finished = computed(() => data.value?.checkedIn.filter((p) => !open.value.
           <ul v-else class="divide-y divide-slate-100 rounded border border-slate-200">
             <li v-for="p in open" :key="p.patientId" class="space-y-1 px-3 py-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="tabular rounded bg-slate-800 px-1.5 text-xs font-bold text-white">{{ p.checkin?.no }} 號</span>
+                <span class="tabular rounded bg-slate-800 px-1.5 text-xs font-semibold text-white">{{ p.checkin?.no }} 號</span>
                 <b>{{ p.patientName }}</b><span class="text-xs text-slate-500">{{ p.chartNo }}・報到 {{ p.checkin?.at.slice(11) }}</span>
                 <UBadge v-if="p.queue" :tone="QTONE[p.queue]">{{ p.queueLabel }}</UBadge>
                 <UBadge v-if="p.laneLabel" tone="yellow">{{ p.laneLabel }}</UBadge>

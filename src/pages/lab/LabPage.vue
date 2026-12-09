@@ -105,7 +105,7 @@ function onCultureDone() {
 }
 const editable = computed(() => (!!item.value && !blocked(item.value)) || correcting.value)
 
-const flagTone = (f: string, critical?: boolean) => (critical ? 'text-red-700 font-bold' : f ? 'text-amber-800 font-semibold' : 'text-slate-800')
+const flagTone = (f: string, critical?: boolean) => (critical ? 'text-red-700 font-semibold' : f ? 'text-amber-800 font-semibold' : 'text-slate-800')
 const whenText = (s: string) => s.slice(5, 16).replace('-', '/')
 </script>
 

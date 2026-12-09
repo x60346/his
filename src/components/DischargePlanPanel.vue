@@ -143,7 +143,7 @@ async function submitFollow() {
     <UDialog v-model="scOpen" title="出院準備篩選" @submit="submitScreen">
       <div class="space-y-2 text-sm">
         <UCheckbox v-for="c in PLAN_CRITERIA" :key="c.key" :model-value="picked.includes(c.key) || (c.auto && v?.auto.includes(c.key))" :disabled="c.auto" :label="`${c.label}${c.auto ? '（系統判斷）' : ''}`" @update:model-value="(on: boolean) => (picked = toggle(picked, c.key, on))" />
-        <p :class="['rounded px-2 py-1', liveEnrolled ? 'bg-violet-50 text-violet-800' : 'bg-slate-50 text-slate-600']">{{ liveEnrolled ? `符合 ${PLAN_ENROLL_FROM} 項以上：收案` : '不收案' }}</p>
+        <p :class="['rounded px-2 py-1', liveEnrolled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50 text-slate-600']">{{ liveEnrolled ? `符合 ${PLAN_ENROLL_FROM} 項以上：收案` : '不收案' }}</p>
       </div>
       <template #footer>
         <UButton variant="secondary" @click="scOpen = false">取消</UButton>
@@ -207,8 +207,8 @@ async function submitFollow() {
       <div v-if="printing && p" class="print-area">
         <article class="border-2 border-slate-800 p-6 text-sm leading-relaxed text-slate-900">
           <header class="border-b-2 border-slate-800 pb-2 text-center">
-            <div class="text-lg font-bold">{{ HOSPITAL.name }}</div>
-            <div class="text-2xl font-bold tracking-[0.3em]">出院準備轉介單</div>
+            <div class="text-lg font-semibold">{{ HOSPITAL.name }}</div>
+            <div class="text-2xl font-semibold tracking-[0.3em]">出院準備轉介單</div>
           </header>
           <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
             <dt class="text-slate-600">病人</dt><dd class="font-semibold">{{ v!.patient.name }}（{{ v!.patient.gender }}，{{ v!.patient.age }} 歲）病歷號 {{ v!.patient.chartNo }}・住院號 {{ v!.patient.admitNo }}</dd>

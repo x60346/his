@@ -64,13 +64,13 @@ const tip = computed(() => {
     <svg :width="width" :height="height" class="block select-none" role="img" :aria-label="title" @mouseleave="hover = null">
       <g v-for="t in ticks" :key="t">
         <line :x1="pad.left" :x2="pad.left + plotW" :y1="sy(t)" :y2="sy(t)" :class="t === 0 ? 'stroke-slate-300' : 'stroke-slate-100'" />
-        <text :x="pad.left - 6" :y="sy(t) + 3" text-anchor="end" class="fill-slate-400 text-[10px] tabular">{{ t }}</text>
+        <text :x="pad.left - 6" :y="sy(t) + 3" text-anchor="end" class="fill-slate-400 text-[11px] tabular">{{ t }}</text>
       </g>
       <g v-for="(d, i) in data" :key="d.label">
         <path :d="barPath(i, d.value)" :class="hover === i ? 'fill-brand-700' : 'fill-brand-600'" />
         <!-- 命中區比長條大，整欄都可以觸發提示 -->
         <rect :x="pad.left + slot * i" :y="pad.top" :width="slot" :height="plotH" fill="transparent" @mouseenter="hover = i" />
-        <text :x="pad.left + slot * i + slot / 2" :y="height - 8" text-anchor="middle" class="fill-slate-400 text-[10px]">{{ d.label }}</text>
+        <text :x="pad.left + slot * i + slot / 2" :y="height - 8" text-anchor="middle" class="fill-slate-400 text-[11px]">{{ d.label }}</text>
         <text v-if="valueLabels === 'last' ? i === data.length - 1 : d.value > 0" :x="pad.left + slot * i + slot / 2" :y="sy(d.value) - 5" text-anchor="middle" class="fill-slate-700 text-[11px] font-medium tabular">
           {{ d.value }}
         </text>
@@ -78,7 +78,7 @@ const tip = computed(() => {
     </svg>
     <div
       v-if="tip"
-      class="pointer-events-none absolute top-6 z-10 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-md"
+      class="pointer-events-none absolute top-6 z-10 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
       :style="tip.flip ? { right: `${width - tip.left + 8}px` } : { left: `${tip.left + 8}px` }"
     >
       <div class="text-slate-500">{{ tip.d.title ?? tip.d.label }}</div>
