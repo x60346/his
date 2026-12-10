@@ -24,7 +24,7 @@ watch([model, () => props.tabs.map((t) => `${t.key}:${t.label}:${t.count ?? ""}`
 </script>
 
 <template>
-  <div ref="bar" class="relative flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist">
+  <div ref="bar" class="relative flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 [scrollbar-width:thin]" role="tablist">
     <button
       v-for="t in tabs"
       :key="t.key"

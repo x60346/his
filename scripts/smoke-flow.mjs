@@ -4464,8 +4464,8 @@ try {
       return B.summarize(rule ? B.applyDiscount(base, rule) : base)
     }
     const candidates = db().dispenses.filter((d) => d.status === 'dispensed' && d.txnIds?.length && d.dispensedAt.slice(0, 10) < T && encOf(d).medications.length >= 2 && encOf(d).medications.every((m) => !counting(m.drugId)) && chargeOf(d))
-    // 退掉第一項會讓應付變少的（藥品部分負擔降一級）、沒有欠款
-    const d1 = candidates.find((d) => !chargeOf(d).owed && chargeOf(d).patientTotal > totalAfter(d, { 0: encOf(d).medications[0].qty }).patientTotal)
+    // 退掉第一項會讓應付變少的（藥品部分負擔降一級）、沒有欠款；第一項至少 2 個（下面先退一部分、留 1 個）
+    const d1 = candidates.find((d) => encOf(d).medications[0].qty >= 2 && !chargeOf(d).owed && chargeOf(d).patientTotal > totalAfter(d, { 0: encOf(d).medications[0].qty }).patientTotal)
     ok(!!d1, '種子有一張以前發的藥、退掉一項應付會變少的調劑單')
     const m0 = encOf(d1).medications[0]
     const tx0 = db().stockTxns.find((x) => x.id === d1.txnIds[0])

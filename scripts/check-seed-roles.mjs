@@ -133,6 +133,22 @@ function commonSense(db, now) {
     if (v.height && Math.abs(v.height - (77 + 6 * a)) > 20) out.push(['小孩身高跟年齡差太多', `${p.name} ${a} 歲 ${v.height} cm`])
     if (v.weight && Math.abs(v.weight - (8 + 2 * a)) > 8) out.push(['小孩體重跟年齡差太多', `${p.name} ${a} 歲 ${v.weight} kg`])
   }
+  // Penicillin 過敏的病人門診拿到 Cephalexin（和 Ampicillin 側鏈相同）
+  for (const e of db.encounters) {
+    const p = P.get(e.patientId)
+    // 過敏是之後藥物不良反應才加的：在那之前開的不算
+    const found = (db.adrReports ?? []).find((r) => r.patientId === e.patientId && r.assessment?.allergyAdded === 'Penicillin')?.onsetAt
+    if (found && e.date < found.slice(0, 10)) continue
+    if (p?.allergies?.includes('Penicillin') && (e.medications ?? []).some((m) => m.drugId === 'M005')) out.push(['Penicillin 過敏卻開 Cephalexin', `${p.name} ${e.date}`])
+  }
+  // 急診檢傷：小孩血壓比成人低（12 歲以下收縮壓超過 115、舒張壓超過 75 就是高血壓了）
+  for (const v of db.visits) {
+    const p = P.get(v.patientId)
+    const t = v.er?.vitals
+    if (!p || !t) continue
+    const a = Number(v.date.slice(0, 4)) - Number(p.birthDate.slice(0, 4))
+    if (a < 12 && (t.sbp > 115 || t.dbp > 75)) out.push(['小孩急診血壓是成人數值', `${p.name} ${a} 歲 ${v.date} BP ${t.sbp}/${t.dbp}`])
+  }
   for (const r of rows) {
     if (!r.p) continue
     const a = age(r.p)
