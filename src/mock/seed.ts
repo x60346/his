@@ -424,6 +424,15 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     return v
   }
 
+  /**
+   * 小孩的身高體重跟著年齡（約 77＋6×歲 公分、8＋2×歲 公斤），以前在 80–130 公分、10–30 公斤亂抽，會有 2 歲 130 公分。
+   * 照樣抽同樣的亂數（h、w），只換算成那個年齡上下約 5%／10% 的範圍，後面的資料不位移
+   */
+  const kidVitals = (age: number, h: number, w: number, temp: number, pulse: number, spo2: number) => ({
+    height: Math.round((77 + 6 * age) * (0.95 + ((h - 80) / 50) * 0.1)),
+    weight: Math.round((8 + 2 * age) * (0.9 + ((w - 10) / 20) * 0.2)),
+    temp, pulse, spo2,
+  })
   const makeEncounter = (v: Visit, sc: Scenario, flow?: Pick<Flow, 'call' | 'done'>): Encounter => {
     const completed = !!flow
     const pt = patients.find((p) => p.id === v.patientId)!
@@ -431,8 +440,12 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const conflicts = new Set(checkAllergies(pt.allergies, sc.meds.map(([id]) => drugMap.get(id)!)).map((w) => w.drugId))
     const safeMeds = sc.meds.filter(([id]) => !conflicts.has(id))
     if (conflicts.size && !safeMeds.some(([id]) => id === 'M001')) safeMeds.push(['M001', 1, 'TID', sc.meds[0][3]])
-    const meds: MedicationOrder[] = safeMeds.map(([drugId, dose, freq, days, timing]) => {
+    // 小孩照年齡減量（成人錠剝半或剝四分之一）：6 歲以下 1/4 顆（乙醯胺酚 125 mg、Cetirizine 2.5 mg），6–11 歲半顆
+    const age = ageAt(pt, v.date)
+    const childDose = (dose: number) => (age >= 12 ? dose : Math.min(dose, age < 6 ? 0.25 : 0.5))
+    const meds: MedicationOrder[] = safeMeds.map(([drugId, dose0, freq, days, timing]) => {
       const d = drugMap.get(drugId)!
+      const dose = childDose(dose0)
       return { drugId, dose, freq, route: d.defaultRoute, days, qty: autoQty(d, dose, freqTimes(freq), days) ?? 1, selfPay: false, ...(timing ? { timing } : {}) }
     })
     const procs: ProcedureOrder[] = (sc.procs ?? []).map((procId) => ({ procId, qty: 1, selfPay: false }))
@@ -446,7 +459,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       subjective: sc.s, objective: sc.o, assessment: sc.a, plan: sc.p,
       vitals: adult
         ? { height: int(150, 180), weight: int(48, 88), temp: 36 + int(2, 9) / 10, pulse: int(64, 96), sbp: int(112, 148), dbp: int(68, 92), spo2: int(95, 99) }
-        : { height: int(80, 130), weight: int(10, 30), temp: 37 + int(0, 15) / 10, pulse: int(90, 120), spo2: int(96, 99) },
+        : kidVitals(age, int(80, 130), int(10, 30), 37 + int(0, 15) / 10, int(90, 120), int(96, 99)),
       diagnoses: sc.icd.map((code, i) => ({ icd: code, name: codes.icdCodes.find((c) => c.code === code)?.name ?? code, primary: i === 0 })),
       medications: meds, procedures: procs,
       refillTimes: sc.caseType === '04' ? 2 : 0, admissionRequested: false,

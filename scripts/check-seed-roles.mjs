@@ -116,6 +116,23 @@ function commonSense(db, now) {
     ...db.admissions.map((a) => ({ p: P.get(a.patientId), dept: dept(a.deptId), dx: [a.diagnosis], what: `住院 ${a.admittedAt ?? a.expectedDate}` })),
     ...db.encounters.map((e) => ({ p: P.get(e.patientId), dept: dept(e.deptId), dx: (e.diagnoses ?? []).map((d) => `${d.icd} ${d.name}`), what: `門診 ${e.date}` })),
   ]
+  // 小孩門診：成人錠劑最多半顆（6 歲以下 1/4 顆），身高體重要跟年齡差不多
+  for (const e of db.encounters) {
+    const p = P.get(e.patientId)
+    if (!p) continue
+    const a = Number(e.date.slice(0, 4)) - Number(p.birthDate.slice(0, 4))
+    if (a >= 12) continue
+    for (const m of e.medications ?? []) {
+      const d = db.drugs.find((x) => x.id === m.drugId)
+      if (d?.unit === 'TAB' || d?.unit === 'CAP') {
+        const max = a < 6 ? 0.25 : 0.5
+        if (m.dose > max) out.push(['小孩吃成人劑量', `${p.name} ${a} 歲 ${e.date} ${d.name} ${m.dose} 顆`])
+      }
+    }
+    const v = e.vitals ?? {}
+    if (v.height && Math.abs(v.height - (77 + 6 * a)) > 20) out.push(['小孩身高跟年齡差太多', `${p.name} ${a} 歲 ${v.height} cm`])
+    if (v.weight && Math.abs(v.weight - (8 + 2 * a)) > 8) out.push(['小孩體重跟年齡差太多', `${p.name} ${a} 歲 ${v.weight} kg`])
+  }
   for (const r of rows) {
     if (!r.p) continue
     const a = age(r.p)
