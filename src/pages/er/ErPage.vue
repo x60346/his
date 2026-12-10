@@ -195,7 +195,7 @@ async function submitEnd() {
               {{ i.stage === 'waiting' ? '等' : '等了' }} {{ i.wait.minutes }} 分／目標 {{ i.wait.target || '立即' }}{{ i.wait.target ? ' 分' : '' }}
             </span>
             <span class="flex gap-1.5">
-              <UButton v-if="i.labs" size="sm" :variant="(board.canTriage && i.labs.toCollect) || (board.canDispose && i.labs.fresh) ? 'primary' : 'secondary'" @click="labVisit = i.visitId">檢驗</UButton>
+              <UButton v-if="i.labs && board.canLabs" size="sm" :variant="(board.canTriage && i.labs.toCollect) || (board.canDispose && i.labs.fresh) ? 'primary' : 'secondary'" @click="labVisit = i.visitId">檢驗</UButton>
               <UButton v-if="board.canTriage && i.stage === 'waiting'" size="sm" variant="secondary" @click="openRe(i)">重新檢傷</UButton>
               <UButton v-if="board.canDispose && i.stage === 'deciding'" size="sm" @click="openDis(i)">決定去向</UButton>
               <UButton v-if="board.canTriage && i.stage === 'obs-bed'" size="sm" @click="openBed(i)">排留觀床</UButton>
@@ -213,7 +213,7 @@ async function submitEnd() {
               <!-- 已離開急診（收住院、離院）但急診開的檢驗還沒採檢或收件：仍要能印條碼、採檢、看報告，不然這筆檢驗沒人做、卻照樣計費 -->
               <template v-if="i.labs && (i.labs.toCollect || i.labs.toReceive || i.labs.fresh)">
                 <span class="ml-1 font-semibold text-amber-800">檢驗：{{ labText(i.labs) }}</span>
-                <UButton size="sm" variant="secondary" class="ml-1" @click="labVisit = i.visitId">檢驗</UButton>
+                <UButton v-if="board.canLabs" size="sm" variant="secondary" class="ml-1" @click="labVisit = i.visitId">檢驗</UButton>
               </template>
             </li>
           </ul>
