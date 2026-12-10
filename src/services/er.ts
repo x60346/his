@@ -32,6 +32,8 @@ export interface ErBoard {
   /** 目前的人：可以檢傷掛號（護理師）、可以決定去向（急診醫師） */
   canTriage: boolean
   canDispose: boolean
+  /** 能開急診檢驗（護理師採檢、醫師看報告；和 er-lab.ts erLabs 的權限一致） */
+  canLabs: boolean
 }
 
 const STAGE_ORDER: Record<string, number> = { waiting: 0, seeing: 1, deciding: 2, 'obs-bed': 3, obs: 4, bed: 5, billing: 6, admitted: 7, left: 8 }
@@ -48,7 +50,7 @@ export function erBoard(): Promise<ErBoard> {
     const t = now()
     const items = erVisits(t).map((v) => erItem(v, t))
       .sort((a, b) => STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage] || (a.stage === 'waiting' ? a.level - b.level || a.triagedAt.localeCompare(b.triagedAt) : b.arrivedAt.localeCompare(a.arrivedAt)))
-    return { items, obsBeds: obsBedsView(), canTriage: u.role === 'nurse', canDispose: u.role === 'doctor' && isErDoctor(u.doctorId) }
+    return { items, obsBeds: obsBedsView(), canTriage: u.role === 'nurse', canDispose: u.role === 'doctor' && isErDoctor(u.doctorId), canLabs: u.role === 'nurse' || u.role === 'doctor' }
   })
 }
 

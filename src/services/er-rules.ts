@@ -28,7 +28,7 @@ export const ER_COMPLAINTS: { text: string; level: TriageLevel }[] = [
 /** 自由輸入的主訴（不在清單裡）：預設 3 級，再看生命徵象 */
 export const complaintLevel = (complaint: string): TriageLevel => ER_COMPLAINTS.find((c) => c.text === complaint.trim())?.level ?? 3
 
-/** 依生命徵象判級（各項取最嚴重的；血氧、血壓分界照 TTAS：血氧 <90% 1 級、90–91% 2 級、92–94% 3 級；收縮壓 ≥220 或舒張壓 ≥130 2 級、≥200／≥110 3 級）；回傳級數與原因（給檢傷畫面顯示「為什麼是 2 級」） */
+/** 依生命徵象判級（各項取最嚴重的；血氧、血壓分界照 TTAS：血氧 <90% 1 級、90–91% 2 級、92–94% 3 級；收縮壓 ≥220 或舒張壓 ≥130 2 級、≥200／≥110 3 級；體溫 >41 或 <32 1 級）；回傳級數與原因（給檢傷畫面顯示「為什麼是 2 級」） */
 export function vitalsLevel(v: TriageVitals): { level: TriageLevel; reasons: string[] } {
   const hit: { level: TriageLevel; why: string }[] = []
   const has = (x: number | undefined): x is number => x !== undefined && x !== null && !Number.isNaN(x)
@@ -38,7 +38,7 @@ export function vitalsLevel(v: TriageVitals): { level: TriageLevel; reasons: str
   if (has(v.dbp)) { if (v.dbp >= 130) hit.push({ level: 2, why: `舒張壓 ${v.dbp}` }); else if (v.dbp >= 110) hit.push({ level: 3, why: `舒張壓 ${v.dbp}` }) }
   if (has(v.pulse)) { if (v.pulse < 30) hit.push({ level: 1, why: `脈搏 ${v.pulse}` }); else if (v.pulse < 40 || v.pulse > 140) hit.push({ level: 2, why: `脈搏 ${v.pulse}` }); else if (v.pulse > 120) hit.push({ level: 3, why: `脈搏 ${v.pulse}` }) }
   if (has(v.resp)) { if (v.resp < 8) hit.push({ level: 1, why: `呼吸 ${v.resp}` }); else if (v.resp > 30) hit.push({ level: 2, why: `呼吸 ${v.resp}` }); else if (v.resp > 24) hit.push({ level: 3, why: `呼吸 ${v.resp}` }) }
-  if (has(v.temp)) { if (v.temp >= 41 || v.temp <= 35) hit.push({ level: 2, why: `體溫 ${v.temp}` }); else if (v.temp >= 39) hit.push({ level: 3, why: `體溫 ${v.temp}` }) }
+  if (has(v.temp)) { if (v.temp > 41 || v.temp < 32) hit.push({ level: 1, why: `體溫 ${v.temp}` }); else if (v.temp >= 41 || v.temp <= 35) hit.push({ level: 2, why: `體溫 ${v.temp}` }); else if (v.temp >= 39) hit.push({ level: 3, why: `體溫 ${v.temp}` }) }
   const level = hit.reduce<TriageLevel>((m, h) => (h.level < m ? h.level : m), 5)
   return { level, reasons: hit.filter((h) => h.level === level).map((h) => h.why) }
 }
