@@ -438,6 +438,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const pt = patients.find((p) => p.id === v.patientId)!
     // 展示資料也要遵守用藥安全：避開病人過敏的藥（與看診畫面使用同一個 checkAllergies 規則）
     const conflicts = new Set(checkAllergies(pt.allergies, sc.meds.map(([id]) => drugMap.get(id)!)).map((w) => w.drugId))
+    // Penicillin 過敏的病人也不開 Cephalexin：和 Ampicillin 側鏈相同、交叉過敏較高，示範資料不要讓人一眼看出問題（系統的過敏規則沒改）
+    if (pt.allergies.includes('Penicillin')) conflicts.add('M005')
     const safeMeds = sc.meds.filter(([id]) => !conflicts.has(id))
     if (conflicts.size && !safeMeds.some(([id]) => id === 'M001')) safeMeds.push(['M001', 1, 'TID', sc.meds[0][3]])
     // 小孩照年齡減量（成人錠剝半或剝四分之一）：6 歲以下 1/4 顆（乙醯胺酚 125 mg、Cetirizine 2.5 mg），6–11 歲半顆
@@ -2381,6 +2383,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         { complaint: '外傷：撕裂傷', level: 4, back: 80, vitals: { temp: 36.5, pulse: 88, resp: 16, sbp: 132, dbp: 84, spo2: 99 } },
         { complaint: '喉嚨痛、咳嗽', level: 5, back: 30, vitals: { temp: 37.4, pulse: 84, resp: 16, sbp: 118, dbp: 72, spo2: 98 } },
       ]
+      // 哪位病人排到哪一格看當天誰有空，可能排到小孩：小孩血壓本來就低，成人的 132/84 放在 8 歲小孩身上是高血壓。小孩改成兒童的正常血壓（不用亂數）
+      const erVitals = (pt: Patient, v: Record<string, number>) => (ageAt(pt, T) < 12 ? { ...v, sbp: Math.min(v.sbp, 106), dbp: Math.min(v.dbp, 66), resp: Math.max(v.resp, 20) } : v)
       // 看診號依到院先後
       demo.sort((a, b) => b.back - a.back).forEach((d, i) => {
         const p = cands[i]
@@ -2389,7 +2393,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
         visits.push({
           id: `V-ER-${i + 1}`, date: T, sessionId: sid, deptId: erDoc.deptId, doctorId: erDoc.id, patientId: p.id, seqNo: next(`seq:${sid}`), identityCode: p.defaultIdentity,
           caseType: 'E1', cardSeq: String(next(`cardseq:${p.id}`)).padStart(4, '0'), status: 'registered', firstVisit: false, preventItems: [], createdAt: at, checkedInAt: at,
-          er: { arrivedAt: at, complaint: d.complaint, vitals: d.vitals, suggested: d.level, level: d.level, triagedBy: 'U201', triagedAt: at },
+          er: { arrivedAt: at, complaint: d.complaint, vitals: erVitals(p, d.vitals), suggested: d.level, level: d.level, triagedBy: 'U201', triagedAt: at },
         })
       })
       // 留觀示範：27 小時前因腹痛到院（3 級），看完診 1 小時後決定留觀、再 10 分鐘排 OB1——已留觀約 26 小時（看板標紅），還沒結束。
@@ -3325,8 +3329,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const dr11 = users.find((u) => u.doctorId === 'DR11')!.id
     // 建議（入院後約 74 小時送出）要落在抗生素指標的最近 30 天內：只看出院日的話，依日期可能挑到 30 天前送出的那位
     const pn = admissions.find((a) => a.status === 'discharged' && a.diagnosis.startsWith('J18') && a.dischargedAt! >= `${addDays(T, -28)} 00:00` && a.dischargedAt! > addMinutes(a.admittedAt!, 4 * 24 * 60) && addMinutes(a.admittedAt!, 74 * 60) >= `${addDays(T, -28)} 00:00`
-      // 這位之後吃 Augmentin 起紅疹、會加 Penicillin 過敏：住院之後的門診不能已經開過 Penicillin 類（歷史門診比這裡早產生，不知道之後的過敏）
-      && !encounters.some((e) => e.patientId === a.patientId && e.date >= a.admittedAt!.slice(0, 10) && checkAllergies(['Penicillin'], e.medications.map((m) => drugMap.get(m.drugId)!)).length > 0))
+      // 這位之後吃 Augmentin 起紅疹、會加 Penicillin 過敏：住院之後的門診不能已經開過 Penicillin 類或 Cephalexin（歷史門診比這裡早產生，不知道之後的過敏）
+      && !encounters.some((e) => e.patientId === a.patientId && e.date >= a.admittedAt!.slice(0, 10) && (checkAllergies(['Penicillin'], e.medications.map((m) => drugMap.get(m.drugId)!)).length > 0 || e.medications.some((m) => m.drugId === 'M005'))))
     if (pn) {
       const start = addMinutes(pn.admittedAt!, 60)
       const sentAt = addMinutes(start, 73 * 60)
