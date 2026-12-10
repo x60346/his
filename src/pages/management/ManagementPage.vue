@@ -4,12 +4,13 @@
 import { computed, ref } from 'vue'
 import { FileSpreadsheet } from 'lucide-vue-next'
 import { UBarChart, UButton, UCard, UPageHeader, UQueryState, type BarDatum } from '@/components/ui'
-import { managementApi, managementXlsx, managementXlsxFileName, MGMT_KPIS, mgmtChangeText, mgmtValueText, XLSX_MIME } from '@/services'
+import { managementApi, managementXlsx, managementXlsxFileName, MGMT_KPIS, mgmtChangeText, mgmtValueText, shiftMonth, XLSX_MIME } from '@/services'
 import { useQuery } from '@/composables/useService'
 import { downloadFile } from '@/utils/download'
 import { today } from '@/utils/date'
 
-const month = ref(today().slice(0, 7))
+// 預設上個月：已月結、整月可比；本月只有幾天，和整月比會幾乎全是紅字
+const month = ref(shiftMonth(today().slice(0, 7), -1))
 const { data, loading, error } = useQuery(() => managementApi.managementReport(month.value), [month])
 const r = computed(() => (data.value?.month === month.value ? data.value : undefined))
 const groups = ['門診', '住院', '收入', '醫療服務量', '健保申報'] as const
@@ -33,7 +34,7 @@ function exportXlsx() {
         <p v-if="r.partial" class="text-sm text-amber-800">本月還沒過完：算到 {{ r.to }}（比較的月份是整個月）。</p>
         <p v-if="r.closedAt" class="text-sm text-slate-500">已月結（{{ r.closedAt.slice(5, 10).replace('-', '/') }}）：數字是結算當時的，之後補登的不會改變。</p>
         <p v-if="!r.current.hasData" class="text-sm text-slate-500">這個月沒有資料（示範資料只有最近 2 年）。</p>
-        <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
+        <div class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(29rem,100%),1fr))]">
           <UCard v-for="g in groups" :key="g" :title="g" :padded="false">
             <div class="overflow-x-auto"><table class="tbl w-full text-sm">
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500">
@@ -48,6 +49,7 @@ function exportXlsx() {
                 </tr>
               </tbody>
             </table></div>
+            <p v-if="g === '健保申報' && r.current.hasData && r.current.claimPoints === null" class="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">這個月的健保還沒申報（次月送件），送出後才有數字。</p>
           </UCard>
         </div>
 
@@ -89,7 +91,7 @@ function exportXlsx() {
               </tbody>
             </table></div>
           </UCard>
-          <UCard :title="`DRG 盈虧（本月出院${r.drg.exempt ? `；不適用 DRG ${r.drg.exempt} 筆` : ''}）`" :padded="false">
+          <UCard class="[grid-column:1/-1]" :title="`DRG 盈虧（當月出院${r.drg.exempt ? `；不適用 DRG ${r.drg.exempt} 筆` : ''}）`" :padded="false">
             <div class="overflow-x-auto"><table class="tbl w-full text-sm">
               <thead class="whitespace-nowrap bg-slate-50 text-xs text-slate-500"><tr><th class="text-left">DRG</th><th class="text-right">權重</th><th class="text-right">筆數</th><th class="text-right">平均住院日</th><th class="text-right">實際點數</th><th class="text-right">給付點數</th><th class="text-right">盈虧</th></tr></thead>
               <tbody class="divide-y divide-slate-100">

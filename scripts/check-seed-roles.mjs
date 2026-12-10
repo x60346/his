@@ -130,8 +130,13 @@ function commonSense(db, now) {
       }
     }
     const v = e.vitals ?? {}
-    if (v.height && Math.abs(v.height - (77 + 6 * a)) > 20) out.push(['小孩身高跟年齡差太多', `${p.name} ${a} 歲 ${v.height} cm`])
-    if (v.weight && Math.abs(v.weight - (8 + 2 * a)) > 8) out.push(['小孩體重跟年齡差太多', `${p.name} ${a} 歲 ${v.weight} kg`])
+    // 身高體重照生長曲線中位數（和種子同一套）：身高差 15%、體重差 25% 以上，或 BMI 不在 13.5–22 就是怪
+    const fa = (Date.parse(e.date) - Date.parse(p.birthDate)) / (365.25 * 864e5)
+    const [mh, mw] = fa < 1 ? [50 + 25 * fa, 3.3 + 6.7 * fa] : fa < 2 ? [75 + 12 * (fa - 1), 10 + 2.2 * (fa - 1)] : [77 + 6 * fa, fa < 6 ? 8 + 2 * fa : 3 * fa + 2]
+    if (v.height && Math.abs(v.height - mh) > mh * 0.15) out.push(['小孩身高跟年齡差太多', `${p.name} ${fa.toFixed(1)} 歲 ${v.height} cm`])
+    if (v.weight && Math.abs(v.weight - mw) > mw * 0.25) out.push(['小孩體重跟年齡差太多', `${p.name} ${fa.toFixed(1)} 歲 ${v.weight} kg`])
+    const bmi = v.height && v.weight ? v.weight / (v.height / 100) ** 2 : 0
+    if (bmi && (bmi < 13.5 || bmi > 22)) out.push(['小孩 BMI 不合理', `${p.name} ${fa.toFixed(1)} 歲 ${v.height} cm ${v.weight} kg BMI ${bmi.toFixed(1)}`])
   }
   // Penicillin 過敏的病人門診拿到 Cephalexin（和 Ampicillin 側鏈相同）
   for (const e of db.encounters) {

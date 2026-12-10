@@ -425,14 +425,18 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   }
 
   /**
-   * 小孩的身高體重跟著年齡（約 77＋6×歲 公分、8＋2×歲 公斤），以前在 80–130 公分、10–30 公斤亂抽，會有 2 歲 130 公分。
+   * 小孩的身高體重跟著年齡（用含小數的實際年齡，接近生長曲線中位數）：1 歲前 50＋25×歲 公分、3.3＋6.7×歲 公斤；
+   * 1–2 歲 75＋12×(歲−1)、10＋2.2×(歲−1)；2 歲以後 77＋6×歲 公分、8＋2×歲 公斤（6 歲起 3×歲＋2）。以前用整數年齡，快 2 歲的孩子照 1 歲算，BMI 只有 12。
    * 照樣抽同樣的亂數（h、w），只換算成那個年齡上下約 5%／10% 的範圍，後面的資料不位移
    */
-  const kidVitals = (age: number, h: number, w: number, temp: number, pulse: number, spo2: number) => ({
-    height: Math.round((77 + 6 * age) * (0.95 + ((h - 80) / 50) * 0.1)),
-    weight: Math.round((8 + 2 * age) * (0.9 + ((w - 10) / 20) * 0.2)),
-    temp, pulse, spo2,
-  })
+  const kidHW = (a: number) => (a < 1 ? [50 + 25 * a, 3.3 + 6.7 * a] : a < 2 ? [75 + 12 * (a - 1), 10 + 2.2 * (a - 1)] : [77 + 6 * a, a < 6 ? 8 + 2 * a : 3 * a + 2])
+  // 體重跟著身高走（∝ 身高²，BMI 才不會偏高又偏輕），再加上下 8% 的胖瘦；20 公斤以下記到小數一位
+  const kidVitals = (age: number, h: number, w: number, temp: number, pulse: number, spo2: number) => {
+    const [mh, mw] = kidHW(age)
+    const hf = 0.95 + ((h - 80) / 50) * 0.1
+    const kg = mw * hf * hf * (0.92 + ((w - 10) / 20) * 0.16)
+    return { height: Math.round(mh * hf), weight: kg < 20 ? Math.round(kg * 10) / 10 : Math.round(kg), temp, pulse, spo2 }
+  }
   const makeEncounter = (v: Visit, sc: Scenario, flow?: Pick<Flow, 'call' | 'done'>): Encounter => {
     const completed = !!flow
     const pt = patients.find((p) => p.id === v.patientId)!
@@ -461,7 +465,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       subjective: sc.s, objective: sc.o, assessment: sc.a, plan: sc.p,
       vitals: adult
         ? { height: int(150, 180), weight: int(48, 88), temp: 36 + int(2, 9) / 10, pulse: int(64, 96), sbp: int(112, 148), dbp: int(68, 92), spo2: int(95, 99) }
-        : kidVitals(age, int(80, 130), int(10, 30), 37 + int(0, 15) / 10, int(90, 120), int(96, 99)),
+        : kidVitals((Date.parse(v.date) - Date.parse(pt.birthDate)) / (365.25 * 864e5), int(80, 130), int(10, 30), 37 + int(0, 15) / 10, int(90, 120), int(96, 99)),
       diagnoses: sc.icd.map((code, i) => ({ icd: code, name: codes.icdCodes.find((c) => c.code === code)?.name ?? code, primary: i === 0 })),
       medications: meds, procedures: procs,
       refillTimes: sc.caseType === '04' ? 2 : 0, admissionRequested: false,
