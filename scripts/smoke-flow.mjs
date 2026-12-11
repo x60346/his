@@ -7049,7 +7049,7 @@ try {
     // 規則
     ok(JSON.stringify(api.monthRange('2028-02', '2028-11-17')) === JSON.stringify({ from: '2028-02-01', to: '2028-02-29', partial: false }) && api.monthRange('2026-11', '2026-11-17').to === '2026-11-17' && api.monthRange('2026-11', '2026-11-17').partial, '月份期間：閏年二月到 29 日；本月只算到今天')
     ok(api.shiftMonth('2026-01', -1) === '2025-12' && api.shiftMonth('2026-11', -12) === '2025-11' && api.shiftMonth('2026-12', 1) === '2027-01', '前後月份跨年')
-    ok(api.mgmtChangeText(110, 100, '人次') === '+10.0%' && api.mgmtChangeText(90, 100, '元') === '−10.0%' && api.mgmtChangeText(72.5, 70, '%') === '+2.5 百分點' && api.mgmtChangeText(5, 0, '人') === '+5' && api.mgmtChangeText(5, null, '人') === '—', '比較：一般用 %、比率用百分點、基準 0 寫差多少、沒資料「—」')
+    ok(api.mgmtChangeText(110, 100, '人次') === '+10.0%' && api.mgmtChangeText(90, 100, '元') === '−10.0%' && api.mgmtChangeText(72.5, 70, '%') === '+2.5 百分點' && api.mgmtChangeText(5, 0, '人') === '+5 人' && api.mgmtChangeText(5, null, '人') === '—', '比較：一般用 %、比率用百分點、基準 0 寫差多少（帶單位）、沒資料「—」')
     ok(api.mgmtValueText(null, '元') === '—' && api.mgmtValueText(1234567, '元') === '1,234,567' && api.mgmtValueText(72.456, '%') === '72.5%', '數值顯示')
 
     // 權限
