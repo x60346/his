@@ -74,6 +74,7 @@ export function mgmtChangeText(cur: number | null | undefined, base: number | nu
   const sign = d > 0 ? '+' : d < 0 ? '−' : '±'
   if (unit === '%') return `${sign}${Math.abs(d).toFixed(1)} 百分點`
   if (unit === 'RW') return `${sign}${Math.abs(d).toFixed(2)}`
-  if (base === 0) return d === 0 ? '±0' : `${sign}${Math.abs(d).toLocaleString()}`
+  // 基準 0 算不出百分比，寫差多少並帶單位（「+24,272」看不出是什麼）
+  if (base === 0) return d === 0 ? '±0' : `${sign}${Math.abs(d).toLocaleString()} ${unit}`.trimEnd()
   return `${sign}${Math.abs((d / base) * 100).toFixed(1)}%`
 }
