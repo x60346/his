@@ -153,15 +153,12 @@ const dateText = computed(() => `${toRoc(todayStr.value)}（${weekdayLabel(today
       <nav class="flex-1 space-y-4 overflow-y-auto px-2 py-3">
         <div v-for="g in menu" :key="g.group">
           <div class="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">{{ g.group }}</div>
-          <RouterLink
-            v-for="item in g.items"
-            :key="String(item.name)"
-            :to="{ name: item.name }"
-            class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm hover:bg-slate-800 hover:text-white"
-            exact-active-class="!bg-brand-600 !text-white"
-          >
-            <component :is="item.meta?.icon" class="h-4 w-4" />
-            {{ item.meta?.title }}
+          <!-- 目前這頁：實色底；其他：滑過變深（分開寫，不用 ! 蓋掉 hover） -->
+          <RouterLink v-for="item in g.items" :key="String(item.name)" v-slot="{ href, navigate, isExactActive }" :to="{ name: item.name }" custom>
+            <a :href="href" :aria-current="isExactActive ? 'page' : undefined" :class="['flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm', isExactActive ? 'bg-brand-600 text-white' : 'hover:bg-slate-800 hover:text-white']" @click="navigate">
+              <component :is="item.meta?.icon" class="h-4 w-4" />
+              {{ item.meta?.title }}
+            </a>
           </RouterLink>
         </div>
       </nav>
@@ -184,7 +181,7 @@ const dateText = computed(() => `${toRoc(todayStr.value)}（${weekdayLabel(today
               :value="auth.user.role"
               :disabled="switching"
               aria-label="切換作業角色"
-              class="cursor-pointer rounded border-0 bg-transparent p-0 pr-5 text-right text-xs text-brand-700 focus:ring-1 focus:ring-brand-400"
+              class="cursor-pointer rounded border-0 bg-transparent p-0 pr-5 text-right text-xs text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
               @change="(e) => { const el = e.target as HTMLSelectElement; const v = el.value as Role; el.value = auth.user!.role; onSwitchRole(v) }"
             >
               <option v-for="x in auth.user.roles" :key="x" :value="x">{{ roleLabel[x] }}</option>

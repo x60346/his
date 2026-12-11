@@ -27,7 +27,7 @@ const iconTone = {
     :class="[
       'flex items-start gap-3 rounded-lg border bg-white p-4 text-left',
       active ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200',
-      clickable && 'transition-colors hover:border-brand-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300',
+      clickable && 'transition-colors hover:border-brand-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
     ]"
   >
     <div v-if="icon" :class="['rounded-md p-2', iconTone[tone]]"><component :is="icon" class="h-5 w-5" /></div>
