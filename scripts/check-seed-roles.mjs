@@ -154,6 +154,17 @@ function commonSense(db, now) {
     const a = Number(v.date.slice(0, 4)) - Number(p.birthDate.slice(0, 4))
     if (a < 12 && (t.sbp > 115 || t.dbp > 75)) out.push(['小孩急診血壓是成人數值', `${p.name} ${a} 歲 ${v.date} BP ${t.sbp}/${t.dbp}`])
   }
+  // 病房要和科別對得上：內科病人不住「外科病房」，外科系病人不住只寫「內科」的病房（看所有住過的床）
+  const surgical = new Set(['外科', '骨科', '婦產科', '耳鼻喉科'])
+  for (const adm of db.admissions) {
+    const p = P.get(adm.patientId)
+    const d = dept(adm.deptId)
+    for (const bedId of new Set([adm.bedId, ...(adm.bedHistory ?? []).map((h) => h.bedId)].filter(Boolean))) {
+      const w = db.beds.find((b) => b.id === bedId)?.ward ?? ''
+      if (/外科病房/.test(w) && !/內/.test(w) && !surgical.has(d)) out.push(['內科系病人住外科病房', `${p?.name} ${d} ${w}`])
+      if (/內科病房/.test(w) && !/外/.test(w) && surgical.has(d)) out.push(['外科系病人住內科病房', `${p?.name} ${d} ${w}`])
+    }
+  }
   for (const r of rows) {
     if (!r.p) continue
     const a = age(r.p)

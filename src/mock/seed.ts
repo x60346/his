@@ -1733,13 +1733,13 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       ['U201', 'vs', '生命徵象穩定，持續監測。'],
     ] as const
   ).map(([owner, code, text], i) => ({ id: `PH-SEED-${i + 1}`, userId: owner.startsWith('U') ? owner : doctorUser(owner), code, text, createdAt: setAt, updatedAt: setAt }))
-  // 共用片語：內科科室共用（dr02、dr03 都能用；.htn 和 dr02 的個人片語同簡碼，示範「個人的優先」）、5A 內科病房共用（護理師在 5A 寫紀錄時可用）
+  // 共用片語：內科科室共用（dr02、dr03 都能用；.htn 和 dr02 的個人片語同簡碼，示範「個人的優先」）、5A 內外科病房共用（護理師在 5A 寫紀錄時可用）
   const sharedPhrases: Phrase[] = (
     [
       ['DR03', 'dept', 'D02', 'dmedu', '衛教低升糖飲食、規律運動與足部自我檢查，攜帶血糖紀錄回診。'],
       ['DR03', 'dept', 'D02', 'htn', '高血壓，目前藥物治療中；衛教低鈉飲食、每日早晚量血壓並記錄。'],
-      ['U202', 'ward', '5A 內科病房', 'turn', '每兩小時協助翻身，皮膚完整，無壓傷。'],
-      ['U202', 'ward', '5A 內科病房', 'iv', '周邊靜脈留置針通暢，注射部位無紅腫熱痛。'],
+      ['U202', 'ward', '5A 內外科病房', 'turn', '每兩小時協助翻身，皮膚完整，無壓傷。'],
+      ['U202', 'ward', '5A 內外科病房', 'iv', '周邊靜脈留置針通暢，注射部位無紅腫熱痛。'],
     ] as const
   ).map(([owner, scope, where, code, text], i) => {
     const userId = owner.startsWith('U') ? owner : doctorUser(owner)
@@ -3177,7 +3177,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const free = patients.filter((p) => !busy.has(p.id) && !p.deceasedAt && ageOf(p.birthDate, T) >= 18).sort((x, y) => x.birthDate.localeCompare(y.birthDate))
     const pt = free.find((p) => p.defaultIdentity !== '01') ?? free[0]
     const used = new Set(admissions.flatMap((x) => (x.bedHistory ?? []).map((h) => h.bedId)))
-    const bed = beds.find((b) => b.ward === codes.wards[0] && b.status === 'empty' && !used.has(b.id)) ?? beds.find((b) => b.ward === codes.wards[1] && b.status === 'empty' && !used.has(b.id))
+    const bed = beds.find((b) => b.ward === codes.wards[0] && b.status === 'empty' && !used.has(b.id)) ?? beds.find((b) => b.ward === codes.wards[2] && b.status === 'empty' && !used.has(b.id))
     if (pt && bed) {
       const dr03 = users.find((u) => u.doctorId === 'DR03')!.id
       const id = 'A-DEATH-2'
