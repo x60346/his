@@ -14732,7 +14732,7 @@ try {
     // 切換鈕（病房、我的病人／全病房、今天／明天、本月／上月）用 USegmented：選中不是實心藍底
     const solid = []
     for (const p of files) {
-      if (p.includes(path.join('components', 'ui')) || p.endsWith('AdminPage.vue')) continue // AdminPage 左側是設定項目選單，不是切換鈕
+      if (p.includes(path.join('components', 'ui')) || p.endsWith('AdminPage.vue') || p.endsWith('MainLayout.vue')) continue // AdminPage 左側設定項目、MainLayout 側欄都是選單（目前頁實色底），不是切換鈕
       // 一排選中實心藍底的按鈕：手刻 bg-brand-600、依「等於哪個」換 primary，或相鄰兩顆按鈕各設一個狀態（我的病人／全病房）
       const pair = /\? 'primary' : '(secondary|ghost)'.*@click="\w+ = /
       const ls = fs.readFileSync(p, 'utf8').split('\n')

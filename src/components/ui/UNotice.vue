@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 提示框：同一種提醒同一種樣子（顏色只代表意思，外框、圓角、內距、字級一律相同）
-//   amber 注意、待處理 / red 危險、被擋下、危急 / sky 說明、資訊 / violet 藥事、流程提醒 / emerald 完成、正常 / indigo 值班、交班 / slate 中性備註
+//   amber 注意、待處理 / red 危險、被擋下、危急 / sky 說明、資訊 / emerald 完成、正常 / indigo 值班、交班 / slate 中性備註
 // 版面（flex、間距、外距）由使用處加 class；顏色、邊框、內距不要在使用處再蓋
 export type NoticeTone = 'amber' | 'red' | 'sky' | 'emerald' | 'indigo' | 'slate'
 withDefaults(defineProps<{ tone?: NoticeTone }>(), { tone: 'amber' })
