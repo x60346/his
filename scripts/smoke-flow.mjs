@@ -2378,7 +2378,7 @@ try {
     ok(!(await lp()).some((p) => p.id === np.id), '刪除自己的片語')
 
     // 共用片語：醫師＝科室（同科都能用、能改），護理師＝目前的病房；同簡碼個人優先
-    const ward5A = '5A 內科病房'
+    const ward5A = '5A 內外科病房'
     await as('dr02')
     const d2 = await PH.listPhrases()
     const htns = d2.phrases.filter((p) => p.code === 'htn')
@@ -2411,7 +2411,7 @@ try {
     // 護理師：病房共用依目前所在的病房
     await as('nurse01')
     const n5 = await PH.listPhrases({ ward: ward5A })
-    ok(n5.shareTarget?.label === '5A 內科病房共用' && n5.phrases.some((p) => p.code === 'turn' && p.scope === 'ward') && n5.phrases.findIndex((p) => p.scope) > n5.phrases.findLastIndex((p) => !p.scope), '在 5A 寫紀錄：有 5A 的病房共用片語，排在個人的後面')
+    ok(n5.shareTarget?.label === '5A 內外科病房共用' && n5.phrases.some((p) => p.code === 'turn' && p.scope === 'ward') && n5.phrases.findIndex((p) => p.scope) > n5.phrases.findLastIndex((p) => !p.scope), '在 5A 寫紀錄：有 5A 的病房共用片語，排在個人的後面')
     const n6 = await PH.listPhrases({ ward: '6B 外科病房' })
     ok(!n6.phrases.some((p) => p.scope === 'ward') && n6.shareTarget?.label === '6B 外科病房共用', '換到 6B：看不到 5A 的共用片語')
     ok(!(await lp()).some((p) => p.scope) && !(await PH.listPhrases()).shareTarget, '沒選病房只有個人的，也不能新增病房共用')
@@ -5808,7 +5808,7 @@ try {
     // 已登入的分頁：密碼放到過期太久，下一個動作就被擋
     await as('nurse01')
     user('nurse01').passwordSetOn = addDaysT(-200)
-    msg = await errOf(() => api.nursingApi.listWardTasks('5A 內科病房'))
+    msg = await errOf(() => api.nursingApi.listWardTasks('5A 內外科病房'))
     ok(msg.includes('鎖定'), `已登入的人過期太久，下一個動作 → 「${msg}」`)
     user('nurse01').passwordSetOn = T
     // 最後一位管理員不鎖；有其他可用的管理員就會鎖
@@ -8237,7 +8237,7 @@ try {
     dbm.db.securitySettings = { ...dbm.db.securitySettings, requireScan: false }
     const db = () => dbm.db
     const S = api.staffingApi
-    const W = '5A 內科病房'
+    const W = '5A 內外科病房'
     const errOf = async (fn) => {
       try {
         await fn()
@@ -9069,7 +9069,7 @@ try {
     ok(f.icuRatio, '加護病房護病比 1–30')
     await api.staffingApi.saveRatio({ 白班: 7, 小夜: 11, 大夜: 15 }, 3)
     await as(dutyUser.username)
-    ok(!(await api.staffingApi.getAssignments(ICU)).ratio.over && !(await api.staffingApi.getAssignments('5A 內科病房')).ratio.text.includes('上限 1：3'), '加護病房上限改 1:3：不再標紅；一般病房不受影響')
+    ok(!(await api.staffingApi.getAssignments(ICU)).ratio.over && !(await api.staffingApi.getAssignments('5A 內外科病房')).ratio.text.includes('上限 1：3'), '加護病房上限改 1:3：不再標紅；一般病房不受影響')
     await as('admin')
     await api.staffingApi.saveRatio({ 白班: 7, 小夜: 11, 大夜: 15 })
     ok(db().staffingSettings.icuRatio === 3, '只改一般病房時，加護病房的上限保留')
@@ -10331,10 +10331,10 @@ try {
     ok(hasSecond, '種子：5A 第二例 E. coli 泌尿道感染（安寧病人的導尿管，已判定成立）')
     await as('dr11')
     const st = await I.infectionStats(30)
-    const w5 = st.rows.find((r) => r.ward === '5A 內科病房')
+    const w5 = st.rows.find((r) => r.ward === '5A 內外科病房')
     ok(st.rows.length === 4 && st.total.patientDays > 0 && (!hasSecond || (st.total.hai >= 1 && w5.devices.find((d) => d.kind === 'cauti').cases >= 1 && w5.devices.find((d) => d.kind === 'cauti').lineDays > 0)), `指標：4 個病房＋全院（全院住院人日 ${st.total.patientDays}、院內感染 ${st.total.hai}、密度 ${st.total.density}）`)
     let lc = await I.listClusters()
-    const cl5 = lc.clusters.find((x) => x.ward === '5A 內科病房')
+    const cl5 = lc.clusters.find((x) => x.ward === '5A 內外科病房')
     ok(!hasSecond || (cl5 && !cl5.decision && cl5.label === '大腸桿菌' && cl5.caseIds.includes('INF-SEED-1') && cl5.caseIds.includes('INF-SEED-2') && lc.canDecide), '種子：5A 兩例 E. coli 泌尿道感染＝疑似群聚待判定')
     let dash = await api.dashboardApi.getDashboard()
     ok(!hasSecond || dash.clustersOpen === 1, `感染管制首頁：疑似群聚待判定 ${dash.clustersOpen}`)
