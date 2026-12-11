@@ -28,7 +28,7 @@ export const ER_COMPLAINTS: { text: string; level: TriageLevel }[] = [
 /** 自由輸入的主訴（不在清單裡）：預設 3 級，再看生命徵象 */
 export const complaintLevel = (complaint: string): TriageLevel => ER_COMPLAINTS.find((c) => c.text === complaint.trim())?.level ?? 3
 
-/** 依生命徵象判級（各項取最嚴重的；血氧、血壓分界照 TTAS：血氧 <90% 1 級、90–91% 2 級、92–94% 3 級；收縮壓 ≥220 或舒張壓 ≥130 2 級、≥200／≥110 3 級；體溫 >41 或 <32 1 級）；回傳級數與原因（給檢傷畫面顯示「為什麼是 2 級」） */
+/** 依生命徵象判級（各項取最嚴重的；血氧、血壓分界照 TTAS：血氧 <90% 1 級、90–91% 2 級、92–94% 3 級；收縮壓 ≥220 或舒張壓 ≥130 2 級、≥200／≥110 3 級；體溫 >41 或 <32 1 級、32–35 2 級——衛福部 TTAS 修正版原文 32–35 只用在環境暴露的低體溫症，這裡沒有主訴分類，一律從嚴列 2 級；發燒原文依病容、免疫狀態分級，這裡沒有那兩項，≥39 先列 3 級）；回傳級數與原因（給檢傷畫面顯示「為什麼是 2 級」） */
 export function vitalsLevel(v: TriageVitals): { level: TriageLevel; reasons: string[] } {
   const hit: { level: TriageLevel; why: string }[] = []
   const has = (x: number | undefined): x is number => x !== undefined && x !== null && !Number.isNaN(x)
