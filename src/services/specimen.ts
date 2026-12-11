@@ -4,7 +4,7 @@
 import type { Specimen } from '@/types'
 import { commitIfPossible, db } from '@/mock/db'
 import { addMinutes, now } from '@/utils/date'
-import { audit, fail, failFields, must, mutate, query, requireUser } from './http'
+import { audit, fail, failFields, must, mutate, query, requireUser, failField } from './http'
 import { addonCheck, ADDON_HOURS, checkRejectReason, fastingText, groupByTube, specimenLate, specimenStage, SPECIMEN_STAGE_LABEL, TUBE_LABEL, type SpecimenStage } from './specimen-rules'
 import { addonSpecimenOf, chunksByVolume, collectRecord, isLabOrder, labOrderStage, needsFasting, newSpecimen, recordFasting, reopenLabOrders, specimenOfOrder, toRecollect, tubeOfOrder } from './specimen-work'
 import { ensureLabDraws } from './ipd'
@@ -136,6 +136,7 @@ export function labSpecimens(): Promise<{ toReceive: SpecimenView[]; rejected: S
 export function receiveSpecimen(barcode: string): Promise<SpecimenView> {
   return mutate(() => {
     const u = requireUser('lab')
+    if (!barcode?.trim()) failField('barcode', '請掃描或輸入檢體條碼')
     const s = must(db.specimens.find((x) => x.barcode === barcode?.trim() && !x.partOf), '檢體（條碼）')
     const st = specimenStage(s)
     if (st !== 'collected') fail(st === 'printed' ? '這支檢體還沒採檢' : `這支檢體${SPECIMEN_STAGE_LABEL[st]}`, 'CONFLICT')
