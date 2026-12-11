@@ -7,7 +7,7 @@
 import type { AnalyzerResult, AutoVerifyHold, LabFlag, SerumIndices } from '@/types'
 import { db, newId } from '@/mock/db'
 import { addDays, now } from '@/utils/date'
-import { audit, fail, failFields, must, mutate, query, requireUser } from './http'
+import { audit, fail, failFields, must, mutate, query, requireUser, failField } from './http'
 import { find, nameOf } from './views'
 import { autoRate, autoVerify, DELTA_DAYS, HEMOLYSIS_DAYS, hemolysisRate, hilNote, isAnalyzerProc, qcFailedCodes, simulateAnalyzer, simulateIndices } from './analyzer-rules'
 import { checkRejectReason } from './specimen-rules'
@@ -139,6 +139,7 @@ export function analyzerBoard(): Promise<AnalyzerBoard> {
 export function loadAnalyzer(barcode: string, values?: Record<string, Record<string, string>>, indices?: SerumIndices): Promise<{ auto: number; held: number; results: AnalyzerResult[] }> {
   return mutate(() => {
     const u = requireUser('lab')
+    if (!barcode?.trim()) failField('barcode', '請掃描或輸入檢體條碼')
     const s = must(db.specimens.find((x) => x.barcode === barcode?.trim() && !x.partOf), '檢體（條碼）')
     if (s.rejected) fail('這支檢體已退件', 'CONFLICT')
     if (!s.receivedAt) fail('這支檢體還沒收件，請先掃條碼收件', 'CONFLICT')

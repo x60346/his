@@ -4,7 +4,7 @@
 import type { LabCheckin, Specimen } from '@/types'
 import { db, newId } from '@/mock/db'
 import { now } from '@/utils/date'
-import { audit, fail, must, mutate, query, requireUser, type Actor } from './http'
+import { audit, fail, must, mutate, query, requireUser, type Actor, failField } from './http'
 import { fastingText, groupByTube, SELF_COLLECT_TUBES, specimenStage, SPECIMEN_STAGE_LABEL, TUBE_LABEL } from './specimen-rules'
 import { chunksByVolume, needsFasting, nextBarcode, opdSpecimenOf, recordFasting } from './specimen-work'
 import { pendingLabWork } from './lab-work'
@@ -344,6 +344,7 @@ export function printDeskLabels(patientId: string): Promise<DeskSpecimen[]> {
 export function collectDeskSpecimen(barcode: string, opts: { fasting?: boolean; note?: string } = {}): Promise<DeskSpecimen> {
   return mutate(() => {
     const u = requireUser('lab')
+    if (!barcode?.trim()) failField('barcode', '請掃描或輸入檢體條碼')
     const s = must(db.specimens.find((x) => x.barcode === barcode?.trim() && !x.partOf), '檢體（條碼）')
     if (s.admissionId) fail('住院檢體由護理站採檢', 'CONFLICT')
     if (s.er) fail('急診檢體由急診護理師床邊採檢', 'CONFLICT')

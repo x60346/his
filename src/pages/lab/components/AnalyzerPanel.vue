@@ -14,7 +14,7 @@ const { data, loading, error } = useQuery(() => analyzerApi.analyzerBoard())
 const code = ref('')
 const load = useAction(analyzerApi.loadAnalyzer, { success: (r) => `上機完成：自動發出 ${r.auto} 份${r.held ? `，${r.held} 份待審核` : ''}` })
 async function onScan() {
-  if (code.value.trim() && (await load.run(code.value.trim()))) code.value = ''
+  if (await load.run(code.value.trim())) code.value = ''
 }
 // 審核時可改值（換一筆、重測後重設）
 const edits = reactive<Record<string, Record<string, string>>>({})
@@ -50,7 +50,7 @@ const ixHigh = (k: 'H' | 'I' | 'L', v: number) => v >= (k === 'H' ? HIL_LIMITS.H
         <template #title><span class="flex items-center gap-2 text-sm font-semibold">待上機 <UBadge v-if="data.toLoad.length" tone="blue">{{ data.toLoad.length }}</UBadge></span></template>
         <div class="space-y-2 p-3 text-sm">
           <form class="flex items-end gap-2" @submit.prevent="onScan">
-            <UInput v-model="code" class="flex-1" label="掃檢體條碼上機" placeholder="S2026…" />
+            <UInput v-model="code" class="flex-1" label="掃檢體條碼上機" placeholder="S2026…" :error="load.fieldErrors.value.barcode" />
             <UButton type="submit" :icon="ScanLine" :loading="load.pending.value">上機</UButton>
           </form>
           <p v-if="!data.toLoad.length" class="text-xs text-slate-400">沒有待上機的檢體（要先收件）</p>

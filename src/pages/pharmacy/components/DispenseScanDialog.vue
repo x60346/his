@@ -35,7 +35,7 @@ watch(open, (o) => {
 const check = useAction(pharmacyApi.dispenseScanCheck)
 async function scan() {
   const c = code.value.trim()
-  if (!props.dispenseId || !c) return
+  if (!props.dispenseId) return // 空白也送：服務層回「請掃描藥品條碼」
   const r = await check.run(props.dispenseId, c)
   res.value = r ?? undefined
   if (r?.ok && r.idx !== undefined) {

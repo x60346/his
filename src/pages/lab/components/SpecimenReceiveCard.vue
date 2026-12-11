@@ -12,7 +12,7 @@ const { data } = useQuery(() => specimenApi.labSpecimens())
 const code = ref('')
 const receive = useAction(specimenApi.receiveSpecimen, { success: (s) => `已收件 ${s.barcode}（${s.patientName}：${s.tests.join('、')}）` })
 async function onScan() {
-  if (code.value.trim() && (await receive.run(code.value.trim()))) code.value = ''
+  if (await receive.run(code.value.trim())) code.value = ''
 }
 const rejecting = ref<SpecimenView>()
 const rejectOpen = computed({ get: () => !!rejecting.value, set: (x) => !x && (rejecting.value = undefined) })

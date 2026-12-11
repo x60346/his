@@ -22,7 +22,7 @@ async function onPrint(p: DeskPatient) {
 const code = ref('')
 const collect = useAction(labDeskApi.collectDeskSpecimen, { success: (s) => `${s.selfCollect ? '已交回' : '已採檢'} ${s.barcode}：${s.tests.join('、')}，送檢驗科` })
 async function onScan() {
-  if (code.value.trim() && (await collect.run(code.value.trim()))) code.value = ''
+  if (await collect.run(code.value.trim())) code.value = ''
 }
 const doPrint = () => window.print()
 // 叫號
