@@ -185,7 +185,7 @@ try {
    * 不然每一筆給藥都要先掃腕帶與藥品
    */
   // 責任分床：首頁待辦只算自己的病人——舊的測試都假設看全院，分床另外測（[護理排班與分床] 用 dbm.resetDatabase）
-  // 檢查室開放時段：種子的電腦斷層週六只開上午、週日不開，其他段落排「明天」的檢查遇到週末會被擋——那不是它們要測的。
+  // 檢查室開放時段：種子的磁振造影週六只開上午、週日不開，其他段落排「明天」的檢查遇到週末會被擋——那不是它們要測的。
   // 一律回到全部預設 08:00–17:00、沒有休診日；要測開放時段的段落自己設
   const resetDb = (scale) => {
     dbm.resetDatabase(scale)
@@ -13348,7 +13348,7 @@ try {
   }
 
   // 檢查室開放時段：每週幾設定、休診日、時段檢查、下一個空檔跳過不開的日子；設定與權限、改了之後已排的列需改期、一鍵改期、
-  // 排程照設定擋、休診日加與取消、種子（電腦斷層週末）
+  // 排程照設定擋、休診日加與取消、種子（磁振造影週末）
   console.log('\n[檢查室開放時段]')
   {
     resetDb('small')
@@ -13386,7 +13386,7 @@ try {
     dbm.resetDatabase('small')
     const seeded = { h: dbm.db.examHours, c: dbm.db.examClosures }
     resetDb('small')
-    ok(seeded.h.some((x) => x.room === 'CT' && x.weekday === 6 && x.end === '12:00') && seeded.h.some((x) => x.room === 'CT' && x.weekday === 0 && x.closed) && seeded.c.length === 1, '種子：電腦斷層週六只開上午、週日不開；10 天後全院休診（消防演練）')
+    ok(seeded.h.some((x) => x.room === 'MR' && x.weekday === 6 && x.end === '12:00') && seeded.h.some((x) => x.room === 'MR' && x.weekday === 0 && x.closed) && !seeded.h.some((x) => x.room === 'CT') && seeded.c.length === 1, '種子：磁振造影週六只開上午、週日不開（電腦斷層週末照開）；10 天後全院休診（消防演練）')
 
     // 排好明天的電腦斷層 → 放射科醫師改成明天那個星期不開 → 需改期 → 一鍵改到之後開的時段
     const tmr = addDaysT(1)
@@ -20394,6 +20394,10 @@ const bad = (await C.codingQueue()).todo.find((x) => x.mainDiagnosis && !db().ic
       const v2 = await arriveRaw.arriveExam(ex2.id)
       ok(!b.unstaffedNow.includes('XR') && v2.arrivedAt && !v2.arriveStaff, '補排了人：直接報到、不必寫')
       ok(!(await api.examApi.examBoard(dateUtil.addDays(T, 1))).unstaffedNow.length, '別天的看板不列「現在」')
+      db().radShifts = db().radShifts.filter((s) => !(s.date === T && s.room === 'XR'))
+      db().examHours = [{ room: 'XR', weekday: dateUtil.parseDate(T).getDay(), closed: true }]
+      ok(!(await api.examApi.examBoard(T)).unstaffedNow.includes('XR'), '今天不開的檢查室：不列「現在沒有放射師」（週日磁振造影不開，不用排人）')
+      db().examHours = []
     } else {
       ok(!b.unstaffedNow.length && !!(await arriveRaw.arriveExam(ex1.id)).arrivedAt, '下班時間不查排班：直接報到')
     }

@@ -30,6 +30,7 @@ globalThis.Date = class extends RealDate {
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error' })
 const { buildSeed } = await server.ssrLoadModule('/src/mock/seed.ts')
 const codes = await server.ssrLoadModule('/src/mock/codes.ts')
+const examRules = await server.ssrLoadModule('/src/services/exam-rules.ts')
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -104,6 +105,22 @@ function commonSense(db, now) {
   const age = (p) => yr - Number(p.birthDate.slice(0, 4))
   const dept = (id) => db.departments.find((x) => x.id === id)?.name ?? id
   const P = new Map(db.patients.map((p) => [p.id, p]))
+  // 住院中不會同時看門診（入院隔天到出院前一天；急診、還沒來的預約不算）
+  for (const a of db.admissions) {
+    if (!a.admittedAt) continue
+    const end = (a.dischargedAt ?? '9999').slice(0, 10)
+    for (const v of db.visits)
+      if (v.patientId === a.patientId && !v.er && v.status !== 'cancelled' && v.status !== 'registered' && v.date > a.admittedAt.slice(0, 10) && v.date < end && v.date <= now.slice(0, 10))
+        out.push(['住院中看門診', `${P.get(a.patientId)?.name} ${a.diagnosis} ${a.admittedAt}→${a.dischargedAt ?? ''}，門診 ${v.date}`])
+  }
+  // 依日期會挑不到人的示範：已出院肺炎改口服、Augmentin 蕁麻疹加 Penicillin 過敏（藥師評估、抗生素指標接受率都用到）
+  if (!db.adrReports.some((x) => x.id === 'ADR-SEED-2') || !db.abxInterventions.some((x) => x.id === 'ABXI-SEED-HX1')) out.push(['缺示範', '已出院肺炎 Augmentin 蕁麻疹（ADR-SEED-2、ABXI-SEED-HX1）'])
+  // 還沒做的影像檢查（今天、之後）要排在那間檢查室那天的開放時段內：週末、晚上重置時才會看到「請改期」的那種錯
+  for (const e of db.imagingExams) {
+    if (e.cancelled || e.arrivedAt || e.doneAt || e.start.slice(0, 10) < now.slice(0, 10)) continue
+    const why = examRules.outOfHours(e.start, e.minutes, examRules.examDayOf(db.examHours, db.examClosures, e.room, e.start.slice(0, 10)))
+    if (why && !why.startsWith('休診')) out.push(['影像檢查排在不開的時段', `${P.get(e.patientId)?.name} ${examRules.examRoomName(e.room)} ${e.start}（${why}）`])
+  }
   for (const p of db.patients) {
     const m = (p.emergencyContact || '').match(/^(.+?)（(.+)）$/)
     if (!m) continue

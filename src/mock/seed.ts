@@ -979,7 +979,6 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     // 抽到自費（09）的病人就往後找下一位：自費不申報健保，整個月只有他出院時，那個月就沒有申報可送。
     // 小孩也跳過：這裡是內科住院
     const at0 = int(0, 23)
-    const pt = [...patients.slice(at0, 24), ...patients.slice(0, at0)].find((x) => x.defaultIdentity !== '09' && ageAt(x, T) >= 18)!
     // 第一位固定 70–89 天前入院：出院在已經申報的月份（上上個月以前），健保申報、編碼更正才有資料（全部亂數的話，月底有時四位都在最近兩個月出院）。
     // 照樣抽一次亂數，後面的資料不受影響
     const back = int(20, 90)
@@ -987,6 +986,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const stay = int(3, 8)
     // 第一位住 5–8 天：DRG 落在定額給付（住太短會低於下限）
     const dischargeDate = addDays(admitDate, k === 0 ? 5 + (stay % 4) : stay)
+    // 住院中不會同時看門診：住院那幾天（入院隔天到出院前一天）有門診的先跳過，都有才用第一位
+    const ring = [...patients.slice(at0, 24), ...patients.slice(0, at0)].filter((x) => x.defaultIdentity !== '09' && ageAt(x, T) >= 18)
+    const pt = ring.find((x) => !visits.some((v) => v.patientId === x.id && v.date > admitDate && v.date < dischargeDate)) ?? ring[0]
     admissions.push({
       id: id('A'), admitNo: `I${admitDate.replace(/-/g, '').slice(2)}${String(next('admitNo')).padStart(3, '0')}`,
       patientId: pt.id, deptId: 'D02', doctorId: 'DR02', preferBedClass: '健保床', reason: '肺炎', diagnosis: 'J18.9 肺炎',
@@ -1017,8 +1019,9 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       return undefined
     }
     // 出院回診沒來的那位：出院後都沒再來看過內科（不然就不像「沒來」）
-    const pAd = [15, 19, 21, 23, 10, 0].map((i) => patients[i]).find((p) => ageAt(p, T) >= 18 && !visits.some((v) => v.patientId === p.id && v.deptId === 'D02' && v.date >= addDays(T, -9))) ?? patients[15]
     const disOn = addDays(T, -9)
+    // 住院那幾天（9 天前出院、住 5 天）也不能有門診
+    const pAd = [15, 19, 21, 23, 10, 0].map((i) => patients[i]).find((p) => ageAt(p, T) >= 18 && !visits.some((v) => v.patientId === p.id && ((v.deptId === 'D02' && v.date >= addDays(T, -9)) || (v.date > addDays(disOn, -5) && v.date < disOn)))) ?? patients[15]
     const ad: Admission = {
       id: id('A'), admitNo: `I${addDays(disOn, -5).replace(/-/g, '').slice(2)}${String(next('admitNo')).padStart(3, '0')}`,
       patientId: pAd.id, deptId: 'D02', doctorId: 'DR02', preferBedClass: '健保床', reason: '發燒咳嗽', diagnosis: 'J18.9 肺炎',
@@ -1302,6 +1305,36 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       return { admissionId, status: 'verified' as const, verifiedBy: 'U302', verifiedAt: udVerifiedAt, ...(ward ? { ward } : {}), receivedBy: 'U202', receivedAt: `${addDays(T, -1)} 15:50` }
     }),
   }] : []
+
+  // 已出院肺炎之後的門診（不抽亂數）：下面抗生素管理的歷史示範，這位之後吃 Augmentin 起紅疹、加 Penicillin 過敏；
+  // 要在重播庫存帳之前改好處方，發藥異動才會和處方一樣多
+  {
+    const inWindow = (a: Admission) => a.status === 'discharged' && a.diagnosis.startsWith('J18') && a.dischargedAt! >= `${addDays(T, -28)} 00:00` && a.dischargedAt! > addMinutes(a.admittedAt!, 4 * 24 * 60) && addMinutes(a.admittedAt!, 74 * 60) >= `${addDays(T, -28)} 00:00`
+    // 這位之後吃 Augmentin 起紅疹、會加 Penicillin 過敏：住院之後的門診不能開 Penicillin 類或 Cephalexin（歷史門診比這裡早產生，不知道之後的過敏）
+    const clash = (e: Encounter) => checkAllergies(['Penicillin'], e.medications.map((m) => drugMap.get(m.drugId)!)).length > 0 || e.medications.some((m) => m.drugId === 'M005')
+    const laterVisits = (a: Admission) => encounters.filter((e) => e.patientId === a.patientId && e.date >= a.admittedAt!.slice(0, 10))
+    // 先挑之後門診沒開過的；依日期可能都開過（最近 28 天出院的肺炎只有一兩位）：挑第一位，把出院後門診的這類藥拿掉、
+    // 和看診時避開過敏一樣補乙醯胺酚，重算收據（只改今天以前看完的門診；今天以後的有別的示範就換人）
+    const pn = admissions.find((a) => inWindow(a) && !laterVisits(a).some(clash))
+      ?? admissions.find((a) => inWindow(a) && laterVisits(a).every((e) => !clash(e) || (e.date < T && e.status === 'completed')))
+    if (pn)
+      for (const e of laterVisits(pn).filter(clash)) {
+        const days = e.medications[0]?.days ?? 3
+        e.medications = e.medications.filter((m) => !clash({ ...e, medications: [m] }))
+        if (!e.medications.some((m) => m.drugId === 'M001')) {
+          const d = drugMap.get('M001')!
+          e.medications.push({ drugId: 'M001', dose: 1, freq: 'TID', route: d.defaultRoute, days, qty: autoQty(d, 1, freqTimes('TID'), days) ?? 1, selfPay: false })
+        }
+        const v = visits.find((x) => x.id === e.visitId)
+        const c = v && charges.find((x) => x.visitId === v.id && !x.voided)
+        if (v && c) {
+          const lines = calcChargeLines(v, e, { identity: codes.identities.find((d) => d.code === v.identityCode)!, settings: codes.billingSettings, drug: (id) => drugMap.get(id), procedure: (id) => procMap.get(id) })
+          const sum = summarize(lines)
+          const received = Math.ceil(sum.patientTotal / 100) * 100
+          Object.assign(c, { lines, nhiPoints: sum.nhiPoints, patientTotal: sum.patientTotal, received, change: received - sum.patientTotal })
+        }
+      }
+  }
 
   // ---------- 藥品庫存帳 ----------
   // 用「重播」產生：期初 → 進貨 → 每日發藥，依時間順序、用與服務層相同的 FEFO 規則扣批號。
@@ -3332,9 +3365,12 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   {
     const dr11 = users.find((u) => u.doctorId === 'DR11')!.id
     // 建議（入院後約 74 小時送出）要落在抗生素指標的最近 30 天內：只看出院日的話，依日期可能挑到 30 天前送出的那位
-    const pn = admissions.find((a) => a.status === 'discharged' && a.diagnosis.startsWith('J18') && a.dischargedAt! >= `${addDays(T, -28)} 00:00` && a.dischargedAt! > addMinutes(a.admittedAt!, 4 * 24 * 60) && addMinutes(a.admittedAt!, 74 * 60) >= `${addDays(T, -28)} 00:00`
-      // 這位之後吃 Augmentin 起紅疹、會加 Penicillin 過敏：住院之後的門診不能已經開過 Penicillin 類或 Cephalexin（歷史門診比這裡早產生，不知道之後的過敏）
-      && !encounters.some((e) => e.patientId === a.patientId && e.date >= a.admittedAt!.slice(0, 10) && (checkAllergies(['Penicillin'], e.medications.map((m) => drugMap.get(m.drugId)!)).length > 0 || e.medications.some((m) => m.drugId === 'M005'))))
+    const inWindow = (a: Admission) => a.status === 'discharged' && a.diagnosis.startsWith('J18') && a.dischargedAt! >= `${addDays(T, -28)} 00:00` && a.dischargedAt! > addMinutes(a.admittedAt!, 4 * 24 * 60) && addMinutes(a.admittedAt!, 74 * 60) >= `${addDays(T, -28)} 00:00`
+    // 這位之後吃 Augmentin 起紅疹、會加 Penicillin 過敏：住院之後的門診不能開 Penicillin 類或 Cephalexin（歷史門診比這裡早產生，不知道之後的過敏）
+    const clash = (e: Encounter) => checkAllergies(['Penicillin'], e.medications.map((m) => drugMap.get(m.drugId)!)).length > 0 || e.medications.some((m) => m.drugId === 'M005')
+    const laterVisits = (a: Admission) => encounters.filter((e) => e.patientId === a.patientId && e.date >= a.admittedAt!.slice(0, 10))
+    // 之後門診開過 Penicillin 類的，已在庫存帳之前清掉（見「已出院肺炎之後的門診」）
+    const pn = admissions.find((a) => inWindow(a) && !laterVisits(a).some(clash))
     if (pn) {
       const start = addMinutes(pn.admittedAt!, 60)
       const sentAt = addMinutes(start, 73 * 60)
@@ -3593,6 +3629,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const ex = (o: IpdOrder, start: string, x: Partial<ImagingExam> = {}) =>
       imagingExams.push({ id: `EX-SEED-${o.id.slice(-1)}`, key: `O:${o.id}`, patientId: admissions.find((a) => a.id === o.admissionId)!.patientId, procId: o.procId!, admissionId: o.admissionId, orderId: o.id, room: room(o.procId!), start, minutes: mins(o.procId!), scheduledBy: 'U101', scheduledAt: addMinutes(o.createdAt, 10), ...x })
     const day0 = `${T} 00:00`
+    // 還沒做的檢查（之後排的、未到的）要落在今天 08:00–17:00 開放時段內：太早排 08:00，太晚排在關門前（晚上重置時就變成「未到」）
+    const inDay = (t: string, minutes: number) => [[t, `${T} 08:00`].sort().at(-1)!, addMinutes(`${T} 17:00`, -minutes)].sort()[0]
     const st = by('I63')
     if (st) {
       const s0 = later(addMinutes(nowStr, -120), day0)
@@ -3607,7 +3645,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     }
     const cell = by('L03')
     if (cell) {
-      const s2 = [addMinutes(nowStr, 60), `${T} 23:40`].sort()[0]
+      const s2 = inDay(addMinutes(nowStr, 60), 10)
       const o = order('IO-EX-3', cell, 'P013', addMinutes(nowStr, -60))
       ex(o, s2)
     }
@@ -3636,7 +3674,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     const sep = by('A41')
     // 顯影劑安全：蜂窩性組織炎病人（過敏紀錄有顯影劑）的含顯影劑 CT 排在敗血症那筆後面、還沒放行；
     // 糖尿病病人（Metformin 入院時已停，不會提醒暫停）的含顯影劑 CT 待排程
-    const s4 = [addMinutes(nowStr, 90), `${T} 16:00`].sort()[0]
+    const s4 = inDay(addMinutes(nowStr, 90), 50)
     if (sep) ex(order('IO-EX-6', sep, 'P061', addMinutes(nowStr, -90)), s4)
     if (cell) ex(order('IO-EX-7', cell, 'P061', addMinutes(nowStr, -80)), addMinutes(s4, 30))
     const dmx = by('E11')
@@ -3653,7 +3691,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       const sum = summarize(lines)
       const received = Math.ceil(sum.patientTotal / 100) * 100
       Object.assign(opd.c, { lines, nhiPoints: sum.nhiPoints, patientTotal: sum.patientTotal, received, change: received - sum.patientTotal })
-      const s5 = addMinutes(nowStr, -60)
+      const s5 = inDay(addMinutes(nowStr, -60), 10)
       imagingExams.push({ id: 'EX-SEED-NS', key: `E:${opd.e.id}:P015`, patientId: opd.e.patientId, procId: 'P015', room: 'XR', start: s5, minutes: 10, scheduledBy: 'U101', scheduledAt: later(opd.c.paidAt, addMinutes(s5, -40)) })
     }
     // 檢查室停機（示範）：X 光機 2 小時後保養 2 小時（放射師上午登記）；骨折病人的膝關節 X 光剛好排在這段，列「需改期」
@@ -4368,7 +4406,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
   }
 
   // ---------- 放射師排班（示範）：7 天前到 13 天後，一般攝影、電腦斷層、磁振造影每天上午、下午各一位（三位輪流）；
-  // 電腦斷層週日不開、週六只開上午，10 天後全院影像休診（和開放時段設定一致）。
+  // 磁振造影週日不開、週六只開上午，10 天後全院影像休診（和開放時段設定一致）。
   // 留一個空格：最近一筆已排、還沒報到的一般攝影／電腦斷層／磁振造影檢查那一段沒排人（沒有的話留明天下午磁振造影）
   const radShifts: RadShift[] = []
   {
@@ -4381,7 +4419,7 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
       if (i === 10) continue
       const wd = new Date(`${date}T00:00:00`).getDay()
       RAD_ROOMS.forEach((room, r) => RAD_BLOCKS.forEach((b, k) => {
-        if (room === 'CT' && (wd === 0 || (wd === 6 && b.key === 'pm'))) return
+        if (room === 'MR' && (wd === 0 || (wd === 6 && b.key === 'pm'))) return
         if (gap.date === date && gap.room === room && gap.block === b.key) return
         radShifts.push({ id: `RS-SEED-${radShifts.length + 1}`, date, room, block: b.key, userId: techs[(r + k + i + 21) % 3], by: 'U801', at: notFuture(`${addDays(date, -7)} 10:00`, 60) })
       }))
@@ -4722,8 +4760,8 @@ export function buildSeed(opts: { scale?: HospitalScale } = {}): Database {
     dutyShifts,
     doctorCalls,
     radShiftRequests: [],
-    // 檢查室開放時段（示範）：電腦斷層週六只開上午、週日不開；其他照預設 08:00–17:00。10 天後全院影像休診一天（消防演練）
-    examHours: [{ room: 'CT', weekday: 6, start: '08:00', end: '12:00' }, { room: 'CT', weekday: 0, closed: true }],
+    // 檢查室開放時段（示範）：磁振造影週六只開上午、週日不開（電腦斷層要接急診、住院，週末照開，今天的示範檢查才不會落在不開的時段）；其他照預設 08:00–17:00。10 天後全院影像休診一天（消防演練）
+    examHours: [{ room: 'MR', weekday: 6, start: '08:00', end: '12:00' }, { room: 'MR', weekday: 0, closed: true }],
     followUpAdvices,
     incidents,
     dispenseMismatches,

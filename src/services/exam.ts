@@ -310,9 +310,9 @@ export function rescheduleNext(id: string): Promise<ExamView> {
     return view(e)
   })
 }
-
+/** 這間現在（這一段）有沒有排放射師；不用放射師的檢查室、下班時間、這間今天不開（或已過開放時間）回 false */
 /** 這間現在（這一段）有沒有排放射師；不用放射師的檢查室、下班時間回 false */
-const roomUnstaffedNow = (room: ImagingExam['room'], t: string) => RAD_ROOMS.includes(room) && !!blockNow(t) && staffMissing(db.radShifts, room, t.slice(0, 16), 1).length > 0
+const roomUnstaffedNow = (room: ImagingExam['room'], t: string) => RAD_ROOMS.includes(room) && !!blockNow(t) && !outOfHours(t.slice(0, 16), 1, dayOf(room, t.slice(0, 10))) && staffMissing(db.radShifts, room, t.slice(0, 16), 1).length > 0
 
 /** 報到（病人到檢查室）：這間現在沒有排放射師，要寫誰來做（已聯絡支援）——不擋病人，但要先安排好人 */
 export function arriveExam(id: string, opts: { staffNote?: string } = {}): Promise<ExamView> {
