@@ -14,6 +14,13 @@
 例：在 `C:\work` 啟動 → `C--work`；在 `D:\code\his-demo` 啟動 → `D--code-his-demo`；在 `/home/me/his-demo` 啟動 → `-home-me-his-demo`。
 不確定的話，看 `~/.claude/projects/` 底下哪個資料夾名稱對應目前的工作目錄。
 
+**上傳前先設定作者**（repo 公開，不要用本名或公司信箱）：
+
+```
+git config user.name "x60346"
+git config user.email "200198298+x60346@users.noreply.github.com"
+```
+
 還原後：
 - 若 `memory/` 目標資料夾已有 `MEMORY.md`，把壓縮檔裡的 `MEMORY.md` 各行**加進去**，不要覆蓋。
 - 筆記裡寫的路徑（例如 `C:\work\his-demo`）是舊電腦的，依新電腦位置理解即可。
